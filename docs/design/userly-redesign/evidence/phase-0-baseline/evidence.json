@@ -1,0 +1,613 @@
+[
+  {
+    "route": "overview",
+    "viewport": "desktop-empty",
+    "finalHash": "#overview",
+    "heading": "Make better product decisions.",
+    "firstHeadingMs": 34,
+    "domNodes": 296,
+    "chromeControls": 13,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 5,
+        "targets": [
+          "a[aria-label=\"G01 Current state & intent\"]",
+          "a[aria-label=\"G02 Discovery & survey\"]",
+          "a[aria-label=\"G03 PMF exploration\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "overview",
+    "viewport": "desktop",
+    "finalHash": "#overview",
+    "heading": "Storefront",
+    "firstHeadingMs": 41,
+    "domNodes": 341,
+    "chromeControls": 19,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".nav-project-name > span"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".mini-map"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/intake",
+    "viewport": "desktop",
+    "finalHash": "#project/intake",
+    "heading": "Research intake",
+    "firstHeadingMs": 331,
+    "domNodes": 355,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/repository",
+    "viewport": "desktop",
+    "finalHash": "#project/repository",
+    "heading": "Repository snapshot",
+    "firstHeadingMs": 330,
+    "domNodes": 384,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/graph",
+    "viewport": "desktop",
+    "finalHash": "#project/graph",
+    "heading": "Evidence graph",
+    "firstHeadingMs": 875,
+    "domNodes": 343,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "span:nth-child(2) > small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/drafts",
+    "viewport": "desktop",
+    "finalHash": "#project/drafts",
+    "heading": "Research drafts",
+    "firstHeadingMs": 328,
+    "domNodes": 383,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/validate",
+    "viewport": "desktop",
+    "finalHash": "#project/validate",
+    "heading": "Evidence checks",
+    "firstHeadingMs": 329,
+    "domNodes": 314,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/propagate",
+    "viewport": "desktop",
+    "finalHash": "#project/propagate",
+    "heading": "Change propagation",
+    "firstHeadingMs": 324,
+    "domNodes": 366,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "span:nth-child(2) > small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "map",
+    "viewport": "desktop",
+    "finalHash": "#map",
+    "heading": "Project map",
+    "firstHeadingMs": 839,
+    "domNodes": 442,
+    "chromeControls": 19,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "span:nth-child(2) > small"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 9,
+        "targets": [
+          "a[aria-label=\"Frame the study, Inputs saved\"]",
+          "a[aria-label=\"Pin the codebase, Inputs saved\"]",
+          "a[aria-describedby=\"map-note-journey\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "studio",
+    "viewport": "desktop",
+    "finalHash": "#studio",
+    "heading": "Research studio",
+    "firstHeadingMs": 328,
+    "domNodes": 310,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "runtime",
+    "viewport": "desktop",
+    "finalHash": "#runtime",
+    "heading": "Workflow API",
+    "firstHeadingMs": 327,
+    "domNodes": 315,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "G01",
+    "viewport": "desktop",
+    "finalHash": "#G01",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 816,
+    "domNodes": 567,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "span:nth-child(2) > small"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 5,
+        "targets": [
+          "a[aria-label=\"G01 Current state & intent\"]",
+          "a[aria-label=\"G02 Discovery & survey\"]",
+          "a[aria-label=\"G03 PMF exploration\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "G05",
+    "viewport": "desktop",
+    "finalHash": "#G05",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 325,
+    "domNodes": 567,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "span:nth-child(2) > small"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 5,
+        "targets": [
+          "a[aria-label=\"G01 Current state & intent\"]",
+          "a[aria-label=\"G02 Discovery & survey\"]",
+          "a[aria-label=\"G03 PMF exploration\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "methodology",
+    "viewport": "desktop",
+    "finalHash": "#methodology",
+    "heading": "Sensai reference",
+    "firstHeadingMs": 348,
+    "domNodes": 529,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "plan",
+    "viewport": "desktop",
+    "finalHash": "#plan",
+    "heading": "Dual-harness plan",
+    "firstHeadingMs": 333,
+    "domNodes": 345,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "evaluations",
+    "viewport": "desktop",
+    "finalHash": "#evaluations",
+    "heading": "Evaluations",
+    "firstHeadingMs": 321,
+    "domNodes": 480,
+    "chromeControls": 20,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 2,
+        "targets": [
+          ".nav-project-name > span",
+          "span:nth-child(2) > small"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "overview",
+    "viewport": "phone-empty",
+    "finalHash": "#overview",
+    "heading": "Make better product decisions.",
+    "firstHeadingMs": 24,
+    "domNodes": 296,
+    "chromeControls": 4,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 5,
+        "targets": [
+          "a[aria-label=\"G01 Current state & intent\"]",
+          "a[aria-label=\"G02 Discovery & survey\"]",
+          "a[aria-label=\"G03 PMF exploration\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "overview",
+    "viewport": "phone",
+    "finalHash": "#overview",
+    "heading": "Storefront",
+    "firstHeadingMs": 45,
+    "domNodes": 341,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".mini-map"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/intake",
+    "viewport": "phone",
+    "finalHash": "#project/intake",
+    "heading": "Research intake",
+    "firstHeadingMs": 827,
+    "domNodes": 355,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/repository",
+    "viewport": "phone",
+    "finalHash": "#project/repository",
+    "heading": "Repository snapshot",
+    "firstHeadingMs": 819,
+    "domNodes": 384,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/graph",
+    "viewport": "phone",
+    "finalHash": "#project/graph",
+    "heading": "Evidence graph",
+    "firstHeadingMs": 823,
+    "domNodes": 343,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/drafts",
+    "viewport": "phone",
+    "finalHash": "#project/drafts",
+    "heading": "Research drafts",
+    "firstHeadingMs": 827,
+    "domNodes": 383,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/validate",
+    "viewport": "phone",
+    "finalHash": "#project/validate",
+    "heading": "Evidence checks",
+    "firstHeadingMs": 331,
+    "domNodes": 314,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/propagate",
+    "viewport": "phone",
+    "finalHash": "#project/propagate",
+    "heading": "Change propagation",
+    "firstHeadingMs": 845,
+    "domNodes": 366,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "map",
+    "viewport": "phone",
+    "finalHash": "#map",
+    "heading": "Project map",
+    "firstHeadingMs": 826,
+    "domNodes": 442,
+    "chromeControls": 4,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 9,
+        "targets": [
+          "a[aria-label=\"Frame the study, Inputs saved\"]",
+          "a[aria-label=\"Pin the codebase, Inputs saved\"]",
+          "a[aria-describedby=\"map-note-journey\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "studio",
+    "viewport": "phone",
+    "finalHash": "#studio",
+    "heading": "Research studio",
+    "firstHeadingMs": 823,
+    "domNodes": 310,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "runtime",
+    "viewport": "phone",
+    "finalHash": "#runtime",
+    "heading": "Workflow API",
+    "firstHeadingMs": 818,
+    "domNodes": 315,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "G01",
+    "viewport": "phone",
+    "finalHash": "#G01",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 339,
+    "domNodes": 567,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 5,
+        "targets": [
+          "a[aria-label=\"G01 Current state & intent\"]",
+          "a[aria-label=\"G02 Discovery & survey\"]",
+          "a[aria-label=\"G03 PMF exploration\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "G05",
+    "viewport": "phone",
+    "finalHash": "#G05",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 818,
+    "domNodes": 567,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "nodes": 5,
+        "targets": [
+          "a[aria-label=\"G01 Current state & intent\"]",
+          "a[aria-label=\"G02 Discovery & survey\"]",
+          "a[aria-label=\"G03 PMF exploration\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "methodology",
+    "viewport": "phone",
+    "finalHash": "#methodology",
+    "heading": "Sensai reference",
+    "firstHeadingMs": 326,
+    "domNodes": 529,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "scrollable-region-focusable",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".work-content"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "plan",
+    "viewport": "phone",
+    "finalHash": "#plan",
+    "heading": "Dual-harness plan",
+    "firstHeadingMs": 331,
+    "domNodes": 345,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "scrollable-region-focusable",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".work-content"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "evaluations",
+    "viewport": "phone",
+    "finalHash": "#evaluations",
+    "heading": "Evaluations",
+    "firstHeadingMs": 372,
+    "domNodes": 480,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  }
+]
