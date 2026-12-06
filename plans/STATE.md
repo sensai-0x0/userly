@@ -10,6 +10,7 @@ Updated 2026-12-06. The Userly research workbench and loopback API are available
 | Research engine | Verified on imported fixtures | Deterministic intake, methods, sampling and evidence checks passed. The two golden fixture suites and their expected rejections are part of the engine tests. |
 | Workflow runtime | Verified at the in-process boundary | A fixture project was created, assessed without changing state, checkpointed, reviewed by a scoped reviewer, and reloaded from SQLite with journal and denial audit history. |
 | Local service and workbench integration | Fixture slice | The single-page workbench opens an authenticated API view for scoped phase, lineage and history queries. Synthetic commands run through the SQLite-backed gate. Browser drafts retain their own persisted format. |
+| External research API (`api/`) | Verified with fake providers | Bun and Hono serve all 33 operations in `external_openapi.yaml`. The runtime document matches the spec except for one recorded deviation. Durable jobs, consent and approval gates, idempotency, and webhook verification for 11 provider adapters are in place. No live provider calls or real participant data were used. See [api/README.md](../api/README.md). |
 | Full research path | Open | Repository authorisation, intake-to-evidence integration, review and consent contracts, and end-to-end research checks remain in the [high-priority triage](GAPS.md). G05 live capture is post-POC. |
 
 ## Per-project lifecycle
@@ -40,6 +41,7 @@ A successful command advances the project revision and appends a journal entry. 
 | Engine `bun run verify` | Typecheck passed. 260 tests passed, with 99.55% line coverage and 100% function coverage. The installed dependency versions came from the upstream local checkout. |
 | Backend TypeScript | Strict one-off check passed for `server/`, `src/workflow/` and the backend smoke test. The default app typecheck remains scoped to `src/`. |
 | Archived specifications and evaluation runner | 287 entries, 884 dependencies, 55 eval contracts and 14 runner unit tests passed. Codex harness checks were static. |
+| `api/` Bun 1.3.14 | `bun run typecheck` passed. `bun test` passed 57 tests (96.97% lines, 92.29% functions). `bun run contract:check` matched 33 paths. A boot smoke test passed for `/health/ready`, `POST /v1/projects` (201) and `/docs`. |
 | G00–G04 evaluation catalog | 31 `NOT_IMPLEMENTED`, 3 `HOLD_REVIEW`. The runner reported `NOT_PASS` for the selection, with research readiness unevaluated and no phase promotion. |
 
 The workbench and application package checks cover implementation behavior. A real project advances only through its research gates and approvals.
