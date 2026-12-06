@@ -34,6 +34,10 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 
 The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and attempt metadata, provenance pointers, scoped events, instructions and budget reservations in the workflow database. Its additive migration is independent of the documentation schema version. The documentation and workflow stores own canonical artifact revisions and approvals.
 
+## Studio task preparation
+
+[Stage instructions](../src/workflow/instructions.ts) attach prompt and output schema versions and the revisions of inputs actually included in the prompt. [Task routing](../server/llm-task-registry.ts) maps supported operations to configured profile IDs. The stage prompt budget applies to the UTF-8 bytes in the system and user messages. The gateway also checks its configured input, output and cost limits. The section service validates the exact requested section IDs before persistence. The gateway accepts evidence references only when kind, ID and digest match its scoped input snapshot. Research gates and consent-aware evidence resolution remain with their existing owners.
+
 ## Integration gaps that affect correctness
 
 - Real-source evidence requires an authorised source and a durable binding to the repository pin or approved collection. The local registry covers synthetic fixtures. Repository snapshot `scopeRef` still requires a server-side lookup and authorisation. Independent workflow reviews use the runner's review record, and upstream engine file reviews are reference formats.
