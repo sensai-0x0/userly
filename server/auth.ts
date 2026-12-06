@@ -2,11 +2,11 @@
 // reach configuration or logs. A principal is scoped to explicit project IDs or '*'.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { actorRoles, digest, identifier, type Actor } from '../src/workflow/contracts.ts';
+import { digest, identifier, principalRoles, type Actor } from '../src/workflow/contracts.ts';
 import { block } from './errors.ts';
 
 export const principalConfig = z.strictObject({
-  tokenSha256: digest, id: identifier, role: z.enum(actorRoles),
+  tokenSha256: digest, id: identifier, role: z.enum(principalRoles),
   projects: z.union([z.literal('*'), z.array(identifier).min(1)]),
 });
 export const principalsConfig = z.array(principalConfig).min(1).superRefine((principals, context) => {
@@ -32,8 +32,15 @@ export function authenticate(principals: readonly Principal[], header: string | 
   return found;
 }
 
+/** The gate actor for a principal. Operators are service principals and never act in the gate. */
 export function toActor(principal: Principal): Actor {
+  if (principal.role === 'operator') block('ROLE_DENIED', 'Operator credentials cannot issue workflow commands.');
   return { id: principal.id, role: principal.role };
+}
+
+/** What a caller may learn about its own credential: never the token digest. */
+export function sessionOf({ id, role, projects }: Principal) {
+  return { id, role, projects };
 }
 
 export function requireProjectScope(principal: Principal, projectId: string): void {

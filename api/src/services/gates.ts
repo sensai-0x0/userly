@@ -1,76 +1,71 @@
 // Deterministic gates. HOLD (409) = a prerequisite is missing and the request may succeed later;
-// BLOCK (403) = the action is not permitted. Gates run when a job is accepted and again when it
-// executes, so consent withdrawn in between stops the external action.
+// BLOCK (403) = the action is not permitted. Consent gates run when a job is accepted and again
+// when it executes, so consent withdrawn in between stops the external action. Review and phase
+// gates belong to the workflow server (ADR 0004); `requireApprovedReport` only reads its result.
 import { conflict, forbidden, notFound, unprocessable } from '../lib/errors.ts';
-import type { Repositories } from '../container.ts';
-import type { ConsentRecord } from '../repositories/consents.ts';
-import type { FindingRecord } from '../repositories/research.ts';
-import type { ConsentPurpose, Phase } from '../schemas/common.ts';
-import { phases } from '../schemas/common.ts';
+import type { ConsentRecord, Repositories } from '../repositories/ports.ts';
+import type { ConsentPurpose } from '../schemas/common.ts';
+import type { WorkflowFinding, WorkflowFindings } from '../workflow/gateway.ts';
+
+type ConsentReader = Pick<Repositories, 'consents'>;
 
 /**
  * The supplied consent must belong to the project, be the participant's latest decision, be
  * granted, and cover every required purpose.
  */
-export function requireConsent(
-  repos: Repositories,
+export async function requireConsent(
+  repos: ConsentReader,
   projectId: string,
   consentId: string,
   purposes: readonly ConsentPurpose[],
   participantId?: string,
-): ConsentRecord {
-  const consent = repos.consents.findById(consentId);
-  if (!consent || consent.project_id !== projectId) throw notFound('Consent');
+): Promise<ConsentRecord> {
+  const consent = await repos.consents.findById(projectId, consentId);
+  if (!consent) throw notFound('Consent');
   if (participantId && consent.participant_id !== participantId) {
     throw unprocessable('CONSENT_PARTICIPANT_MISMATCH', 'The consent does not belong to this participant.');
   }
-  const latest = repos.consents.latestForParticipant(projectId, consent.participant_id);
+  const latest = await repos.consents.latestForParticipant(projectId, consent.participant_id);
   if (!latest || latest.id !== consent.id) {
     throw conflict('CONSENT_SUPERSEDED', 'A newer consent decision exists for this participant; use its id.');
   }
   if (!consent.granted) throw forbidden('CONSENT_NOT_GRANTED', 'The participant has not granted consent.');
   const missing = purposes.filter((purpose) => !consent.purposes.includes(purpose));
-  if (missing.length > 0) {
-    throw forbidden('CONSENT_PURPOSE_MISSING', `Consent does not cover: ${missing.join(', ')}.`);
-  }
+  if (missing.length > 0) throw forbidden('CONSENT_PURPOSE_MISSING', `Consent does not cover: ${missing.join(', ')}.`);
   return consent;
 }
 
 /** The participant's current (latest) consent must grant every purpose. */
-export function requireCurrentConsent(
-  repos: Repositories,
+export async function requireCurrentConsent(
+  repos: ConsentReader,
   projectId: string,
   participantId: string,
   purposes: readonly ConsentPurpose[],
-): ConsentRecord {
-  const latest = repos.consents.latestForParticipant(projectId, participantId);
+): Promise<ConsentRecord> {
+  const latest = await repos.consents.latestForParticipant(projectId, participantId);
   if (!latest) throw conflict('CONSENT_REQUIRED', 'No consent has been recorded for this participant.');
   return requireConsent(repos, projectId, latest.id, purposes, participantId);
 }
 
-/** Publication and other external writes need every finding approved by a human reviewer. */
-export function requireApprovedFindings(repos: Repositories, projectId: string, findingIds: readonly string[]): readonly FindingRecord[] {
-  const findings = repos.findings.findMany(projectId, [...new Set(findingIds)]);
-  if (findings.length !== new Set(findingIds).size) throw notFound('One or more findings');
-  const pending = findings.filter((finding) => finding.status !== 'approved');
-  if (pending.length > 0) {
-    throw conflict('FINDINGS_NOT_APPROVED', `Findings need reviewer approval first: ${pending.map((finding) => finding.id).join(', ')}.`);
-  }
-  return findings;
-}
-
 /**
- * Phase policy: one step forward at a time; any step back. Moving past DISCOVERY requires at
- * least one approved finding as evidence the previous phase produced validated research.
+ * Publication needs a ux_report that an independent reviewer approved at its current digest. The
+ * workflow server decides approval; this only checks the result it returned.
  */
-export function evaluatePhaseTransition(current: Phase, target: Phase, approvedFindings: number): void {
-  const from = phases.indexOf(current);
-  const to = phases.indexOf(target);
-  if (to === from) throw conflict('PHASE_UNCHANGED', `The project is already in ${target}.`);
-  if (to > from + 1) {
-    throw conflict('PHASE_SKIP', `Advance one phase at a time; the next phase is ${phases[from + 1]}.`);
+export function requireApprovedReport(
+  findings: WorkflowFindings,
+  artifactId: string,
+  expectedDigest?: string,
+): readonly WorkflowFinding[] {
+  const report = findings.items.filter((finding) => finding.artifactId === artifactId);
+  if (report.length === 0) throw notFound('Active ux_report artifact');
+  if (expectedDigest && report.some((finding) => finding.artifactDigest !== expectedDigest)) {
+    throw conflict('REPORT_CHANGED', 'The report changed after publication was requested; request it again.');
   }
-  if (to > from && to > phases.indexOf('DISCOVERY') && approvedFindings === 0) {
-    throw conflict('PHASE_PREREQUISITE', `Moving to ${target} requires at least one approved finding.`);
+  if (report.some((finding) => finding.status === 'blocked')) {
+    throw conflict('REPORT_NOT_USABLE', 'An input of the report was superseded or its consent is no longer current; revise it in the workflow.');
   }
+  if (report.some((finding) => finding.status !== 'approved')) {
+    throw conflict('FINDINGS_NOT_APPROVED', 'The report needs approval by an independent reviewer in the workflow first.');
+  }
+  return report;
 }

@@ -1,7 +1,7 @@
 // Remaining provider-backed actions through the API and worker: surveys, automations,
 // bookings, meeting spaces, product surveys, recordings and evaluations, plus worker lifecycle.
-import { beforeEach, describe, expect, test } from 'bun:test';
-import { createHarness, type Harness } from '../helpers.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { createHarness, createProject, type Harness } from '../helpers.ts';
 
 const PARTICIPANT = '11111111-1111-4111-8111-111111111111';
 let h: Harness;
@@ -12,10 +12,17 @@ let consentId: string;
 const post = (path: string, key: string, body: unknown) =>
   h.request('POST', `/v1/projects/${projectId}${path}`, { token: author, headers: { 'Idempotency-Key': key }, body });
 
+async function reharness(options: Parameters<typeof createHarness>[0]) {
+  await h.close();
+  h = await createHarness(options);
+  author = h.token('alice');
+  projectId = await createProject(h);
+}
+
 beforeEach(async () => {
-  h = createHarness({ providers: { tldv: { enabled: true } } });
-  author = await h.token('alice', 'author');
-  projectId = ((await (await h.request('POST', '/v1/projects', { token: author, body: { name: 'P' } })).json()) as { id: string }).id;
+  h = await createHarness({ providers: { tldv: { enabled: true } } });
+  author = h.token('alice');
+  projectId = await createProject(h);
   consentId = ((await (
     await h.request('POST', `/v1/projects/${projectId}/consents`, {
       token: author,
@@ -24,6 +31,7 @@ beforeEach(async () => {
   ).json()) as { id: string }).id;
   await post('/participants', 'p', { email: 'pat@example.com', name: 'Pat', consent_id: consentId });
 });
+afterEach(() => h.close());
 
 describe('provider actions', () => {
   test('survey, automation, booking, meeting space and product survey complete', async () => {
@@ -52,7 +60,7 @@ describe('provider actions', () => {
   });
 
   test('recording import and evaluation store results', async () => {
-    h = createHarness({
+    await reharness({
       providers: {
         tldv: {
           enabled: true,
@@ -60,8 +68,6 @@ describe('provider actions', () => {
         },
       },
     });
-    author = await h.token('alice', 'author');
-    projectId = ((await (await h.request('POST', '/v1/projects', { token: author, body: { name: 'P' } })).json()) as { id: string }).id;
     consentId = ((await (
       await h.request('POST', `/v1/projects/${projectId}/consents`, {
         token: author,
@@ -75,15 +81,16 @@ describe('provider actions', () => {
     expect(evidence).toHaveLength(1);
     expect(evidence[0]!.provider).toBe('tldv');
 
-    await post('/syntheses', 's', { evidence_ids: [evidence[0]!.id], research_question: 'Why slow?' });
+    const synthesis = (await (await post('/syntheses', 's', { evidence_ids: [evidence[0]!.id], research_question: 'Why slow?' })).json()) as { id: string };
     await h.worker.drain();
-    const [finding] = (await (await h.request('GET', `/v1/projects/${projectId}/findings`, { token: author })).json()) as { id: string }[];
-    const evaluation = (await (await post('/evaluations', 'e', { finding_ids: [finding!.id] })).json()) as { id: string };
+    const synthesisJob = (await (await h.request('GET', `/v1/jobs/${synthesis.id}`, { token: author })).json()) as { result_id: string };
+    expect(await (await h.request('GET', `/v1/projects/${projectId}/findings`, { token: author })).json()).toEqual([]);
+    const evaluation = (await (await post('/evaluations', 'e', { synthesis_id: synthesisJob.result_id })).json()) as { id: string };
     await h.worker.drain();
     const job = (await (await h.request('GET', `/v1/jobs/${evaluation.id}`, { token: author })).json()) as { state: string; result_id: string };
     expect(job.state).toBe('FINISHED');
-    const stored = h.container.db.query<{ verdicts: string }, [string]>('SELECT verdicts FROM evaluations WHERE id = ?').get(job.result_id);
-    expect(JSON.parse(stored!.verdicts)).toEqual([{ findingId: finding!.id, supported: true, rationale: 'Cited directly.' }]);
+    const stored = await h.container.store.evaluations.findById(projectId, job.result_id);
+    expect(stored?.verdicts).toEqual([{ findingId: `${synthesisJob.result_id}:0`, supported: true, rationale: 'Cited directly.' }]);
   });
 
   test('synthesis is blocked without ai_analysis consent', async () => {
@@ -117,9 +124,7 @@ describe('worker lifecycle', () => {
   });
 
   test('unknown job kinds and unexpected handler errors fail permanently', async () => {
-    h = createHarness({ providers: { posthog: { createSurvey: async () => { throw new Error('bug'); } } } });
-    author = await h.token('alice', 'author');
-    projectId = ((await (await h.request('POST', '/v1/projects', { token: author, body: { name: 'P' } })).json()) as { id: string }).id;
+    await reharness({ providers: { posthog: { createSurvey: async () => { throw new Error('bug'); } } } });
     const job = (await (await post('/product-surveys', 'x', { title: 'T', questions: ['Q'] })).json()) as { id: string };
     await h.worker.drain();
     const failed = (await (await h.request('GET', `/v1/jobs/${job.id}`, { token: author })).json()) as { error: { code: string } };

@@ -5,12 +5,24 @@ import type { Container } from '../container.ts';
 import { iso } from '../lib/clock.ts';
 import type { ErrorBody } from '../lib/errors.ts';
 import { ProviderError } from '../lib/errors.ts';
-import type { JobRecord } from '../repositories/jobs.ts';
+import type { JobRecord } from '../repositories/ports.ts';
 import { outreachHandlers } from './outreach-handlers.ts';
 import { researchHandlers } from './research-handlers.ts';
-import { JobRejected, type JobHandler } from './types.ts';
+import { gate, JobRejected, type JobHandler } from './types.ts';
 
 export const handlers: Readonly<Record<string, JobHandler>> = { ...outreachHandlers, ...researchHandlers };
+
+/** Erasure must run even when the workflow server no longer knows the project. */
+const RUNS_WITHOUT_PROJECT: ReadonlySet<string> = new Set(['privacy.delete_participant']);
+
+/**
+ * Confirm the project still exists in the workflow server before doing work for it. A missing
+ * project fails the job permanently; an unreachable workflow server leaves it retryable.
+ */
+async function requireKnownProject(container: Container, job: JobRecord): Promise<void> {
+  if (RUNS_WITHOUT_PROJECT.has(job.kind)) return;
+  await gate(() => container.workflow.getProject(container.env.WORKFLOW_SERVICE_TOKEN, job.project_id));
+}
 
 const BASE_BACKOFF_MS = 2_000;
 const MAX_BACKOFF_MS = 15 * 60_000;
@@ -33,25 +45,26 @@ function classify(error: unknown): { body: ErrorBody; retryable: boolean; retryA
 
 /** Run one claimed job to a terminal or rescheduled state. Exported for tests. */
 export async function runJob(container: Container, job: JobRecord, signal: AbortSignal): Promise<void> {
-  const { repos, clock, logger, metrics } = container;
+  const { store, clock, logger, metrics } = container;
   const handler = handlers[job.kind];
   const log = logger.child({ jobId: job.id, kind: job.kind, attempt: job.attempts });
   const stopTimer = metrics.jobDuration.startTimer({ kind: job.kind });
   try {
     if (!handler) throw new JobRejected('UNKNOWN_JOB_KIND', 'No handler is registered for this job.');
+    await requireKnownProject(container, job);
     const outcome = await handler({ container, job, signal });
-    repos.jobs.complete(job.id, outcome.resultId, iso(clock));
+    await store.jobs.complete(job.id, outcome.resultId, iso(clock));
     metrics.jobsTotal.inc({ kind: job.kind, outcome: 'finished' });
     log.info('job finished');
   } catch (error) {
     const failure = classify(error);
     if (failure.retryable && job.attempts < job.max_attempts) {
       const delay = backoffMs(job.attempts, failure.retryAfterMs);
-      repos.jobs.reschedule(job.id, new Date(clock.now().getTime() + delay).toISOString(), failure.body, iso(clock));
+      await store.jobs.reschedule(job.id, new Date(clock.now().getTime() + delay).toISOString(), failure.body, iso(clock));
       metrics.jobsTotal.inc({ kind: job.kind, outcome: 'retried' });
       log.warn({ code: failure.body.code, delayMs: Math.round(delay) }, 'job rescheduled');
     } else {
-      repos.jobs.fail(job.id, failure.body, iso(clock));
+      await store.jobs.fail(job.id, failure.body, iso(clock));
       metrics.jobsTotal.inc({ kind: job.kind, outcome: 'failed' });
       log.error({ code: failure.body.code, err: error instanceof JobRejected || error instanceof ProviderError ? undefined : error }, 'job failed');
     }
@@ -69,7 +82,7 @@ export interface Worker {
 }
 
 export function createWorker(container: Container): Worker {
-  const { env, repos, clock, metrics, logger } = container;
+  const { env, store, clock, metrics, logger } = container;
   const inFlight = new Set<Promise<void>>();
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -77,7 +90,7 @@ export function createWorker(container: Container): Worker {
 
   const claim = () => {
     const now = clock.now();
-    return repos.jobs.claimNext(now.toISOString(), new Date(now.getTime() + env.JOB_LEASE_MS).toISOString());
+    return store.jobs.claimNext(now.toISOString(), new Date(now.getTime() + env.JOB_LEASE_MS).toISOString());
   };
 
   const launch = (job: JobRecord) => {
@@ -89,19 +102,19 @@ export function createWorker(container: Container): Worker {
     inFlight.add(task);
   };
 
-  const tick = () => {
+  const tick = async () => {
     if (!running) return;
     try {
       while (inFlight.size < env.WORKER_CONCURRENCY) {
-        const job = claim();
+        const job = await claim();
         if (!job) break;
         launch(job);
       }
-      repos.ops.purgeExpiredIdempotency(iso(clock));
+      await store.idempotency.purgeExpired(iso(clock));
     } catch (error) {
       logger.error({ err: error }, 'worker tick failed');
     }
-    timer = setTimeout(tick, env.WORKER_POLL_MS);
+    if (running) timer = setTimeout(() => void tick(), env.WORKER_POLL_MS);
   };
 
   return {
@@ -111,7 +124,7 @@ export function createWorker(container: Container): Worker {
     start() {
       if (running) return;
       running = true;
-      tick();
+      void tick();
       logger.info({ concurrency: env.WORKER_CONCURRENCY }, 'worker started');
     },
     async stop() {
@@ -123,7 +136,7 @@ export function createWorker(container: Container): Worker {
     },
     async drain() {
       let count = 0;
-      for (let job = claim(); job; job = claim()) {
+      for (let job = await claim(); job; job = await claim()) {
         await runJob(container, job, controller.signal);
         count += 1;
       }

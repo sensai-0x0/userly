@@ -1,13 +1,13 @@
 // Path, query and header parameter schemas, plus the standard error response map that every
 // operation in the contract declares.
 import { z } from '@hono/zod-openapi';
-import { ErrorSchema, Provider, Uuid } from './common.ts';
+import { ErrorSchema, Identifier, Provider, Uuid } from './common.ts';
 
 export const ProjectParams = z.object({
-  project_id: Uuid.openapi({ param: { name: 'project_id', in: 'path' } }),
+  project_id: Identifier.openapi({ param: { name: 'project_id', in: 'path' } }),
 });
-export const FindingParams = ProjectParams.extend({
-  finding_id: Uuid.openapi({ param: { name: 'finding_id', in: 'path' } }),
+export const SynthesisParams = ProjectParams.extend({
+  synthesis_id: Uuid.openapi({ param: { name: 'synthesis_id', in: 'path' } }),
 });
 export const JobParams = z.object({ job_id: Uuid.openapi({ param: { name: 'job_id', in: 'path' } }) });
 export const EventParams = z.object({ event_id: Uuid.openapi({ param: { name: 'event_id', in: 'path' } }) });

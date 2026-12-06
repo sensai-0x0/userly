@@ -7,6 +7,7 @@ import {
 import { requireProjectScope, toActor, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
 import { assessGate, commandDigest, createProject, evaluateGate } from './gate.ts';
+import { listFindings } from './read-model.ts';
 import { keyConflict, revisionConflict, type AuditRecord, type PageQuery, type WorkflowStore } from './store.ts';
 
 export type Clock = () => string;
@@ -50,6 +51,11 @@ export class WorkflowRunner {
 
   async getProject(principal: Principal, id: string): Promise<ProjectView> {
     return viewOf(await this.#load(principal, id));
+  }
+
+  /** Findings of active ux_report artifacts, with approval evaluated at the runner's clock. */
+  async findings(principal: Principal, id: string) {
+    return listFindings(await this.#load(principal, id), this.#now());
   }
 
   async journal(principal: Principal, id: string, query?: PageQuery): Promise<JournalEntry[]> {

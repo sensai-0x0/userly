@@ -12,6 +12,13 @@ export type PhaseId = z.infer<typeof phaseId>;
 export const actorRoles = ['author', 'reviewer'] as const;
 export type ActorRole = (typeof actorRoles)[number];
 
+/**
+ * Roles a bearer principal may hold. `operator` is a service role for integrations and
+ * operations: it can read scoped projects but is never a gate actor (ADR 0004).
+ */
+export const principalRoles = [...actorRoles, 'operator'] as const;
+export type PrincipalRole = (typeof principalRoles)[number];
+
 /** Gate action classes from the gate contract: drafting is reversible, execute touches evidence or systems, finalise promotes. */
 export const stages = ['draft', 'execute', 'finalise'] as const;
 export type Stage = (typeof stages)[number];

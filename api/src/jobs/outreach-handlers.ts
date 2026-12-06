@@ -1,42 +1,35 @@
 // Handlers for recruitment and scheduling providers: Tally, Attio, Brevo, Make, Cal.com,
 // Google Meet and PostHog.
 import { z } from 'zod';
-import { ApiError } from '../lib/errors.ts';
 import { CreateSurveyBody, ProductSurveyBody } from '../schemas/requests.ts';
 import { requireCurrentConsent } from '../services/gates.ts';
-import { contactOf, JobRejected, recordResource, type HandlerContext, type JobHandler } from './types.ts';
+import { contactOf, gate, JobRejected, recordResource, type HandlerContext, type JobHandler } from './types.ts';
 
 const ParticipantPayload = z.object({ participant_id: z.uuid() });
 
 /** Re-evaluate consent at execution time; a withdrawal after acceptance stops the action. */
-function consentStillGranted(context: HandlerContext, participantId: string, purposes: Parameters<typeof requireCurrentConsent>[3]) {
-  try {
-    requireCurrentConsent(context.container.repos, context.job.project_id, participantId, purposes);
-  } catch (error) {
-    if (error instanceof ApiError) throw new JobRejected(error.code, error.message);
-    throw error;
-  }
-}
+const consentStillGranted = (context: HandlerContext, participantId: string, purposes: Parameters<typeof requireCurrentConsent>[3]) =>
+  gate(() => requireCurrentConsent(context.container.store, context.job.project_id, participantId, purposes));
 
 const createForm: JobHandler = async (context) => {
   const input = CreateSurveyBody.parse(context.job.payload);
   const form = await context.container.providers.tally.createForm(input);
-  return { resultId: recordResource(context, 'tally', 'form', form.externalId) };
+  return { resultId: await recordResource(context, 'tally', 'form', form.externalId) };
 };
 
 const assertPerson: JobHandler = async (context) => {
   const { participant_id: participantId } = ParticipantPayload.parse(context.job.payload);
-  consentStillGranted(context, participantId, ['contact']);
-  const contact = contactOf(context.container, context.job.project_id, participantId);
+  await consentStillGranted(context, participantId, ['contact']);
+  const contact = await contactOf(context.container, context.job.project_id, participantId);
   const record = await context.container.providers.attio.assertPerson({ ...contact, participantId });
-  return { resultId: recordResource(context, 'attio', 'person', record.externalId, participantId) };
+  return { resultId: await recordResource(context, 'attio', 'person', record.externalId, participantId) };
 };
 
 const sendInvitation: JobHandler = async (context) => {
   const payload = ParticipantPayload.extend({ template_id: z.number().int().positive() }).parse(context.job.payload);
-  consentStillGranted(context, payload.participant_id, ['contact']);
+  await consentStillGranted(context, payload.participant_id, ['contact']);
   const { brevo } = context.container.providers;
-  const contact = contactOf(context.container, context.job.project_id, payload.participant_id);
+  const contact = await contactOf(context.container, context.job.project_id, payload.participant_id);
   if (await brevo.isContactBlocked(contact.email)) {
     throw new JobRejected('CONTACT_UNSUBSCRIBED', 'The participant has unsubscribed from email; the invitation was not sent.');
   }
@@ -46,7 +39,7 @@ const sendInvitation: JobHandler = async (context) => {
     name: contact.name,
     params: { participant_ref: payload.participant_id },
   });
-  return { resultId: recordResource(context, 'brevo', 'email', message.externalId, payload.participant_id) };
+  return { resultId: await recordResource(context, 'brevo', 'email', message.externalId, payload.participant_id) };
 };
 
 const runScenario: JobHandler = async (context) => {
@@ -59,7 +52,7 @@ const runScenario: JobHandler = async (context) => {
     workflow_key: payload.workflow_key,
     resource_ids: payload.resource_ids,
   });
-  return { resultId: recordResource(context, 'make', 'execution', run.externalId) };
+  return { resultId: await recordResource(context, 'make', 'execution', run.externalId) };
 };
 
 const createBooking: JobHandler = async (context) => {
@@ -68,8 +61,8 @@ const createBooking: JobHandler = async (context) => {
     start: z.string(),
     timezone: z.string(),
   }).parse(context.job.payload);
-  consentStillGranted(context, payload.participant_id, ['interview']);
-  const contact = contactOf(context.container, context.job.project_id, payload.participant_id);
+  await consentStillGranted(context, payload.participant_id, ['interview']);
+  const contact = await contactOf(context.container, context.job.project_id, payload.participant_id);
   const booking = await context.container.providers.cal.createBooking({
     eventTypeId: payload.event_type_id,
     start: payload.start,
@@ -78,19 +71,19 @@ const createBooking: JobHandler = async (context) => {
     name: contact.name ?? 'Research participant',
     participantId: payload.participant_id,
   });
-  return { resultId: recordResource(context, 'cal', 'booking', booking.externalId, payload.participant_id) };
+  return { resultId: await recordResource(context, 'cal', 'booking', booking.externalId, payload.participant_id) };
 };
 
 const createSpace: JobHandler = async (context) => {
   const { participant_id: participantId } = ParticipantPayload.parse(context.job.payload);
-  consentStillGranted(context, participantId, ['interview']);
+  await consentStillGranted(context, participantId, ['interview']);
   const space = await context.container.providers['google-meet'].createSpace();
-  return { resultId: recordResource(context, 'google-meet', 'space', space.externalId, participantId) };
+  return { resultId: await recordResource(context, 'google-meet', 'space', space.externalId, participantId) };
 };
 
 const createProductSurvey: JobHandler = async (context) => {
   const survey = await context.container.providers.posthog.createSurvey(ProductSurveyBody.parse(context.job.payload));
-  return { resultId: recordResource(context, 'posthog', 'survey', survey.externalId) };
+  return { resultId: await recordResource(context, 'posthog', 'survey', survey.externalId) };
 };
 
 export const outreachHandlers: Readonly<Record<string, JobHandler>> = {

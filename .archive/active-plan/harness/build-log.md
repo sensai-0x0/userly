@@ -171,3 +171,22 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Scope: release journeys for founder, researcher, engineer and phone width (`tests/browser/journeys.spec.ts`); transform-only route and panel motion; `resolve.dedupe` for zod, React and React DOM in Vite; lazy loading for the Studio and Product impact views; removal of dead welcome-lane and sidebar-hint styles; release notes in `docs/design/userly-unified/release-notes.md`.
 - Observed results (Node 24.7): `bun run test` passed 107. Typecheck and `bun run build` passed; the main chunk is 372.71 kB (114.64 kB gzip) against the 353 kB (109 kB gzip) baseline. Playwright passed 29 with 1 skipped, and the journeys passed 16 of 16 when repeated four times.
+
+## 2026-12-07 / Claude Code / Single ownership between the workflow server and `api/` (ADR 0004)
+
+- Scope: removed the duplicated project, phase, finding, review and credential models from `api/`. The workflow server is now the only owner. It gained `GET /api/v1/session`, `GET /api/v1/projects/:id/findings` and the `operator` service role, which can read scoped projects but cannot run gate commands. `api/` reads and writes those records through a workflow gateway with the caller's token. Phase changes and reviews go through `submit_workflow_command`. Synthesis output is stored as untrusted drafts. Publication requires a `ux_report` approved at its current digest with usable inputs, and the job checks again before running.
+- Persistence: both services stay on SQLite. `api/` services depend on asynchronous repository ports and a `transaction` unit of work. The `bun:sqlite` adapter serialises access and refuses re-entrant use of the outer store. A shared conformance suite defines the behaviour any future adapter must match. Migration version 2 rebuilds the tables `api/` still owns without foreign keys to `projects`. It keeps the old projects, findings and evaluations as read-only `legacy_*_v1` history and fails pending jobs.
+- Independent review: six findings, all fixed with regression tests:
+  - orphaned v1 records could still run jobs and could not be erased
+  - findings were approved after an upstream consent had expired
+  - an idempotency key could stay stuck after a crash
+  - invalid tokens bypassed the rate limit
+  - the ADR's evidence path disagreed with the gate
+  - HOLD prerequisites were dropped
+
+  The service credential is now checked at boot.
+- Observed results: root `bun run test` passed 71 tests under Node 24.7. The strict backend typecheck passed. `bun run build` passed, and Playwright passed 18 cases on ports 4375/4376. In `api/`, `bun run typecheck` passed, `bun test` passed 85 tests against the real workflow server in-process (97.62% lines, 93.51% functions for `api/` code), and `contract:check` matched 33 paths. A live two-process boot smoke test was not run. No live providers, real participants or research promotion were involved.
+- Roles: the owner delegated the policy decision, and least privilege was applied. In `api/`, only authors create participant records. Operators keep job operations, webhook replay, integrations, metrics, audit and erasure.
+- Final `api/` result: 86 tests passed.
+- After merging into `develop` with the redesign: root `bun run test` passed 110 under Node 24.7. The strict backend typecheck and `bun run build` passed. Playwright on ports 4375/4376 passed 29 cases, and the opt-in capture spec was skipped. `api/` passed 86 tests and `contract:check` matched 33 paths. The merge also restores `api/`, which was broken on `develop`: commit `7656d84` had removed its old repository modules without adding their replacements.
+- Open: participant consent is not bound to workflow protocol consent, and evidence segments are not linked to readouts (`GAPS.md`).

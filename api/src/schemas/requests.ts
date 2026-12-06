@@ -1,13 +1,27 @@
 // Request bodies, one per operation, matching external_openapi.yaml. Bounds (max lengths, array
 // sizes) are added for safety; they tighten but never loosen the contract.
 import { z } from '@hono/zod-openapi';
-import { PhaseSchema, ShortText, Text, Uuid } from './common.ts';
+import { Identifier, ShortText, Text, Uuid } from './common.ts';
 
 const Key = z.string().min(1).max(128).regex(/^[A-Za-z0-9._:-]+$/, 'Use letters, digits, dot, underscore, colon or dash.');
 const ExternalId = z.string().min(1).max(256);
 const UuidList = (max: number) => z.array(Uuid).min(1).max(max);
 
-export const CreateProjectBody = z.strictObject({ name: ShortText });
+export const CreateProjectBody = z.strictObject({
+  id: Identifier,
+  name: z.string().trim().min(1).max(180),
+  mode: z.enum(['fixture', 'research']),
+});
+
+/** One workflow gate command, forwarded to the workflow runner (ADR 0004). */
+export const WorkflowCommandBody = z.strictObject({
+  key: Identifier,
+  expected_revision: z.number().int().min(0),
+  phase: Identifier,
+  action: Identifier,
+  data: z.unknown(),
+  inputs: z.array(Identifier).max(100).optional(),
+});
 
 export const CreateSurveyBody = z.strictObject({
   title: ShortText,
@@ -52,7 +66,7 @@ export const ImportBody = z.strictObject({ external_id: ExternalId, consent_id: 
 
 export const CreateMeetingSpaceBody = z.strictObject({ participant_id: Uuid });
 
-export const PublishFindingsBody = z.strictObject({ finding_ids: UuidList(100), destination_key: Key });
+export const PublishFindingsBody = z.strictObject({ artifact_id: Identifier, destination_key: Key });
 
 export const SynthesizeBody = z.strictObject({ evidence_ids: UuidList(200), research_question: Text });
 
@@ -61,16 +75,9 @@ export const ProductSurveyBody = z.strictObject({
   questions: z.array(ShortText).min(1).max(20),
 });
 
-export const ReviewFindingBody = z.strictObject({
-  decision: z.enum(['approved', 'rejected']),
-  reason: Text,
-});
-
-export const TransitionPhaseBody = z.strictObject({ target_phase: PhaseSchema });
-
 export const DeletionBody = z.strictObject({ participant_id: Uuid });
 
-export const EvaluateBody = z.strictObject({ finding_ids: UuidList(100) });
+export const EvaluateBody = z.strictObject({ synthesis_id: Uuid });
 
 function isTimeZone(value: string): boolean {
   try {

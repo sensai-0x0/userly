@@ -1,4 +1,5 @@
-// Consent recording, integration health, audit log, and the webhook inbox.
+// Consent recording, integration health, the audit log of service-owned operations, and the
+// webhook inbox.
 import { requireRole } from '../auth/principal.ts';
 import type { Container } from '../container.ts';
 import { iso } from '../lib/clock.ts';
@@ -6,36 +7,40 @@ import { sha256Hex } from '../lib/crypto.ts';
 import { conflict, notFound, unprocessable } from '../lib/errors.ts';
 import { decodeCursor, encodeCursor } from '../lib/pagination.ts';
 import type { RawWebhook } from '../providers/types.ts';
+import type { JobRecord } from '../repositories/ports.ts';
 import type { Consent, Integration, ProviderId, Resource } from '../schemas/common.ts';
 import { providers } from '../schemas/common.ts';
 import { audit, type ActionContext } from './context.ts';
-import { enqueue } from './jobs.ts';
-import { loadWritableProject } from './projects.ts';
+import { enqueueJob } from './jobs.ts';
+import { loadWritableProject, requireScope } from './projects.ts';
 
-export function recordConsent(ctx: ActionContext, projectId: string, consent: Consent): Resource {
-  loadWritableProject(ctx, projectId);
-  const { repos, clock, ids } = ctx.container;
+export async function recordConsent(ctx: ActionContext, projectId: string, consent: Consent): Promise<Resource> {
+  await loadWritableProject(ctx, projectId);
+  const { clock, ids } = ctx.container;
   if (Date.parse(consent.recorded_at) > clock.now().getTime() + 60_000) {
     throw unprocessable('RECORDED_AT_IN_FUTURE', 'recorded_at cannot be in the future.');
   }
   const now = iso(clock);
-  const record = repos.consents.create({
-    id: ids(),
-    project_id: projectId,
-    participant_id: consent.participant_id,
-    purposes: [...new Set(consent.purposes)],
-    granted: consent.granted,
-    recorded_at: new Date(consent.recorded_at).toISOString(),
-    recorded_by: ctx.principal.id,
-    created_at: now,
+  const record = await ctx.commit(async (tx) => {
+    const created = await tx.consents.create({
+      id: ids(),
+      project_id: projectId,
+      participant_id: consent.participant_id,
+      purposes: [...new Set(consent.purposes)],
+      granted: consent.granted,
+      recorded_at: new Date(consent.recorded_at).toISOString(),
+      recorded_by: ctx.principal.id,
+      created_at: now,
+    });
+    await audit(tx, ctx, consent.granted ? 'consent.granted' : 'consent.withdrawn', { projectId, targetId: consent.participant_id });
+    return created;
   });
-  audit(ctx, consent.granted ? 'consent.granted' : 'consent.withdrawn', { projectId, targetId: consent.participant_id });
   return { id: record.id, project_id: projectId, created_at: now };
 }
 
-export function listIntegrations(ctx: ActionContext): Integration[] {
+export async function listIntegrations(ctx: ActionContext): Promise<Integration[]> {
   requireRole(ctx.principal, 'operator');
-  const cached = ctx.container.repos.ops.integrationStatuses();
+  const cached = await ctx.container.store.integrations.statuses();
   return providers.map((id) => {
     const adapter = ctx.container.providers[id];
     const status = adapter.enabled ? (cached.get(id) ?? 'unknown') : 'disconnected';
@@ -47,14 +52,16 @@ export async function checkIntegration(ctx: ActionContext, provider: ProviderId)
   requireRole(ctx.principal, 'operator');
   const adapter = ctx.container.providers[provider];
   const status = adapter.enabled ? await adapter.healthCheck(AbortSignal.timeout(ctx.container.env.PROVIDER_TIMEOUT_MS)) : 'disconnected';
-  ctx.container.repos.ops.setIntegrationStatus(provider, status, iso(ctx.container.clock));
-  audit(ctx, `integration.checked:${provider}`);
+  await ctx.commit(async (tx) => {
+    await tx.integrations.setStatus(provider, status, iso(ctx.container.clock));
+    await audit(tx, ctx, `integration.checked:${provider}`);
+  });
   return { provider, enabled: adapter.enabled, status, capabilities: [...adapter.capabilities] };
 }
 
-export function listAuditEvents(ctx: ActionContext, rawCursor: string | undefined, limit: number) {
+export async function listAuditEvents(ctx: ActionContext, rawCursor: string | undefined, limit: number) {
   requireRole(ctx.principal, 'operator');
-  const rows = ctx.container.repos.ops.listAudit(decodeCursor(rawCursor), limit);
+  const rows = await ctx.container.store.audit.list(decodeCursor(rawCursor), limit);
   const items = rows.slice(0, limit);
   const last = items.at(-1);
   return {
@@ -75,7 +82,12 @@ export type WebhookOutcome = 'accepted' | 'duplicate' | 'rejected';
  * Inbox pattern: verify the signature on raw bytes, deduplicate, persist, and return quickly.
  * The event is matched to a project through the provider resource it references.
  */
-export function receiveWebhook(container: Container, provider: ProviderId, webhook: RawWebhook, idempotencyKey: string | null): WebhookOutcome {
+export async function receiveWebhook(
+  container: Container,
+  provider: ProviderId,
+  webhook: RawWebhook,
+  idempotencyKey: string | null,
+): Promise<WebhookOutcome> {
   const adapter = container.providers[provider];
   const verification = adapter.verifyWebhook?.(webhook) ?? { ok: false as const, reason: 'provider has no webhooks' };
   if (!verification.ok) {
@@ -84,9 +96,9 @@ export function receiveWebhook(container: Container, provider: ProviderId, webho
     return 'rejected';
   }
   const dedupeKey = verification.eventId ?? idempotencyKey ?? sha256Hex(webhook.rawBody);
-  const resource = verification.externalId ? container.repos.ops.findResourceByExternal(provider, verification.externalId) : null;
+  const resource = verification.externalId ? await container.store.resources.findByExternal(provider, verification.externalId) : null;
   const now = iso(container.clock);
-  const { inserted } = container.repos.ops.insertWebhookEvent({
+  const { inserted } = await container.store.webhooks.insert({
     id: container.ids(),
     provider,
     dedupe_key: dedupeKey,
@@ -102,14 +114,16 @@ export function receiveWebhook(container: Container, provider: ProviderId, webho
   return inserted ? 'accepted' : 'duplicate';
 }
 
-export function replayWebhook(ctx: ActionContext, eventId: string) {
+export async function replayWebhook(ctx: ActionContext, eventId: string): Promise<JobRecord> {
   requireRole(ctx.principal, 'operator');
-  const event = ctx.container.repos.ops.findWebhookEvent(eventId);
+  const { store } = ctx.container;
+  const event = await store.webhooks.findById(eventId);
   if (!event) throw notFound('Webhook event');
-  const resource = event.external_id ? ctx.container.repos.ops.findResourceByExternal(event.provider, event.external_id) : null;
+  const resource = event.external_id ? await store.resources.findByExternal(event.provider, event.external_id) : null;
   const projectId = event.project_id ?? resource?.project_id ?? null;
   if (!projectId) {
     throw conflict('WEBHOOK_UNMATCHED', 'The event does not reference a known project resource; it cannot be replayed yet.');
   }
-  return enqueue(ctx, { projectId, kind: 'webhook.process', provider: event.provider, payload: { event_id: event.id } });
+  requireScope(ctx, projectId, 'Webhook event');
+  return enqueueJob(ctx, { projectId, kind: 'webhook.process', provider: event.provider, payload: { event_id: event.id } });
 }

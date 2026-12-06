@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  actorRoles, artifactKind, artifactSchema, eventInput, gateResultSchema, identifier, journalEntrySchema,
+  actorRoles, artifactContracts, artifactKind, artifactSchema, principalRoles, eventInput, gateResultSchema, identifier, journalEntrySchema,
   phaseId, phases, phaseStatuses, projectInput, projectSchema, stages, workflowVersion, gateIds,
   assistanceResponse, suggestionInput, phaseStatus, workflow,
 } from './contracts.ts';
@@ -34,7 +34,7 @@ const phaseSummary = z.strictObject({
     record.gate === definition.gate && record.scope === definition.scope;
 }, 'Phase state and status must match the lifecycle definition');
 export const projectSummary = z.strictObject({
-  project: projectRecord, policyVersion: z.literal(workflowVersion), actorRole: z.enum(actorRoles),
+  project: projectRecord, policyVersion: z.literal(workflowVersion), actorRole: z.enum(principalRoles),
   phases: z.array(phaseSummary).length(phases.length).refine((items) => items.every(({ phase }, index) => phase === phases[index])),
   counts: z.strictObject({
     completePhases: tally, awaitingReview: tally, stalePhases: tally,
@@ -67,6 +67,16 @@ const auditItem = z.strictObject({
   status: z.enum(['HOLD', 'BLOCK']), code: z.string(), at: z.iso.datetime(),
 });
 export const auditPage = z.strictObject({ items: z.array(auditItem), nextAfter: optionalCursor });
+/** The caller's own principal, resolved from its bearer token (ADR 0004). */
+export const sessionResponse = z.strictObject({
+  id: identifier, role: z.enum(principalRoles), projects: z.union([z.literal('*'), z.array(identifier).min(1)]),
+});
+const reportFinding = artifactContracts.ux_report.shape.findings.element;
+export const findingItem = reportFinding.safeExtend({
+  artifactId: identifier, artifactDigest: artifactSchema.shape.digest, artifactRevision: revision,
+  author: identifier, status: z.enum(['draft', 'approved', 'blocked']),
+});
+export const findingsResponse = z.strictObject({ revision, items: z.array(findingItem) });
 export const commandResponse = z.strictObject({ summary: projectSummary, entry: journalItem, replayed: z.boolean() });
 
 export function httpContract() {
@@ -86,6 +96,7 @@ export function httpContract() {
       command: z.toJSONSchema(commandResponse), error: z.toJSONSchema(apiError),
       assistance: z.toJSONSchema(assistanceResponse),
       revisionTarget: z.toJSONSchema(revisionTarget),
+      session: z.toJSONSchema(sessionResponse), findings: z.toJSONSchema(findingsResponse),
     },
     stages: stageHttpContract(),
   };

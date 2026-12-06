@@ -84,8 +84,9 @@ export function loadSpec(): Json {
 
 if (import.meta.main) {
   const { createHarness } = await import('../tests/helpers.ts');
-  const harness = createHarness();
+  const harness = await createHarness();
   const runtime = (await (await harness.request('GET', '/openapi.json')).json()) as Json;
+  await harness.close();
   const problems = compareContracts(loadSpec(), runtime);
   if (problems.length > 0) {
     process.stderr.write(`Contract drift (${problems.length}):\n${problems.map((p) => `  - ${p}`).join('\n')}\n`);
