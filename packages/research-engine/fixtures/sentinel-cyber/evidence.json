@@ -1,0 +1,12 @@
+[
+  { "id": "E1", "source": "doc:sensai-0x0/sentinel-cyber@f873e24:AGENTS.md#mission", "kind": "doc",
+    "summary": "Sentinel assembles incidents, analyses them deterministically then with LLM agents, and publishes High and Critical incidents to OpenCTI as STIX 2.1.", "confidence": "high" },
+  { "id": "E2", "source": "doc:sensai-0x0/sentinel-cyber@f873e24:AGENTS.md#mission", "kind": "doc",
+    "summary": "Project principle: prefer correctness and evidence over speed; verify agent output in code.", "confidence": "high" },
+  { "id": "E3", "source": "doc:sensai-0x0/sentinel-cyber@f873e24:AGENTS.md#runtime-topology", "kind": "doc",
+    "summary": "Analysis agents add AnalysisNotes that are raise-only; ground truth is restricted from analysis agents.", "confidence": "high" },
+  { "id": "E4", "source": "stakeholder:intake", "kind": "stakeholder",
+    "summary": "Product owner wants to understand how analysts would review and trust published incidents.", "confidence": "medium" },
+  { "id": "E5", "source": "assumption:product-team", "kind": "assumption",
+    "summary": "Analysts consume Sentinel output primarily inside OpenCTI rather than a Sentinel-specific UI.", "confidence": "low" }
+]

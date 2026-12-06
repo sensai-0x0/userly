@@ -1,0 +1,54 @@
+# Userly
+
+Userly is an automated UI/UX research platform. The initial backend baseline brings the deterministic Sensai research engine into the Product Researcher workbench and preserves the application's project workflow and specifications. The first milestone is a local end-to-end research workflow for one pinned repository and one web journey.
+
+| Start here | Contents |
+| --- | --- |
+| [Project and milestone state](plans/STATE.md) | Project lifecycle, verification and current readiness |
+| [Contract inventory](docs/CONTRACTS.md) | Runtime schemas, ownership and integration gaps |
+| [H/M/L triage](plans/GAPS.md) | Missing and incomplete work for the first milestone |
+| [Source provenance](docs/adr/0002-userly-backend-baseline.md) | Imported revisions and what Userly owns |
+
+## Local development
+
+Use Node.js 24 for the workbench and the SQLite runner. Use Bun for the engine tests and contract export, and Python 3.11 or later for the specification checks.
+
+```sh
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+`npm run dev` opens the single-page workspace. Use **Find a workflow** or press **Ctrl+K** (**⌘K** on Mac) to switch views. Research intake, repository metadata, and drafts stay in the browser. Evidence checks read files in the active tab.
+
+### Local workflow API
+
+Use a separate terminal to run the SQLite service on `127.0.0.1:4176`. Set `USERLY_PRINCIPALS` to a private JSON file outside the app directory. Each record has a unique SHA-256 token digest, a principal ID, an `author` or `reviewer` role, and the allowed project IDs. Generate separate credentials for independent authors and reviewers. The browser takes the raw bearer credential. The configuration takes its digest.
+
+```sh
+USERLY_PRINCIPALS=/path/to/private/principals.json npm run api
+```
+
+The default database is `~/.local/share/userly/workflow.sqlite`. Set `USERLY_DB` to use a different file. Set up both the API and Vite, then open **Workflow API** from the workspace to connect or create a synthetic fixture. Use a fixture to exercise assessment and gated commands. Browser drafts and existing SQLite projects retain independent lifecycles. See the [HTTP contract and credential setup](docs/CONTRACTS.md#local-http-v1).
+
+Export the structural contract catalog from the workspace root.
+
+```sh
+npm run --silent contracts > userly-contracts.json
+```
+
+Run the research engine checks with `cd packages/research-engine`, `bun install --frozen-lockfile`, and `bun run verify`. Run `npm ci` at the workspace root again after editing the local engine package to refresh the workbench's installed copy.
+
+## Planning and evaluation
+
+The [active v0.4 plan](.archive/active-plan/README.md) and [original archives](.archive/README.md) preserve the inherited requirements and evaluation cases. Run the following from the workspace root:
+
+```sh
+python3 .archive/active-plan/scripts/validate_spec.py
+python3 .archive/active-plan/scripts/validate_codex.py
+python3 .archive/active-plan/scripts/run_evals.py --validate
+python3 .archive/active-plan/scripts/test_eval_runner.py
+```
+
+Run `npm run test:browser` to exercise the workbench using Playwright Chromium. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing local Chrome installation. Use [the eval guide](.archive/active-plan/evals/README.md) to select research evaluation cases and check their readiness.

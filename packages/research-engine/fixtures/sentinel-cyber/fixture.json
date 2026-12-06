@@ -1,0 +1,35 @@
+{
+  "name": "sentinel-cyber",
+  "version": 5,
+  "frozen": true,
+  "sources": [
+    "sensai-0x0/sentinel-cyber@f873e2460d732e1d13616a4bbe11dc8a32666aaa"
+  ],
+  "note": "Evidence cites only repository documents read on 2026-12-04. No participants exist; none are claimed.",
+  "changelog": [
+    {
+      "version": 2,
+      "date": "2026-12-04",
+      "change": "add expected-methods.json for F09 method selection",
+      "reason": "M1 F09 needs a golden expectation; golden brief and bad case unchanged"
+    },
+    {
+      "version": 3,
+      "date": "2026-12-05",
+      "change": "expected-methods.json follows the human-approved methodology union (unmoderated testing, experience sampling, AI-experience methods)",
+      "reason": "L1 methodology decision approved by the human on 2026-12-05; golden brief and bad case unchanged"
+    },
+    {
+      "version": 4,
+      "date": "2026-12-05",
+      "change": "add expected-sampling.json for F10",
+      "reason": "F10 needs a golden expectation under the human-approved sampling rules; golden brief and bad case unchanged"
+    },
+    {
+      "version": 5,
+      "date": "2026-12-05",
+      "change": "expected-sampling.json now freezes segments, saturation, screener and limitations",
+      "reason": "F10 review: cover the full plan, not only sizes; fixture context, brief and bad case unchanged"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+# Userly project state
+
+Updated 2026-12-06. The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. A temporary fixture project was used for verification. No real research project, participant dataset or active collection was supplied or seeded.
+
+## Engineering state
+
+| Area | State | Evidence |
+| --- | --- | --- |
+| Source integration | Verified | The workbench resolves the local Sensai engine, and Userly exports engine and workflow contracts together. [Source provenance](../docs/adr/0002-userly-backend-baseline.md) records the scope. |
+| Research engine | Verified on imported fixtures | Deterministic intake, methods, sampling and evidence checks passed. The two golden fixture suites and their expected rejections are part of the engine tests. |
+| Workflow runtime | Verified at the in-process boundary | A fixture project was created, assessed without changing state, checkpointed, reviewed by a scoped reviewer, and reloaded from SQLite with journal and denial audit history. |
+| Local service and workbench integration | Fixture slice | The single-page workbench opens an authenticated API view for scoped phase, lineage and history queries. Synthetic commands run through the SQLite-backed gate. Browser drafts retain their own persisted format. |
+| Full research path | Open | Repository authorisation, intake-to-evidence integration, review and consent contracts, and end-to-end research checks remain in the [high-priority triage](GAPS.md). G05 live capture is post-POC. |
+
+## Per-project lifecycle
+
+The backend starts a new project at revision `0` with an empty artifact collection and consent ledger. Each phase has its own persisted state, active artifact IDs, and a staleness flag when invalidated. The runner derives display status (`not_started`, `in_progress`, `awaiting_review`, or `complete`) and available transitions from the [phase machine](../src/workflow/machine.ts). Project mode is explicit, and the [contract inventory](../docs/CONTRACTS.md) records the remaining enforcement for the fixture/research boundary.
+
+| Phase | Gate | Initial state |
+| --- | --- | --- |
+| Context | G01 | `unscoped` |
+| Survey | G02 | `planning` |
+| PMF | G03 | `hypothesis` |
+| Design | G04 | `briefing` |
+| Development | G04 | `scoping` |
+| Usability | G04 | `protocol` |
+| Synthesis | G04 | `synthesis` |
+| Live planning | G05 | `planning` |
+
+A successful command advances the project revision and appends a journal entry. The runner rejects denied writes and emits redacted audit records for failures caught during execution. Reopening or withdrawing consent can supersede dependent artifacts and set affected phases stale. Preserve historical revisions when changing project state.
+
+## Verification
+
+| Check | Observed result |
+| --- | --- |
+| Node 24 `npm ci` | Passed with a writable offline cache. The installed engine came from `packages/research-engine`. |
+| `npm test` | 5 passed, including the phase model check and the scoped, persistent G01 fixture smoke check. |
+| Production workbench and browser | `npm run build` passed, and all 10 Playwright workbench cases passed in local Chrome. |
+| Contract export | Parsed successfully with six engine schemas, eight workflow phases, and fourteen artifact kinds. |
+| Engine `bun run verify` | Typecheck passed. 260 tests passed, with 99.55% line coverage and 100% function coverage. The installed dependency versions came from the upstream local checkout. |
+| Backend TypeScript | Strict one-off check passed for `server/`, `src/workflow/` and the backend smoke test. The default app typecheck remains scoped to `src/`. |
+| Archived specifications and evaluation runner | 287 entries, 884 dependencies, 55 eval contracts and 14 runner unit tests passed. Codex harness checks were static. |
+| G00–G04 evaluation catalog | 31 `NOT_IMPLEMENTED`, 3 `HOLD_REVIEW`. The runner reported `NOT_PASS` for the selection, with research readiness unevaluated and no phase promotion. |
+
+The workbench and application package checks cover implementation behavior. A real project advances only through its research gates and approvals.

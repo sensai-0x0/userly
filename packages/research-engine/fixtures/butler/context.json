@@ -1,0 +1,16 @@
+{
+  "project": "butler",
+  "product": "Butler: workflow next-step suggestions across macOS and Chrome",
+  "decision": "Whether to keep the quiet status-chip cue or move to a more visible suggestion surface",
+  "research_questions": [
+    "Do users notice the quiet cue when a next step is available?",
+    "Does asking for the reason change whether users accept a suggestion?",
+    "When does a cue feel like an interruption?"
+  ],
+  "audience": ["Developers who repeat workflows across an IDE, agent harness and browser"],
+  "research_type": "usability",
+  "constraints": ["Prototype on macOS and Chrome only", "Learning is opt-in"],
+  "privacy_posture": "Opt-in learning only; no URLs or document content in research material",
+  "industry": "Developer tools",
+  "technology": ["Swift", "Chrome MV3", "React"]
+}

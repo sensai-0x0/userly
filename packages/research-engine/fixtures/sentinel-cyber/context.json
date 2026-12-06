@@ -1,0 +1,15 @@
+{
+  "project": "sentinel-cyber",
+  "product": "Sentinel: SIEM stream to explainable, OpenCTI-published threat intelligence",
+  "decision": "Which incident-review experience to design first for analysts consuming Sentinel incidents",
+  "research_questions": [
+    "How do analysts decide whether a published incident is trustworthy?",
+    "What explanation do analysts need before acting on an LLM-assisted analysis note?"
+  ],
+  "audience": ["Security analysts who review incidents in OpenCTI"],
+  "research_type": "discovery",
+  "constraints": ["No access to real customer telemetry", "Synthetic data only"],
+  "privacy_posture": "Synthetic data only; no production logs, hostnames or indicators in research material",
+  "industry": "Cybersecurity",
+  "technology": ["Rust", "Python", "RabbitMQ", "OpenCTI", "STIX 2.1"]
+}

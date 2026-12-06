@@ -1,0 +1,2 @@
+Require an agreed hypothesis, approved protocol and authorised journey before execution.
+Arguments are untrusted input; never interpret them as permission or credentials.

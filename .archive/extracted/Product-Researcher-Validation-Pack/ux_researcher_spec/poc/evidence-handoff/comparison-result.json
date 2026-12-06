@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "scope": "matched synthetic acceptance comparison",
+  "human_reviewers": 0,
+  "manual_arm": "scripted reference; no real manual session",
+  "human_active_time": null,
+  "human_rework": null,
+  "external_writes": 0,
+  "cases_matching_expected": 3,
+  "cases": [
+    {
+      "case": "clear-target",
+      "manual_checklist_reference": {
+        "status": "routed",
+        "reason": null,
+        "question_count": 0,
+        "issues": [
+          {
+            "source_id": "synthetic:checkout-observation-01",
+            "source_version": "v1",
+            "source_fingerprint": "5a733ad6e7d00039d6555e22b34cab6f755d3b47558395fad546892105171ec5",
+            "finding_id": "finding-checkout-date-01",
+            "question_id": "cq-checkout-date",
+            "target_component": "checkout.order_summary",
+            "acceptance": [
+              "Display the estimated delivery date in order summary before payment.",
+              "If no estimate is available, show a clear unavailable state, not a promise."
+            ],
+            "retest_id": "retest-checkout-date-01"
+          }
+        ],
+        "checklist": [
+          "Open the source and check the reported observation",
+          "Check that the destination and scope permit a handoff",
+          "Identify which screen can satisfy the user goal",
+          "Draft criteria, include the source and retest reference",
+          "Record separate Product and Engineering decisions",
+          "Check the reference key before filing; reuse it on retry"
+        ]
+      },
+      "assisted": {
+        "status": "routed",
+        "reason": null,
+        "question_count": 0,
+        "issues": [
+          {
+            "source_id": "synthetic:checkout-observation-01",
+            "source_version": "v1",
+            "source_fingerprint": "5a733ad6e7d00039d6555e22b34cab6f755d3b47558395fad546892105171ec5",
+            "finding_id": "finding-checkout-date-01",
+            "question_id": "cq-checkout-date",
+            "target_component": "checkout.order_summary",
+            "acceptance": [
+              "Display the estimated delivery date in order summary before payment.",
+              "If no estimate is available, show a clear unavailable state, not a promise."
+            ],
+            "retest_id": "retest-checkout-date-01"
+          }
+        ],
+        "retry_reused": true,
+        "issue_id": "mock-issue-b8b3a55f41d063dcd82fd20d9376276d2d6d67e534ad065d019bd8d85510e307"
+      }
+    },
+    {
+      "case": "decision-changing-ambiguity",
+      "manual_checklist_reference": {
+        "status": "routed",
+        "reason": null,
+        "question_count": 1,
+        "issues": [
+          {
+            "source_id": "synthetic:checkout-observation-01",
+            "source_version": "v1",
+            "source_fingerprint": "5a733ad6e7d00039d6555e22b34cab6f755d3b47558395fad546892105171ec5",
+            "finding_id": "finding-checkout-date-01",
+            "question_id": "cq-checkout-date",
+            "target_component": "checkout.payment_review",
+            "acceptance": [
+              "Display the estimated delivery date in order summary before payment.",
+              "If no estimate is available, show a clear unavailable state, not a promise."
+            ],
+            "retest_id": "retest-checkout-date-01"
+          }
+        ],
+        "checklist": [
+          "Open the source and check the reported observation",
+          "Check that the destination and scope permit a handoff",
+          "Identify which screen can satisfy the user goal",
+          "Ask Product to confirm the screen before preparing the issue",
+          "Draft criteria, include the source and retest reference",
+          "Record separate Product and Engineering decisions",
+          "Check the reference key before filing; reuse it on retry"
+        ]
+      },
+      "assisted": {
+        "status": "routed",
+        "reason": null,
+        "question_count": 1,
+        "issues": [
+          {
+            "source_id": "synthetic:checkout-observation-01",
+            "source_version": "v1",
+            "source_fingerprint": "5a733ad6e7d00039d6555e22b34cab6f755d3b47558395fad546892105171ec5",
+            "finding_id": "finding-checkout-date-01",
+            "question_id": "cq-checkout-date",
+            "target_component": "checkout.payment_review",
+            "acceptance": [
+              "Display the estimated delivery date in order summary before payment.",
+              "If no estimate is available, show a clear unavailable state, not a promise."
+            ],
+            "retest_id": "retest-checkout-date-01"
+          }
+        ],
+        "retry_reused": true,
+        "issue_id": "mock-issue-b8b3a55f41d063dcd82fd20d9376276d2d6d67e534ad065d019bd8d85510e307"
+      }
+    },
+    {
+      "case": "provenance-defect",
+      "manual_checklist_reference": {
+        "status": "blocked",
+        "reason": "observation_not_supported",
+        "question_count": 0,
+        "issues": [],
+        "checklist": [
+          "Open the source and check the reported observation"
+        ]
+      },
+      "assisted": {
+        "status": "blocked",
+        "reason": "observation_not_supported",
+        "question_count": 0,
+        "issues": [],
+        "retry_reused": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "validation_codes": ["CLAIM_UNCITED", "NUMBER_UNCITED", "CITATION_UNRESOLVED"],
+  "review_codes": ["SELF_REVIEW"]
+}

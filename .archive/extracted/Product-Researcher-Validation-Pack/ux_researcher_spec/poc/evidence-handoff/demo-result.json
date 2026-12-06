@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "scope": "offline synthetic fixture; simulated reviews; no live tracker",
+  "first": {
+    "status": "created",
+    "issue_id": "mock-issue-b8b3a55f41d063dcd82fd20d9376276d2d6d67e534ad065d019bd8d85510e307"
+  },
+  "retry": {
+    "status": "reused",
+    "issue_id": "mock-issue-b8b3a55f41d063dcd82fd20d9376276d2d6d67e534ad065d019bd8d85510e307"
+  },
+  "stored_issue_count": 1,
+  "blocked_cases": {
+    "unsupported_observation": {
+      "code": "observation_not_supported",
+      "question": null
+    },
+    "missing_source": {
+      "code": "source_not_found",
+      "question": null
+    },
+    "ambiguous_target": {
+      "code": "target_clarification_required",
+      "question": "Where should the date appear: order summary or payment review?"
+    }
+  },
+  "persisted_issue": {
+    "acceptance": [
+      "Display the estimated delivery date in order summary before payment.",
+      "If no estimate is available, show a clear unavailable state, not a promise."
+    ],
+    "action": "show-delivery-date-before-payment",
+    "destination": "local:mock-engineering",
+    "evidence_status": "synthetic-observed",
+    "finding_id": "finding-checkout-date-01",
+    "impact_hypothesis": "An earlier date may help shoppers decide whether to continue.",
+    "observation": "In the fictional checkout walkthrough, the delivery date was absent before payment.",
+    "project_id": "your-app",
+    "question_id": "cq-checkout-date",
+    "retest_id": "retest-checkout-date-01",
+    "schema_version": 1,
+    "source_fingerprint": "5a733ad6e7d00039d6555e22b34cab6f755d3b47558395fad546892105171ec5",
+    "source_id": "synthetic:checkout-observation-01",
+    "source_version": "v1",
+    "target_component": "checkout.order_summary"
+  }
+}

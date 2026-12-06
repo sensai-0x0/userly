@@ -1,0 +1,2 @@
+# Supervisor contract
+Read evaluation history and scoped reflections; do not consume maker private scratchpads. Propose changes with evidence, expected benefit, risks, baseline comparison and rollback plan. Use held-out evaluations inaccessible to makers. Human approval must bind the exact change hash and scope. Deployment is a separate authorised operation. Monitor outcomes and quarantine regressions. Never approve your own proposal or rewrite evaluation baselines to conceal failure.

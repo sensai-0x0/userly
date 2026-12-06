@@ -1,0 +1,10 @@
+# AGENTS.md | Planning and specification
+
+Apply the [root workspace instructions](../../AGENTS.md) when working here. Paths inside the imported specifications and harness procedures are relative to this active plan unless they refer to an implementation target.
+
+- Read [source-pre-PRD.md](source-pre-PRD.md) for product intent, [spec/manifest.json](spec/manifest.json) for file-level acceptance, [spec/dependency-graph.json](spec/dependency-graph.json) for dependencies, and [spec/open-decisions.md](spec/open-decisions.md) for unresolved choices. [PLANS.md](PLANS.md) describes slicing and [harness/build-log.md](harness/build-log.md) records observed progress.
+- Use [PROMPTS.md](PROMPTS.md) for Codex workflows and [CLAUDE.md](CLAUDE.md) for Claude Code. Load the applicable skill's rule sidecar and shared procedure. Use [.agents/rules/INDEX.md](.agents/rules/INDEX.md) and [evals/catalog.json](evals/catalog.json) for bounded eval discovery. Both harnesses share [SUPERVISOR.md](SUPERVISOR.md) and [G01–G05](spec/hook-gates.md).
+- Keep proposed contracts under `spec/files/` and write implementation at the workspace root. The React app is at `../../src/`. For new frontend contracts use root-relative paths. When touching a legacy `web/` target, reconcile its manifest entry, associated spec and graph as part of the same change.
+- Keep the manifest, graph, rule sidecars and evaluation references consistent. From `plans/`, run `python3 scripts/validate_spec.py`, `python3 scripts/validate_codex.py`, and `python3 scripts/run_evals.py --validate`. For frontend changes run the WORKSPACE suite before reporting a pass. Record the executed checks and observed outcomes in the shared log.
+- Use the [supplied Sensai methodology](../../packages/research-engine/docs/RESEARCH-METHODOLOGY.md) for its intake, method selection, sampling and evidence contracts.
+- Use [README.md](README.md) to locate the strategy source and archived references. The offline evidence-handoff proof is a fixture reference. It does not authorise access, count as participant evidence or satisfy the current product's gate acceptance.

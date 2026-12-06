@@ -1,0 +1,14 @@
+[
+  { "id": "E1", "source": "doc:sensai-0x0/butlerv1@2a9da24:CLAUDE.md#project-status", "kind": "doc",
+    "summary": "Butler notices repeated workflows and offers the next step: a quiet cue, a reason on request, an explicit choice before anything happens.", "confidence": "high" },
+  { "id": "E2", "source": "doc:sensai-0x0/butlerv1@2a9da24:.claude/agents/ux-reviewer.md", "kind": "doc",
+    "summary": "UX contract: passive cue silent at 0 and a single candidate; focus never stolen; Escape closes without teaching; WCAG 2.2.", "confidence": "high" },
+  { "id": "E3", "source": "doc:sensai-0x0/butlerv1@2a9da24:.claude/agents/ux-reviewer.md", "kind": "doc",
+    "summary": "Latency targets: chip within save-to-chip p95 of 250 ms; popup or panel open p95 under 150 ms.", "confidence": "high" },
+  { "id": "E4", "source": "doc:sensai-0x0/butlerv1@2a9da24:.claude/agents/learning-engineer.md", "kind": "doc",
+    "summary": "Product learning is opt-in, off by default, and user-scoped; turning it off deletes learned state.", "confidence": "high" },
+  { "id": "E5", "source": "stakeholder:intake", "kind": "stakeholder",
+    "summary": "Product owner wants to know whether the quiet cue earns trust without breaking flow.", "confidence": "medium" },
+  { "id": "E6", "source": "assumption:product-team", "kind": "assumption",
+    "summary": "Users prefer an unobtrusive cue over inline suggestions while focused.", "confidence": "low" }
+]

@@ -1,0 +1,3107 @@
+{
+  "project": "UX Researcher / Product Researcher",
+  "version": "0.3.0-spec",
+  "status": "specification-only",
+  "dependency_semantics": "depends_on identifies prerequisite specification/implementation contracts; extension dependencies are references, not evidence of implemented code; runtime readiness is separately enforced by GATES. Native hook fixtures and explicit runtime phase gates share one policy; activation is a separate installed-Claude verification step.",
+  "default_runtime": "deterministic; optional model disabled",
+  "entries": [
+    {
+      "id": "CONFIG",
+      "path": "spec/files/config/project.example.yaml.md",
+      "description": "Declare project identity, authorised repository, pinned ref, journey, environments, local-first settings and unresolved fields.",
+      "depends_on": [],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Missing goals remain unknown; no credentials in config.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "config/project.example.yaml"
+    },
+    {
+      "id": "POLICY",
+      "path": "spec/files/config/policy.example.yaml.md",
+      "description": "Declare access scopes, approved channels, storage boundaries, retention, budget and approval requirements.",
+      "depends_on": [
+        "CONFIG"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Unconfigured scopes deny access; replay and models default off.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "config/policy.example.yaml"
+    },
+    {
+      "id": "ENV",
+      "path": "spec/files/.env.example.md",
+      "description": "Document environment variable names for local storage and optional integrations without values or secrets.",
+      "depends_on": [
+        "CONFIG",
+        "POLICY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "No real credentials or tokens are committed.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": ".env.example"
+    },
+    {
+      "id": "IGNORE",
+      "path": "spec/files/.gitignore.md",
+      "description": "Exclude secrets, raw evidence, private exports, caches and local runtime configuration from version control.",
+      "depends_on": [
+        "POLICY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Sensitive fixtures and local settings are ignored.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": ".gitignore"
+    },
+    {
+      "id": "PACKAGES",
+      "path": "spec/files/pyproject.toml.md",
+      "description": "Define Python/Pydantic/pandas and PostgreSQL client dependencies with optional integration extras.",
+      "depends_on": [
+        "CONFIG",
+        "POLICY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Core installs without any model SDK.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "pyproject.toml"
+    },
+    {
+      "id": "UI_PACKAGES",
+      "path": "spec/files/web/package.json.md",
+      "description": "Define React/TypeScript/Cytoscape and browser-test dependencies.",
+      "depends_on": [
+        "CONFIG"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "No graph SaaS or model dependency required.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "web/package.json"
+    },
+    {
+      "id": "IDENTITY",
+      "path": "spec/files/src/core/identity.py.md",
+      "description": "Generate stable project-scoped entity IDs and immutable revision IDs from canonical identity keys.",
+      "depends_on": [
+        "CONFIG",
+        "PACKAGES"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Re-import yields same logical IDs; different projects cannot collide.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/core/identity.py"
+    },
+    {
+      "id": "PROVENANCE",
+      "path": "spec/files/src/contracts/provenance.py.md",
+      "description": "Specify typed source references for commit/path, study/evidence, public sources and explicit unknowns.",
+      "depends_on": [
+        "IDENTITY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Material claims validate against a resolvable reference or unknown reason.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/contracts/provenance.py"
+    },
+    {
+      "id": "GRAPH_SCHEMA",
+      "path": "spec/files/src/contracts/graph.py.md",
+      "description": "Define the twelve minimum node and eight minimum edge types with endpoints, project, source, status and timestamps.",
+      "depends_on": [
+        "IDENTITY",
+        "PROVENANCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Reject cross-project edges and invalid enums; preserve observed/inferred/proposed/superseded states.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/contracts/graph.py"
+    },
+    {
+      "id": "ARTIFACT_SCHEMA",
+      "path": "spec/files/src/contracts/artifact.py.md",
+      "description": "Define a versioned artifact envelope with stage, snapshot, input references, claims, status and validation result.",
+      "depends_on": [
+        "IDENTITY",
+        "PROVENANCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Every artifact is reproducible from pinned inputs and schema version.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/contracts/artifact.py"
+    },
+    {
+      "id": "RESEARCH_SCHEMA",
+      "path": "spec/files/src/contracts/research.py.md",
+      "description": "Define segments, hypotheses, studies, protocols, consent references, responses and research findings.",
+      "depends_on": [
+        "IDENTITY",
+        "PROVENANCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Separate provisional interpretation from real participant observations.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/contracts/research.py"
+    },
+    {
+      "id": "DECISION_SCHEMA",
+      "path": "spec/files/src/contracts/decision.py.md",
+      "description": "Define evidence-linked recommendations, decision records, priority and delivery work drafts.",
+      "depends_on": [
+        "ARTIFACT_SCHEMA",
+        "GRAPH_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Each recommendation links evidence or explicit evidence gap and affected graph nodes.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/contracts/decision.py"
+    },
+    {
+      "id": "APPROVAL_SCHEMA",
+      "path": "spec/files/src/contracts/approval.py.md",
+      "description": "Define approval records scoped to action, actor, project, payload digest and expiry.",
+      "depends_on": [
+        "IDENTITY",
+        "POLICY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Changed or expired payload cannot reuse approval.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/contracts/approval.py"
+    },
+    {
+      "id": "RUN_SCHEMA",
+      "path": "spec/files/src/contracts/run.py.md",
+      "description": "Define workflow state, checkpoints, failures, skipped tasks and deterministic run identity.",
+      "depends_on": [
+        "ARTIFACT_SCHEMA",
+        "APPROVAL_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Retries preserve lineage and do not duplicate side effects.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/contracts/run.py"
+    },
+    {
+      "id": "GUARD",
+      "path": "spec/files/src/security/guard.py.md",
+      "description": "Enforce project scoping, authorisation and deny-by-default external actions before execution.",
+      "depends_on": [
+        "POLICY",
+        "APPROVAL_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Unauthorized reads and writes fail closed.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/security/guard.py"
+    },
+    {
+      "id": "REDACT",
+      "path": "spec/files/src/security/redaction.py.md",
+      "description": "Filter secrets, direct identifiers and sensitive source material before exports, traces or optional models.",
+      "depends_on": [
+        "POLICY",
+        "PROVENANCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Secret canaries never appear in model or telemetry payloads.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/security/redaction.py"
+    },
+    {
+      "id": "CONSENT",
+      "path": "spec/files/src/security/consent.py.md",
+      "description": "Validate participant consent, permitted use and withdrawal before evidence ingestion or processing.",
+      "depends_on": [
+        "RESEARCH_SCHEMA",
+        "GUARD"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Missing or withdrawn consent blocks use and triggers review of derivatives.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/security/consent.py"
+    },
+    {
+      "id": "RETENTION",
+      "path": "spec/files/src/security/retention.py.md",
+      "description": "Apply retention and deletion policies across raw data, derived artifacts and backups with audit records.",
+      "depends_on": [
+        "CONSENT",
+        "POLICY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Deletion invalidates affected claims without retaining forbidden content.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/security/retention.py"
+    },
+    {
+      "id": "DB",
+      "path": "spec/files/db/migrations/001_core.sql.md",
+      "description": "Create project-scoped PostgreSQL tables for versioned graph, artifacts, evidence, approvals and run metadata.",
+      "depends_on": [
+        "GRAPH_SCHEMA",
+        "ARTIFACT_SCHEMA",
+        "RESEARCH_SCHEMA",
+        "DECISION_SCHEMA",
+        "APPROVAL_SCHEMA",
+        "RUN_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Constraints reject cross-project references and distinguish evidence from interpretation.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "db/migrations/001_core.sql"
+    },
+    {
+      "id": "DB_PRIVACY",
+      "path": "spec/files/db/migrations/002_privacy.sql.md",
+      "description": "Specify scoped database roles, isolation policies and restricted raw evidence access.",
+      "depends_on": [
+        "DB",
+        "GUARD",
+        "RETENTION"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Cross-project and unauthorised raw evidence queries fail.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "db/migrations/002_privacy.sql"
+    },
+    {
+      "id": "STORE",
+      "path": "spec/files/src/storage/repository.py.md",
+      "description": "Expose transactional, idempotent persistence for graph, evidence, artifacts and run records.",
+      "depends_on": [
+        "DB_PRIVACY",
+        "GUARD"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Failed transactions leave no partial graph revision.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/storage/repository.py"
+    },
+    {
+      "id": "EVIDENCE",
+      "path": "spec/files/src/storage/evidence.py.md",
+      "description": "Store consented raw evidence separately from pseudonymous derived material and approved knowledge.",
+      "depends_on": [
+        "STORE",
+        "CONSENT",
+        "REDACT",
+        "RETENTION"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Raw evidence never becomes an agent-memory or model payload by default.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/storage/evidence.py"
+    },
+    {
+      "id": "AUDIT",
+      "path": "spec/files/src/observability/audit.py.md",
+      "description": "Record append-only action, policy, lineage and outcome metadata with redaction.",
+      "depends_on": [
+        "STORE",
+        "REDACT",
+        "RUN_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Audit events contain no secrets or raw participant data.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/observability/audit.py"
+    },
+    {
+      "id": "APPROVAL",
+      "path": "spec/files/src/security/approval.py.md",
+      "description": "Record human approval and enforce exact scope at the side-effect boundary.",
+      "depends_on": [
+        "APPROVAL_SCHEMA",
+        "STORE",
+        "GUARD",
+        "AUDIT"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Draft generation never grants permission to publish or write externally.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/security/approval.py"
+    },
+    {
+      "id": "VALIDATE",
+      "path": "spec/files/src/core/validation.py.md",
+      "description": "Validate schemas, references, provenance, evidence quality and artifact completeness.",
+      "depends_on": [
+        "ARTIFACT_SCHEMA",
+        "GRAPH_SCHEMA",
+        "RESEARCH_SCHEMA",
+        "DECISION_SCHEMA",
+        "EVIDENCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Invalid claims and missing required evidence block promotion.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/core/validation.py"
+    },
+    {
+      "id": "GRAPH",
+      "path": "spec/files/src/graph/service.py.md",
+      "description": "Upsert typed graph nodes and edges with revision history, provenance and evidence gaps.",
+      "depends_on": [
+        "STORE",
+        "GRAPH_SCHEMA",
+        "VALIDATE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Refresh preserves historical evidence and prior graph revisions.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/graph/service.py"
+    },
+    {
+      "id": "STALE",
+      "path": "spec/files/src/graph/invalidation.py.md",
+      "description": "Compute impacted graph relationships and research artifacts when commits, goals or evidence change.",
+      "depends_on": [
+        "GRAPH",
+        "PROVENANCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Changed sources mark dependent claims stale without deleting history.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/graph/invalidation.py"
+    },
+    {
+      "id": "QUERY",
+      "path": "spec/files/src/graph/query.py.md",
+      "description": "Provide scoped graph traversal, evidence coverage, dependency paths and unresolved questions.",
+      "depends_on": [
+        "GRAPH"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Goal-to-action paths and missing links can be retrieved without models.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/graph/query.py"
+    },
+    {
+      "id": "RUBRIC",
+      "path": "spec/files/config/maturity.example.yaml.md",
+      "description": "Declare configurable UX maturity, evidence quality and phase-gate criteria with unapproved thresholds marked TBD.",
+      "depends_on": [
+        "CONFIG"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Unapproved thresholds cannot silently pass consequential gates.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "config/maturity.example.yaml"
+    },
+    {
+      "id": "GATES",
+      "path": "spec/files/src/workflows/gates.py.md",
+      "description": "Evaluate versioned action-level entry/exit policies with PASS, HOLD or BLOCK and machine-readable missing prerequisites.",
+      "depends_on": [
+        "RUBRIC",
+        "QUERY",
+        "APPROVAL",
+        "CONSENT",
+        "GATE_POLICY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Same inputs yield same results; draft/execute/finalise remain distinct; POC and live execute/finalise fail closed; discovery and PMF overlap.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/gates.py"
+    },
+    {
+      "id": "ROUTER",
+      "path": "spec/files/src/workflows/router.py.md",
+      "description": "Select eligible research tasks using graph gaps, changed inputs and deterministic prioritisation rules.",
+      "depends_on": [
+        "GATES",
+        "QUERY",
+        "STALE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Identical state and policy select identical eligible tasks.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/router.py"
+    },
+    {
+      "id": "RUNNER",
+      "path": "spec/files/src/workflows/runner.py.md",
+      "description": "Check shared gates before registered actions and before transactional checkpoint promotion; record outcomes, retries and idempotent outputs.",
+      "depends_on": [
+        "ROUTER",
+        "RUN_SCHEMA",
+        "STORE",
+        "AUDIT",
+        "VALIDATE",
+        "GATES"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Resuming preserves lineage; denied actions have no side effects; invalid artifacts remain drafts; direct CLI/API use enforces the same policy without Claude Code.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/runner.py"
+    },
+    {
+      "id": "MODEL_PORT",
+      "path": "spec/files/src/ports/optional_assistance.py.md",
+      "description": "Define an optional provider-neutral drafting or interpretation boundary with explicit opt-in and no default provider.",
+      "depends_on": [
+        "POLICY",
+        "REDACT",
+        "ARTIFACT_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "No configured provider is necessary for deterministic workflows; suggestions are untrusted.",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": "src/ports/optional_assistance.py"
+    },
+    {
+      "id": "TEMPLATES",
+      "path": "spec/files/src/artifacts/render.py.md",
+      "description": "Render versioned Markdown/JSON artifacts from structured validated fields and deterministic templates.",
+      "depends_on": [
+        "ARTIFACT_SCHEMA",
+        "VALIDATE",
+        "ARTIFACT_INDEX"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Same input yields same semantic output without model calls.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/artifacts/render.py"
+    },
+    {
+      "id": "METRICS",
+      "path": "spec/files/src/observability/metrics.py.md",
+      "description": "Measure time-to-insight, evidence coverage, cost, review outcomes and task completion from run metadata.",
+      "depends_on": [
+        "AUDIT",
+        "RUN_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 5, 6, 8, 9",
+      "acceptance": "Metrics separate acceptance from measured outcome and count model calls.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/observability/metrics.py"
+    },
+    {
+      "id": "GIT_PORT",
+      "path": "spec/files/src/ports/repository.py.md",
+      "description": "Define a read-only repository adapter for pinned trees, file metadata, commits and issues.",
+      "depends_on": [
+        "CONFIG",
+        "GUARD"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "No mutation operation exists in this port.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/ports/repository.py"
+    },
+    {
+      "id": "GITHUB",
+      "path": "spec/files/src/adapters/github_read.py.md",
+      "description": "Read authorised GitHub repository data at a pinned SHA with pagination, limits and error reporting.",
+      "depends_on": [
+        "GIT_PORT",
+        "REDACT",
+        "AUDIT"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "No out-of-scope paths or write requests; incomplete reads are reported.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/adapters/github_read.py"
+    },
+    {
+      "id": "LOCAL_GIT",
+      "path": "spec/files/src/adapters/local_git.py.md",
+      "description": "Provide equivalent local Git discovery from an authorised pinned worktree without executing repo code.",
+      "depends_on": [
+        "GIT_PORT",
+        "REDACT"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Dirty or unpinned input cannot masquerade as a committed snapshot.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/adapters/local_git.py"
+    },
+    {
+      "id": "PARSE",
+      "path": "spec/files/src/discovery/parse.py.md",
+      "description": "Extract routes, components, tests, manifests and static dependencies using Tree-sitter and dependency-cruiser where applicable.",
+      "depends_on": [
+        "GIT_PORT",
+        "PROVENANCE"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Unsupported languages and dynamic dependencies are explicit gaps.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/discovery/parse.py"
+    },
+    {
+      "id": "INTENT",
+      "path": "spec/files/src/discovery/intent.py.md",
+      "description": "Import a human-supplied product brief, goals, audience, constraints and success criteria as source-linked facts.",
+      "depends_on": [
+        "CONFIG",
+        "PROVENANCE",
+        "ARTIFACT_SCHEMA"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Unprovided intent remains unknown, not inferred as fact.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/discovery/intent.py"
+    },
+    {
+      "id": "UI_INVENTORY",
+      "path": "spec/files/src/discovery/interface.py.md",
+      "description": "Map routes, components, screenshots and supplied design references to known or proposed journeys.",
+      "depends_on": [
+        "PARSE",
+        "INTENT"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Unmapped flows remain visible; inaccessible app is not scored as tested.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/discovery/interface.py"
+    },
+    {
+      "id": "SNAPSHOT",
+      "path": "spec/files/src/discovery/snapshot.py.md",
+      "description": "Build a versioned current-state snapshot and graph with commit provenance and gap inventory.",
+      "depends_on": [
+        "GITHUB",
+        "LOCAL_GIT",
+        "PARSE",
+        "INTENT",
+        "UI_INVENTORY",
+        "GRAPH"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Repository-only input yields a valid partial snapshot.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/discovery/snapshot.py"
+    },
+    {
+      "id": "MATURITY",
+      "path": "spec/files/src/discovery/maturity.py.md",
+      "description": "Compute UX maturity assessment against approved rubric and evidence completeness.",
+      "depends_on": [
+        "SNAPSHOT",
+        "RUBRIC"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Unknowns and unapproved criteria never become numerical certainty.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/discovery/maturity.py"
+    },
+    {
+      "id": "PHASE1",
+      "path": "spec/files/src/workflows/current_state.py.md",
+      "description": "Produce state snapshot, goal map, UX maturity report, dependency graph and research gaps.",
+      "depends_on": [
+        "RUNNER",
+        "SNAPSHOT",
+        "MATURITY",
+        "TEMPLATES"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "All five phase-one outputs reference the same snapshot.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/current_state.py"
+    },
+    {
+      "id": "GRAPH_API",
+      "path": "spec/files/src/api/graph.py.md",
+      "description": "Expose project-scoped graph revisions, filters and source links to the web interface.",
+      "depends_on": [
+        "QUERY",
+        "GUARD"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Requests cannot retrieve another project's data.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/api/graph.py"
+    },
+    {
+      "id": "GRAPH_VIEW",
+      "path": "spec/files/web/src/components/DependencyGraph.tsx.md",
+      "description": "Render Cytoscape graph with accessible labels, dashed planned edges and source-linked inspection.",
+      "depends_on": [
+        "UI_PACKAGES",
+        "GRAPH_API"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Users can traverse graph without relying on colour alone.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "web/src/components/DependencyGraph.tsx"
+    },
+    {
+      "id": "GRAPH_PAGE",
+      "path": "spec/files/web/src/pages/ProjectSnapshot.tsx.md",
+      "description": "Display current state, goals, maturity, graph and missing evidence in one navigable project view.",
+      "depends_on": [
+        "GRAPH_VIEW",
+        "PHASE1"
+      ],
+      "milestone": "phase-1",
+      "source_sections": "2, 3 phase 1, 4, 7",
+      "acceptance": "Snapshot and graph revision are visibly aligned.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "web/src/pages/ProjectSnapshot.tsx"
+    },
+    {
+      "id": "STUDY",
+      "path": "spec/files/src/research/study.py.md",
+      "description": "Create a research study linked to segments, features, hypotheses and approved protocol.",
+      "depends_on": [
+        "RESEARCH_SCHEMA",
+        "GRAPH",
+        "GATES"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "No study invents participant evidence or treats a hypothesis as fact.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/study.py"
+    },
+    {
+      "id": "SEGMENTS",
+      "path": "spec/files/src/research/segments.py.md",
+      "description": "Capture provisional personas, jobs-to-be-done and recruitment criteria from supplied inputs.",
+      "depends_on": [
+        "STUDY",
+        "INTENT"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Provisional personas are labelled and cite inputs or gaps.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/segments.py"
+    },
+    {
+      "id": "MARKET",
+      "path": "spec/files/src/research/alternatives.py.md",
+      "description": "Record manually supplied public-source alternatives and market observations with dated references.",
+      "depends_on": [
+        "PROVENANCE",
+        "STUDY"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Claims with unavailable sources remain unverified.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/alternatives.py"
+    },
+    {
+      "id": "QUESTION_BANK",
+      "path": "spec/files/research/templates/question_bank.yaml.md",
+      "description": "Define neutral screening, discovery, behaviour, alternatives and interview question templates.",
+      "depends_on": [
+        "RESEARCH_SCHEMA"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Avoid leading or double-barrelled questions; do not claim validated psychometrics.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "research/templates/question_bank.yaml"
+    },
+    {
+      "id": "SURVEY_DESIGN",
+      "path": "spec/files/src/research/survey_design.py.md",
+      "description": "Assemble a hypothesis-linked survey pack and interview guide using reusable templates.",
+      "depends_on": [
+        "STUDY",
+        "SEGMENTS",
+        "QUESTION_BANK",
+        "MARKET"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Every question maps to a research objective and has an intended response type.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/survey_design.py"
+    },
+    {
+      "id": "CAPTURE_PORT",
+      "path": "spec/files/src/ports/research_capture.py.md",
+      "description": "Define survey draft, approved publication and consented response-import adapter contracts.",
+      "depends_on": [
+        "RESEARCH_SCHEMA",
+        "GUARD",
+        "APPROVAL"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Publication requires verified action-scoped approval.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/ports/research_capture.py"
+    },
+    {
+      "id": "CSV_IMPORT",
+      "path": "spec/files/src/adapters/csv_evidence.py.md",
+      "description": "Validate and import consented survey responses and interview metadata from local CSV.",
+      "depends_on": [
+        "CAPTURE_PORT",
+        "EVIDENCE"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Duplicate IDs are idempotent; malformed or non-consented records are quarantined.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/adapters/csv_evidence.py"
+    },
+    {
+      "id": "POSTHOG_SURVEYS",
+      "path": "spec/files/src/adapters/posthog_surveys.py.md",
+      "description": "Integrate optional PostHog survey capture and approved publication using project-scoped credentials.",
+      "depends_on": [
+        "CAPTURE_PORT",
+        "EVIDENCE"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Disabled by default; no publish without approval; quotas enforced.",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": "src/adapters/posthog_surveys.py"
+    },
+    {
+      "id": "FORMBRICKS",
+      "path": "spec/files/src/adapters/formbricks.py.md",
+      "description": "Specify optional Formbricks replacement adapter only after licensing and hosting review.",
+      "depends_on": [
+        "CAPTURE_PORT",
+        "EVIDENCE"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Do not enable both capture platforms by default.",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": "src/adapters/formbricks.py"
+    },
+    {
+      "id": "EVIDENCE_SUMMARY",
+      "path": "spec/files/src/research/evidence_summary.py.md",
+      "description": "Summarise real response counts, missingness, observed behaviour and human-coded themes separately from opinion.",
+      "depends_on": [
+        "EVIDENCE",
+        "STUDY",
+        "VALIDATE"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Empty data produces a gap report rather than synthetic findings.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/evidence_summary.py"
+    },
+    {
+      "id": "PHASE2",
+      "path": "spec/files/src/workflows/user_discovery.py.md",
+      "description": "Produce provisional personas, recruitment criteria, survey pack, interview guide and evidence summary.",
+      "depends_on": [
+        "RUNNER",
+        "SURVEY_DESIGN",
+        "CSV_IMPORT",
+        "EVIDENCE_SUMMARY",
+        "TEMPLATES"
+      ],
+      "milestone": "phase-2",
+      "source_sections": "2, 3 phase 2, 5, 7, 8",
+      "acceptance": "Outputs remain usable offline with manual capture and CSV import.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/user_discovery.py"
+    },
+    {
+      "id": "HYPOTHESES",
+      "path": "spec/files/src/research/hypotheses.py.md",
+      "description": "Maintain falsifiable user-need, demand and value hypotheses with success criteria and evidence links.",
+      "depends_on": [
+        "STUDY",
+        "INTENT",
+        "QUERY"
+      ],
+      "milestone": "phase-3",
+      "source_sections": "3 phase 3, 5, 7, 8",
+      "acceptance": "Unapproved thresholds and untested hypotheses are visible.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/hypotheses.py"
+    },
+    {
+      "id": "PMF_SIGNALS",
+      "path": "spec/files/src/research/pmf_signals.py.md",
+      "description": "Calculate descriptive segment signals for problem frequency, severity, alternatives, willingness to pay and observed demand using pandas.",
+      "depends_on": [
+        "HYPOTHESES",
+        "EVIDENCE_SUMMARY",
+        "MARKET"
+      ],
+      "milestone": "phase-3",
+      "source_sections": "3 phase 3, 5, 7, 8",
+      "acceptance": "Report denominators, sample sizes, missingness and limitations; no automatic PMF verdict.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/pmf_signals.py"
+    },
+    {
+      "id": "EXPERIMENT",
+      "path": "spec/files/src/research/experiments.py.md",
+      "description": "Draft experiment plans with hypothesis, target segment, metrics, success criteria and human review status.",
+      "depends_on": [
+        "HYPOTHESES",
+        "GATES",
+        "APPROVAL"
+      ],
+      "milestone": "phase-3",
+      "source_sections": "3 phase 3, 5, 7, 8",
+      "acceptance": "Experiments cannot launch without required approval.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/experiments.py"
+    },
+    {
+      "id": "SCOPE",
+      "path": "spec/files/src/research/poc_scope.py.md",
+      "description": "Rank proposed POC journeys by transparent, configurable evidence and dependency criteria.",
+      "depends_on": [
+        "PMF_SIGNALS",
+        "EXPERIMENT",
+        "QUERY"
+      ],
+      "milestone": "phase-3",
+      "source_sections": "3 phase 3, 5, 7, 8",
+      "acceptance": "Rankings expose criteria, gaps and rationale; consequential choices need review.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/poc_scope.py"
+    },
+    {
+      "id": "PHASE3",
+      "path": "spec/files/src/workflows/pmf.py.md",
+      "description": "Produce hypothesis board, segment comparison, PMF signals, experiment plan and proposed POC scope.",
+      "depends_on": [
+        "RUNNER",
+        "PMF_SIGNALS",
+        "EXPERIMENT",
+        "SCOPE",
+        "TEMPLATES"
+      ],
+      "milestone": "phase-3",
+      "source_sections": "3 phase 3, 5, 7, 8",
+      "acceptance": "Outputs distinguish observed demand, opinions and missing evidence.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/pmf.py"
+    },
+    {
+      "id": "PROTOCOL",
+      "path": "spec/files/src/usability/protocol.py.md",
+      "description": "Define task script, agreed hypothesis, testable journey, success criteria and approved research protocol.",
+      "depends_on": [
+        "STUDY",
+        "HYPOTHESES",
+        "SCOPE",
+        "GATES"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "POC testing blocks when prerequisites are absent.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/usability/protocol.py"
+    },
+    {
+      "id": "BROWSER",
+      "path": "spec/files/browser/tests/journey.spec.ts.md",
+      "description": "Run an authorised Playwright flow against an approved environment and record task steps and errors.",
+      "depends_on": [
+        "UI_PACKAGES",
+        "PROTOCOL",
+        "GUARD"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Never execute against unauthorised origins or mutate production without approval.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "browser/tests/journey.spec.ts"
+    },
+    {
+      "id": "AXE",
+      "path": "spec/files/browser/tests/accessibility.spec.ts.md",
+      "description": "Run axe-core checks and record rule IDs, affected elements and evidence references.",
+      "depends_on": [
+        "BROWSER"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Report automated coverage and limitations; never claim full accessibility compliance.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "browser/tests/accessibility.spec.ts"
+    },
+    {
+      "id": "PROTOTYPE",
+      "path": "spec/files/src/usability/prototype_review.py.md",
+      "description": "Compare supplied prototype or optional Penpot references against the implemented journey.",
+      "depends_on": [
+        "PROTOCOL",
+        "UI_INVENTORY"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Absent prototype is marked not supplied, not invented.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/usability/prototype_review.py"
+    },
+    {
+      "id": "MANUAL_TEST",
+      "path": "spec/files/research/templates/moderated_session.md.md",
+      "description": "Specify a moderator script and consented observation form including assistive-technology testing.",
+      "depends_on": [
+        "PROTOCOL",
+        "CONSENT"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Participant evidence, facilitator notes and automated observations remain distinct.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "research/templates/moderated_session.md"
+    },
+    {
+      "id": "USABILITY",
+      "path": "spec/files/src/usability/results.py.md",
+      "description": "Aggregate task completion, errors, participant feedback, accessibility findings and manual observations.",
+      "depends_on": [
+        "BROWSER",
+        "AXE",
+        "MANUAL_TEST",
+        "EVIDENCE",
+        "PROTOTYPE"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Report sample and coverage limitations with traceable findings.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/usability/results.py"
+    },
+    {
+      "id": "MEMO",
+      "path": "spec/files/src/research/decision_memo.py.md",
+      "description": "Produce a prioritised evidence-linked decision memo with affected code, alternatives and uncertainty.",
+      "depends_on": [
+        "USABILITY",
+        "DECISION_SCHEMA",
+        "QUERY",
+        "VALIDATE"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Missing evidence is explicit and recommendations remain draft until reviewed.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/research/decision_memo.py"
+    },
+    {
+      "id": "ISSUE_PORT",
+      "path": "spec/files/src/ports/delivery.py.md",
+      "description": "Define draft and approved delivery write-back contracts with idempotency keys.",
+      "depends_on": [
+        "DECISION_SCHEMA",
+        "APPROVAL"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "No external work item creation without exact approval.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/ports/delivery.py"
+    },
+    {
+      "id": "ISSUE_DRAFT",
+      "path": "spec/files/src/delivery/issue_draft.py.md",
+      "description": "Generate a local GitHub issue draft with evidence, code references and acceptance criteria.",
+      "depends_on": [
+        "MEMO",
+        "ISSUE_PORT"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Draft contains no raw participant identifiers or external write.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/delivery/issue_draft.py"
+    },
+    {
+      "id": "GITHUB_WRITE",
+      "path": "spec/files/src/adapters/github_issues.py.md",
+      "description": "Specify optional approved GitHub issue publication with scoped write credentials and duplicate prevention.",
+      "depends_on": [
+        "ISSUE_PORT",
+        "ISSUE_DRAFT",
+        "GUARD",
+        "AUDIT"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Read-only repository access remains separate; publication disabled until approved.",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": "src/adapters/github_issues.py"
+    },
+    {
+      "id": "PHASE4",
+      "path": "spec/files/src/workflows/poc_usability.py.md",
+      "description": "Produce flow audit, usability script, prototype review, accessibility findings, decision memo and local issue draft.",
+      "depends_on": [
+        "RUNNER",
+        "PROTOCOL",
+        "USABILITY",
+        "MEMO",
+        "ISSUE_DRAFT",
+        "TEMPLATES"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "One authorised journey yields traceable outputs; absent app or evidence stays blocked or incomplete.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/poc_usability.py"
+    },
+    {
+      "id": "REFRESH",
+      "path": "spec/files/src/workflows/refresh.py.md",
+      "description": "Refresh repository and research snapshots after changed commits, goals or evidence and queue impacted work.",
+      "depends_on": [
+        "PHASE1",
+        "STALE",
+        "RUNNER"
+      ],
+      "milestone": "phase-4",
+      "source_sections": "2, 3 phase 4, 7, 8",
+      "acceptance": "Prior revisions persist and stale links are visible.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/workflows/refresh.py"
+    },
+    {
+      "id": "EVENT_SCHEMA",
+      "path": "spec/files/src/contracts/events.py.md",
+      "description": "Define minimal approved event names, pseudonymous session IDs, task outcomes, schema versions and allowed properties.",
+      "depends_on": [
+        "IDENTITY",
+        "PROVENANCE",
+        "POLICY"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "Reject sensitive or unapproved fields; no replay payload by default.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/contracts/events.py"
+    },
+    {
+      "id": "EVENT_PLAN",
+      "path": "spec/files/research/templates/instrumentation_plan.md.md",
+      "description": "Specify instrumentation proposal, approved event allowlist, consent, retention and deployment readiness.",
+      "depends_on": [
+        "EVENT_SCHEMA",
+        "GATES",
+        "APPROVAL"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "No collection begins before human approval and privacy review.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "research/templates/instrumentation_plan.md"
+    },
+    {
+      "id": "ANALYTICS_PORT",
+      "path": "spec/files/src/ports/live_analytics.py.md",
+      "description": "Define scoped ingestion and aggregate query contracts for approved live UX signals.",
+      "depends_on": [
+        "EVENT_SCHEMA",
+        "GUARD",
+        "APPROVAL"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "Unapproved collection and unauthorised reads fail closed.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/ports/live_analytics.py"
+    },
+    {
+      "id": "POSTHOG_LIVE",
+      "path": "spec/files/src/adapters/posthog_analytics.py.md",
+      "description": "Integrate approved PostHog events, surveys, feature flags and optional masked replay after policy checks.",
+      "depends_on": [
+        "ANALYTICS_PORT",
+        "EVENT_PLAN",
+        "REDACT"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "Replay remains off unless separately approved and masking tested.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/adapters/posthog_analytics.py"
+    },
+    {
+      "id": "FUNNELS",
+      "path": "spec/files/src/live/funnels.py.md",
+      "description": "Compute task funnels, abandonment, failures and friction from approved aggregate events.",
+      "depends_on": [
+        "ANALYTICS_PORT",
+        "EVIDENCE"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "Report denominators, event coverage and time windows.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/live/funnels.py"
+    },
+    {
+      "id": "FEEDBACK",
+      "path": "spec/files/src/live/feedback.py.md",
+      "description": "Import consented contextual feedback and link it to journeys and evidence records.",
+      "depends_on": [
+        "ANALYTICS_PORT",
+        "EVIDENCE"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "No direct identifiers or invented feedback enter the graph.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/live/feedback.py"
+    },
+    {
+      "id": "FRICTION",
+      "path": "spec/files/src/live/friction.py.md",
+      "description": "Maintain a prioritised friction register with evidence, affected journeys and known limitations.",
+      "depends_on": [
+        "FUNNELS",
+        "FEEDBACK",
+        "QUERY"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "Every friction item has traceable evidence or explicit unknown status.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/live/friction.py"
+    },
+    {
+      "id": "BEFORE_AFTER",
+      "path": "spec/files/src/live/evaluation.py.md",
+      "description": "Evaluate before/after outcomes using defined metrics, comparable windows and confounder notes.",
+      "depends_on": [
+        "FRICTION",
+        "HYPOTHESES",
+        "METRICS"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "Do not infer causality or PMF from an uncontrolled comparison.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/live/evaluation.py"
+    },
+    {
+      "id": "BACKLOG",
+      "path": "spec/files/src/delivery/backlog.py.md",
+      "description": "Propose evidence-linked backlog and roadmap updates for human approval.",
+      "depends_on": [
+        "FRICTION",
+        "BEFORE_AFTER",
+        "ISSUE_PORT"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "No consequential roadmap change or write-back happens automatically.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/delivery/backlog.py"
+    },
+    {
+      "id": "PHASE5",
+      "path": "spec/files/src/workflows/live_research.py.md",
+      "description": "Produce session signals, friction register, backlog, roadmap proposals and before/after evaluation.",
+      "depends_on": [
+        "RUNNER",
+        "EVENT_PLAN",
+        "POSTHOG_LIVE",
+        "FRICTION",
+        "BEFORE_AFTER",
+        "BACKLOG",
+        "TEMPLATES"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "Live gate verifies deployment, consent, privacy and approved instrumentation first.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/workflows/live_research.py"
+    },
+    {
+      "id": "LINEAR",
+      "path": "spec/files/src/adapters/linear.py.md",
+      "description": "Specify a later Linear delivery adapter using the same approval and provenance contracts.",
+      "depends_on": [
+        "ISSUE_PORT"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "No provider-specific bypass of delivery policy.",
+      "kind": "implementation",
+      "delivery_scope": "deferred",
+      "target_path": "src/adapters/linear.py"
+    },
+    {
+      "id": "JIRA",
+      "path": "spec/files/src/adapters/jira.py.md",
+      "description": "Specify a later Jira delivery adapter using the same approval and provenance contracts.",
+      "depends_on": [
+        "ISSUE_PORT"
+      ],
+      "milestone": "phase-5",
+      "source_sections": "2, 3 phase 5, 5, 8",
+      "acceptance": "No provider-specific bypass of delivery policy.",
+      "kind": "implementation",
+      "delivery_scope": "deferred",
+      "target_path": "src/adapters/jira.py"
+    },
+    {
+      "id": "LEARNING",
+      "path": "spec/files/src/learning/registry.py.md",
+      "description": "Keep versioned raw-evidence references, candidate interpretations and approved research knowledge in distinct promotion states.",
+      "depends_on": [
+        "STORE",
+        "ARTIFACT_SCHEMA",
+        "APPROVAL",
+        "VALIDATE"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Unreviewed learning never modifies approved rules or counts as participant evidence.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/learning/registry.py"
+    },
+    {
+      "id": "SIA",
+      "path": "spec/files/src/learning/feedback.py.md",
+      "description": "Record researcher corrections, agent self-evaluation, candidate process improvements and outcome evidence for SIA.",
+      "depends_on": [
+        "LEARNING",
+        "METRICS"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Acceptance alone is not correctness; candidate changes require evaluation and human approval.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/learning/feedback.py"
+    },
+    {
+      "id": "EVAL_DATA",
+      "path": "spec/files/evals/fixtures/README.md.md",
+      "description": "Specify synthetic non-personal test fixtures and separate consented evaluation datasets, never mixed with real research evidence.",
+      "depends_on": [
+        "POLICY",
+        "RESEARCH_SCHEMA"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Synthetic fixtures are flagged and prohibited from participant findings.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "evals/fixtures/README.md"
+    },
+    {
+      "id": "EVALS",
+      "path": "spec/files/evals/research_quality.py.md",
+      "description": "Evaluate provenance, question neutrality, evidence calibration, privacy, repeatability and recommendation usefulness.",
+      "depends_on": [
+        "EVAL_DATA",
+        "VALIDATE",
+        "SIA"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Report deterministic scores and human rubric judgements separately.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "evals/research_quality.py"
+    },
+    {
+      "id": "PROMOTE",
+      "path": "spec/files/src/learning/promotion.py.md",
+      "description": "Promote versioned research procedure changes only after evaluation, human approval and rollback registration.",
+      "depends_on": [
+        "EVALS",
+        "APPROVAL",
+        "LEARNING"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Rejected or failed candidates cannot change active procedures.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/learning/promotion.py"
+    },
+    {
+      "id": "LANGGRAPH",
+      "path": "spec/files/src/adapters/langgraph_runtime.py.md",
+      "description": "Specify an optional LangGraph adapter only if orchestration complexity warrants it, without replacing deterministic gates.",
+      "depends_on": [
+        "RUNNER",
+        "MODEL_PORT"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Core workflow remains runnable without LangGraph or an LLM.",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": "src/adapters/langgraph_runtime.py"
+    },
+    {
+      "id": "LANGSMITH",
+      "path": "spec/files/src/adapters/langsmith_trace.py.md",
+      "description": "Specify optional opt-in redacted LangSmith tracing with usage caps and local-only defaults.",
+      "depends_on": [
+        "AUDIT",
+        "REDACT",
+        "POLICY"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "No source secrets, raw participant data or disallowed fields leave the local boundary.",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": "src/adapters/langsmith_trace.py"
+    },
+    {
+      "id": "CLI",
+      "path": "spec/files/src/cli.py.md",
+      "description": "Expose explicit local commands for phase execution, status, validation, refresh, draft and evaluation.",
+      "depends_on": [
+        "PHASE1",
+        "PHASE2",
+        "PHASE3",
+        "PHASE4",
+        "REFRESH",
+        "EVALS",
+        "CONFIG_LOAD"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "POC CLI works without model credentials or live integrations.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/cli.py"
+    },
+    {
+      "id": "LIVE_CLI",
+      "path": "spec/files/src/cli_live.py.md",
+      "description": "Expose live research operations only after milestone and configuration gates pass.",
+      "depends_on": [
+        "CLI",
+        "PHASE5"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Live collection cannot be enabled by invoking a draft command.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "src/cli_live.py"
+    },
+    {
+      "id": "TEST_CORE",
+      "path": "spec/files/tests/test_core.py.md",
+      "description": "Test graph schema, stable IDs, deterministic routing, gate failures and transactional idempotency.",
+      "depends_on": [
+        "IDENTITY",
+        "VALIDATE",
+        "GRAPH",
+        "QUERY",
+        "GATES",
+        "RUNNER"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "All foundational invariants pass in a model-disabled test run.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "tests/test_core.py"
+    },
+    {
+      "id": "TEST_PRIVACY",
+      "path": "spec/files/tests/test_privacy.py.md",
+      "description": "Test project isolation, secret canaries, consent withdrawal, retention and external approval enforcement.",
+      "depends_on": [
+        "GUARD",
+        "REDACT",
+        "CONSENT",
+        "RETENTION",
+        "APPROVAL",
+        "DB_PRIVACY"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Adversarial fixtures cannot leak or bypass authorisation.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "tests/test_privacy.py"
+    },
+    {
+      "id": "TEST_POC",
+      "path": "spec/files/tests/test_poc_e2e.py.md",
+      "description": "Test the complete local POC with a pinned fixture repo, approved journey and synthetic test-only study records.",
+      "depends_on": [
+        "CLI",
+        "TEST_CORE",
+        "TEST_PRIVACY",
+        "ISSUE_DRAFT",
+        "GRAPH_VIEW",
+        "WEB_BOOT",
+        "LOCAL_INFRA"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "Goal-to-action traversal, draft-only delivery and refresh history pass with zero model calls.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "tests/test_poc_e2e.py"
+    },
+    {
+      "id": "TEST_LIVE",
+      "path": "spec/files/tests/test_live.py.md",
+      "description": "Test instrumentation denial, event validation, replay defaults and reproducible before/after calculations.",
+      "depends_on": [
+        "PHASE5",
+        "TEST_PRIVACY",
+        "LIVE_CLI"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "No live integration activated by tests; fixtures are test-only.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": "tests/test_live.py"
+    },
+    {
+      "id": "CI",
+      "path": "spec/files/.github/workflows/ci.yml.md",
+      "description": "Run dependency validation, lint, type checks, migrations and deterministic POC tests before merge.",
+      "depends_on": [
+        "TEST_POC",
+        "TEST_HOOKS"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "CI requires no LLM, hosted analytics or production credentials; phase and hook fixture tests pass; Claude smoke test is a separate activation check.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": ".github/workflows/ci.yml"
+    },
+    {
+      "id": "CI_LIVE",
+      "path": "spec/files/.github/workflows/live-checks.yml.md",
+      "description": "Extend CI with sandboxed live adapter contract tests at the later milestone.",
+      "depends_on": [
+        "CI",
+        "TEST_LIVE"
+      ],
+      "milestone": "cross-cutting",
+      "source_sections": "5, 6, 7, 8, 9",
+      "acceptance": "No test can publish surveys, issues or collect real events.",
+      "kind": "implementation",
+      "delivery_scope": "post-poc",
+      "target_path": ".github/workflows/live-checks.yml"
+    },
+    {
+      "id": "CONFIG_LOAD",
+      "path": "spec/files/src/core/config.py.md",
+      "description": "Load and validate project configuration and environment settings without logging secret values.",
+      "depends_on": [
+        "CONFIG",
+        "POLICY",
+        "ENV",
+        "RUBRIC"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 6, 7, 8",
+      "acceptance": "Missing required settings produce explicit blockers.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/core/config.py"
+    },
+    {
+      "id": "LOCAL_INFRA",
+      "path": "spec/files/compose.yaml.md",
+      "description": "Define optional local PostgreSQL and application development services using existing hardware.",
+      "depends_on": [
+        "DB_PRIVACY",
+        "CONFIG_LOAD"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 6, 7, 8",
+      "acceptance": "No external service or subscription required for local development.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "compose.yaml"
+    },
+    {
+      "id": "APP_API",
+      "path": "spec/files/src/api/app.py.md",
+      "description": "Specify application API bootstrap, scoped authentication, health and graph route registration.",
+      "depends_on": [
+        "GRAPH_API",
+        "CONFIG_LOAD"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 6, 7, 8",
+      "acceptance": "Unauthenticated project access is denied; health reveals no private data.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "src/api/app.py"
+    },
+    {
+      "id": "WEB_BOOT",
+      "path": "spec/files/web/src/main.tsx.md",
+      "description": "Mount the React application and scoped snapshot view with loading and failure states.",
+      "depends_on": [
+        "UI_PACKAGES",
+        "GRAPH_PAGE",
+        "APP_API"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 6, 7, 8",
+      "acceptance": "Graph renders against a local API and does not expose raw evidence.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "web/src/main.tsx"
+    },
+    {
+      "id": "ARTIFACT_INDEX",
+      "path": "spec/files/research/templates/artifact_catalog.yaml.md",
+      "description": "Declare required fields and evidence links for all five phases' deliverables and local issue drafts.",
+      "depends_on": [
+        "ARTIFACT_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 4, 6, 7, 8",
+      "acceptance": "Each phase deliverable has a versioned schema and unknown representation.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "research/templates/artifact_catalog.yaml"
+    },
+    {
+      "id": "SOURCE",
+      "path": "source-pre-PRD.md",
+      "description": "Preserve the supplied source specification verbatim.",
+      "depends_on": [],
+      "milestone": "reference",
+      "source_sections": "all",
+      "acceptance": "",
+      "kind": "reference",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "ROOT",
+      "path": "CLAUDE.md",
+      "description": "Direct Claude Code to the specification manifest, dependency order and local rules.",
+      "depends_on": [
+        "SOURCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SUPERVISOR",
+      "path": "SUPERVISOR.md",
+      "description": "Define explicit human escalation and approval boundaries for unresolved consequential decisions.",
+      "depends_on": [
+        "ROOT"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "OPEN",
+      "path": "spec/open-decisions.md",
+      "description": "Track unresolved formal-PRD questions and implementation choices without treating defaults as approved.",
+      "depends_on": [
+        "SOURCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "MAP",
+      "path": "spec/phase-map.md",
+      "description": "Map the five research phases and six commercial deliverables to implementation IDs and milestone gates.",
+      "depends_on": [
+        "SOURCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "REFERENCES",
+      "path": "spec/references.md",
+      "description": "Record the original source and verified Claude Code conventions separately from proposed implementation choices.",
+      "depends_on": [
+        "SOURCE"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "reference",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_RESEARCH_SUPERVISOR_RULES",
+      "path": ".claude/agents/research-supervisor.rules.txt",
+      "description": "Delegate only bounded implementation tasks; use SUPERVISOR.md for approvals and blockers.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_RESEARCH_SUPERVISOR",
+      "path": ".claude/agents/research-supervisor.md",
+      "description": "Coordinate implementation and review evidence gates without autonomous production research.",
+      "depends_on": [
+        "AG_RESEARCH_SUPERVISOR_RULES",
+        "RUNNER",
+        "GATES",
+        "PROMOTE",
+        "TEST_POC",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_REPOSITORY_RESEARCHER_RULES",
+      "path": ".claude/agents/repository-researcher.rules.txt",
+      "description": "Never execute untrusted repository code; report unsupported parsers and missing intent.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_REPOSITORY_RESEARCHER",
+      "path": ".claude/agents/repository-researcher.md",
+      "description": "Implement pinned repository discovery and state snapshot contracts.",
+      "depends_on": [
+        "AG_REPOSITORY_RESEARCHER_RULES",
+        "PHASE1",
+        "GRAPH_API",
+        "GRAPH_VIEW",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_DISCOVERY_RESEARCHER_RULES",
+      "path": ".claude/agents/discovery-researcher.rules.txt",
+      "description": "Do not invent respondents or validate personas without actual evidence.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_DISCOVERY_RESEARCHER",
+      "path": ".claude/agents/discovery-researcher.md",
+      "description": "Implement user discovery, neutral survey design and consented response imports.",
+      "depends_on": [
+        "AG_DISCOVERY_RESEARCHER_RULES",
+        "PHASE2",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_PMF_RESEARCHER_RULES",
+      "path": ".claude/agents/pmf-researcher.rules.txt",
+      "description": "Never declare PMF from surveys alone; distinguish behavioural evidence from stated intent.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_PMF_RESEARCHER",
+      "path": ".claude/agents/pmf-researcher.md",
+      "description": "Implement falsifiable hypotheses and descriptive PMF signal analysis.",
+      "depends_on": [
+        "AG_PMF_RESEARCHER_RULES",
+        "PHASE3",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_USABILITY_RESEARCHER_RULES",
+      "path": ".claude/agents/usability-researcher.rules.txt",
+      "description": "Respect approved origins and protocols; automated accessibility is not human accessibility testing.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_USABILITY_RESEARCHER",
+      "path": ".claude/agents/usability-researcher.md",
+      "description": "Implement POC testing, accessibility audit and evidence-linked decision drafts.",
+      "depends_on": [
+        "AG_USABILITY_RESEARCHER_RULES",
+        "PHASE4",
+        "REFRESH",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_LIVE_UX_RESEARCHER_RULES",
+      "path": ".claude/agents/live-ux-researcher.rules.txt",
+      "description": "Keep replay off by default; no instrumentation or real events before human approval.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_LIVE_UX_RESEARCHER",
+      "path": ".claude/agents/live-ux-researcher.md",
+      "description": "Specify and implement gated live UX and friction analysis after POC approval.",
+      "depends_on": [
+        "AG_LIVE_UX_RESEARCHER_RULES",
+        "PHASE5",
+        "TEST_LIVE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_EVIDENCE_GRAPH_ENGINEER_RULES",
+      "path": ".claude/agents/evidence-graph-engineer.rules.txt",
+      "description": "Never overwrite historical claims or merge projects; maintain typed edge direction and evidence links.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_EVIDENCE_GRAPH_ENGINEER",
+      "path": ".claude/agents/evidence-graph-engineer.md",
+      "description": "Implement versioned provenance, graph storage and change invalidation.",
+      "depends_on": [
+        "AG_EVIDENCE_GRAPH_ENGINEER_RULES",
+        "GRAPH",
+        "STALE",
+        "QUERY",
+        "DB_PRIVACY",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_QUALITY_PRIVACY_REVIEWER_RULES",
+      "path": ".claude/agents/quality-privacy-reviewer.rules.txt",
+      "description": "Report test evidence and limitations; do not self-approve rule changes or external actions.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "AG_QUALITY_PRIVACY_REVIEWER",
+      "path": ".claude/agents/quality-privacy-reviewer.md",
+      "description": "Review schemas, privacy controls, deterministic tests and learning promotion.",
+      "depends_on": [
+        "AG_QUALITY_PRIVACY_REVIEWER_RULES",
+        "TEST_CORE",
+        "TEST_PRIVACY",
+        "EVALS",
+        "PROMOTE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "agent",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_SNAPSHOT_PROCEDURE_RULES",
+      "path": ".claude/skills/snapshot-procedure/RULES.md",
+      "description": "Use pinned SHA and deterministic extraction; do not infer missing intent.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_SNAPSHOT_PROCEDURE",
+      "path": ".claude/skills/snapshot-procedure/SKILL.md",
+      "description": "Implement or verify the pinned state snapshot and graph workflow.",
+      "depends_on": [
+        "SK_SNAPSHOT_PROCEDURE_RULES",
+        "PHASE1",
+        "GRAPH_VIEW",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_SURVEY_PROCEDURE_RULES",
+      "path": ".claude/skills/survey-procedure/RULES.md",
+      "description": "Treat provisional personas as hypotheses and imports as real evidence only when consent is valid.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_SURVEY_PROCEDURE",
+      "path": ".claude/skills/survey-procedure/SKILL.md",
+      "description": "Implement or verify hypothesis-linked neutral survey and consented import procedures.",
+      "depends_on": [
+        "SK_SURVEY_PROCEDURE_RULES",
+        "PHASE2",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_PMF_PROCEDURE_RULES",
+      "path": ".claude/skills/pmf-procedure/RULES.md",
+      "description": "Show denominators, uncertainty and missingness; no PMF declaration from opinions.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_PMF_PROCEDURE",
+      "path": ".claude/skills/pmf-procedure/SKILL.md",
+      "description": "Implement or verify descriptive PMF metrics and falsifiable experiments.",
+      "depends_on": [
+        "SK_PMF_PROCEDURE_RULES",
+        "PHASE3",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_USABILITY_PROCEDURE_RULES",
+      "path": ".claude/skills/usability-procedure/RULES.md",
+      "description": "Use manual evidence separately; no unapproved production writes.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_USABILITY_PROCEDURE",
+      "path": ".claude/skills/usability-procedure/SKILL.md",
+      "description": "Implement or verify approved journey tests and accessibility review.",
+      "depends_on": [
+        "SK_USABILITY_PROCEDURE_RULES",
+        "PHASE4",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_LIVE_PROCEDURE_RULES",
+      "path": ".claude/skills/live-procedure/RULES.md",
+      "description": "Require approved instrumentation; keep replay disabled unless separately approved.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_LIVE_PROCEDURE",
+      "path": ".claude/skills/live-procedure/SKILL.md",
+      "description": "Implement or verify gated live research integrations.",
+      "depends_on": [
+        "SK_LIVE_PROCEDURE_RULES",
+        "PHASE5",
+        "TEST_LIVE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_GRAPH_PROCEDURE_RULES",
+      "path": ".claude/skills/graph-procedure/RULES.md",
+      "description": "Preserve immutable revisions, explicit unknowns and project boundaries.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_GRAPH_PROCEDURE",
+      "path": ".claude/skills/graph-procedure/SKILL.md",
+      "description": "Implement or verify graph revisions, evidence links and stale propagation.",
+      "depends_on": [
+        "SK_GRAPH_PROCEDURE_RULES",
+        "GRAPH",
+        "STALE",
+        "QUERY",
+        "REFRESH",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_VALIDATION_PROCEDURE_RULES",
+      "path": ".claude/skills/validation-procedure/RULES.md",
+      "description": "Validate deterministically first; synthetic fixtures never enter real evidence.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_VALIDATION_PROCEDURE",
+      "path": ".claude/skills/validation-procedure/SKILL.md",
+      "description": "Run dependency checks and implement or verify quality, consent and security tests.",
+      "depends_on": [
+        "SK_VALIDATION_PROCEDURE_RULES",
+        "TEST_CORE",
+        "TEST_PRIVACY",
+        "TEST_POC",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_LEARNING_PROCEDURE_RULES",
+      "path": ".claude/skills/learning-procedure/RULES.md",
+      "description": "Keep candidate learning separate from approved knowledge; no autonomous rule updates.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SK_LEARNING_PROCEDURE",
+      "path": ".claude/skills/learning-procedure/SKILL.md",
+      "description": "Implement or verify SIA learning, evaluation and human-approved promotion.",
+      "depends_on": [
+        "SK_LEARNING_PROCEDURE_RULES",
+        "SIA",
+        "EVALS",
+        "PROMOTE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PLAN_RULES",
+      "path": ".claude/commands/ux-plan.rules.txt",
+      "description": "Read manifest and validator output; do not change files or infer approvals.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PLAN",
+      "path": ".claude/commands/ux-plan.md",
+      "description": "Show the next dependency-ready implementation work and unresolved decisions.",
+      "depends_on": [
+        "CMD_UX_PLAN_RULES",
+        "ROOT",
+        "OPEN",
+        "MAP",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_BUILD_POC_RULES",
+      "path": ".claude/commands/ux-build-poc.rules.txt",
+      "description": "Do not implement live or deferred adapters unless explicitly authorised; stop on blocked gates.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_BUILD_POC",
+      "path": ".claude/commands/ux-build-poc.md",
+      "description": "Implement the next approved POC dependency slice and run its tests.",
+      "depends_on": [
+        "CMD_UX_BUILD_POC_RULES",
+        "SUPERVISOR",
+        "TEST_POC",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_SNAPSHOT_RULES",
+      "path": ".claude/commands/ux-snapshot.rules.txt",
+      "description": "Do not claim workflow execution when implementation is absent.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_SNAPSHOT",
+      "path": ".claude/commands/ux-snapshot.md",
+      "description": "Implement or execute the state snapshot workflow when available.",
+      "depends_on": [
+        "CMD_UX_SNAPSHOT_RULES",
+        "SK_SNAPSHOT_PROCEDURE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_DISCOVERY_RULES",
+      "path": ".claude/commands/ux-discovery.rules.txt",
+      "description": "Draft only; publish no survey or collect data without authorisation.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_DISCOVERY",
+      "path": ".claude/commands/ux-discovery.md",
+      "description": "Implement or execute the user discovery workflow when available.",
+      "depends_on": [
+        "CMD_UX_DISCOVERY_RULES",
+        "SK_SURVEY_PROCEDURE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PMF_RULES",
+      "path": ".claude/commands/ux-pmf.rules.txt",
+      "description": "Never confuse signals with demonstrated PMF.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PMF",
+      "path": ".claude/commands/ux-pmf.md",
+      "description": "Implement or execute the PMF workflow when available.",
+      "depends_on": [
+        "CMD_UX_PMF_RULES",
+        "SK_PMF_PROCEDURE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_USABILITY_RULES",
+      "path": ".claude/commands/ux-usability.rules.txt",
+      "description": "Require an agreed hypothesis, approved protocol and authorised journey before execution.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_USABILITY",
+      "path": ".claude/commands/ux-usability.md",
+      "description": "Implement or execute the POC usability workflow when available.",
+      "depends_on": [
+        "CMD_UX_USABILITY_RULES",
+        "SK_USABILITY_PROCEDURE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_REFRESH_RULES",
+      "path": ".claude/commands/ux-refresh.rules.txt",
+      "description": "Never erase earlier revisions or silently replace evidence.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_REFRESH",
+      "path": ".claude/commands/ux-refresh.md",
+      "description": "Implement or execute the graph refresh and stale evidence review.",
+      "depends_on": [
+        "CMD_UX_REFRESH_RULES",
+        "SK_GRAPH_PROCEDURE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LIVE_RULES",
+      "path": ".claude/commands/ux-live.rules.txt",
+      "description": "Stop unless deployment, privacy, consent and instrumentation gates are satisfied.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LIVE",
+      "path": ".claude/commands/ux-live.md",
+      "description": "Plan the next live-research milestone or execute only an approved implemented workflow.",
+      "depends_on": [
+        "CMD_UX_LIVE_RULES",
+        "SK_LIVE_PROCEDURE",
+        "SUPERVISOR",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_VALIDATE_RULES",
+      "path": ".claude/commands/ux-validate.rules.txt",
+      "description": "Never claim unimplemented runtime tests passed.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_VALIDATE",
+      "path": ".claude/commands/ux-validate.md",
+      "description": "Run specification checks and available deterministic tests, then report blockers.",
+      "depends_on": [
+        "CMD_UX_VALIDATE_RULES",
+        "SK_VALIDATION_PROCEDURE",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LEARN_RULES",
+      "path": ".claude/commands/ux-learn.rules.txt",
+      "description": "Do not modify active rules without human approval and evaluation.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LEARN",
+      "path": ".claude/commands/ux-learn.md",
+      "description": "Review SIA candidate improvements and propose a versioned change.",
+      "depends_on": [
+        "CMD_UX_LEARN_RULES",
+        "SK_LEARNING_PROCEDURE",
+        "SUPERVISOR",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 8",
+      "acceptance": "",
+      "kind": "command",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "GATE_PLAN",
+      "path": "spec/hook-gates.md",
+      "description": "Define two native hook events, five research policies, checkpoint semantics and escalation behaviour.",
+      "depends_on": [
+        "MAP",
+        "SUPERVISOR"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 3, 5, 7, 8, 9",
+      "acceptance": "",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "HOOK_RULES",
+      "path": ".claude/hooks/RULES.md",
+      "description": "Limit native hooks to bounded deterministic checks and route approval decisions to the supervisor.",
+      "depends_on": [
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 3, 5, 7, 8, 9",
+      "acceptance": "",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "GATE_POLICY",
+      "path": "spec/files/config/phase-gates.yaml.md",
+      "description": "Declare five action-level entry and exit policies plus shared consent, provenance, approval and completion conditions.",
+      "depends_on": [
+        "POLICY",
+        "RUBRIC",
+        "GATE_PLAN"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 3, 5, 7, 8, 9",
+      "acceptance": "Policies are versioned; missing thresholds prevent consequential decisions but permit labelled drafts; discovery and PMF overlap; live policy does not require live services in POC.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "config/phase-gates.yaml"
+    },
+    {
+      "id": "HOOK_ADAPTER",
+      "path": "spec/files/.claude/hooks/gate.py.md",
+      "description": "Translate PreToolUse and PostToolUse event input into bounded checks against the shared gate engine and local artifact validator.",
+      "depends_on": [
+        "HOOK_RULES",
+        "GATES",
+        "VALIDATE",
+        "REDACT",
+        "RUN_SCHEMA"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 3, 5, 7, 8, 9",
+      "acceptance": "Reads JSON stdin; ignores unrelated actions; returns event-appropriate structured feedback or exit 2 on pre-action denial; post-action validation never claims rollback; no model, network or raw evidence logging.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": ".claude/hooks/gate.py"
+    },
+    {
+      "id": "HOOK_SETTINGS",
+      "path": "spec/files/.claude/settings.json.md",
+      "description": "Register only PreToolUse and PostToolUse command hooks with scoped matchers and independently restricted tool permissions.",
+      "depends_on": [
+        "HOOK_ADAPTER",
+        "HOOK_RULES"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 3, 5, 7, 8, 9",
+      "acceptance": "Activate only after adapter and tests exist; verify effective settings; direct external write paths unavailable to development agents; no permission bypass or global Stop loop.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": ".claude/settings.json"
+    },
+    {
+      "id": "TEST_GATES",
+      "path": "spec/files/tests/test_phase_gates.py.md",
+      "description": "Exercise phase entry/exit, overlap, missing evidence, consent, approval expiry, stale inputs and model-disabled deterministic outcomes.",
+      "depends_on": [
+        "GATES",
+        "RUNNER",
+        "TEST_PRIVACY"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 3, 5, 7, 8, 9",
+      "acceptance": "Fixtures cover every phase policy without live integrations; blocked calls cannot advance or produce side effects; draft work remains available.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "tests/test_phase_gates.py"
+    },
+    {
+      "id": "TEST_HOOKS",
+      "path": "spec/files/tests/test_claude_hooks.py.md",
+      "description": "Test native hook JSON fixtures, matcher scope, event-specific denial, failures, no-op behaviour and redacted output.",
+      "depends_on": [
+        "HOOK_ADAPTER",
+        "HOOK_SETTINGS",
+        "TEST_GATES"
+      ],
+      "milestone": "foundation",
+      "source_sections": "2, 3, 5, 7, 8, 9",
+      "acceptance": "No Claude subscription or LLM needed for CI fixtures; manual installed-Claude smoke test separately verifies hooks fire and pre-action denial blocks; no external writes.",
+      "kind": "implementation",
+      "delivery_scope": "poc",
+      "target_path": "tests/test_claude_hooks.py"
+    },
+    {
+      "id": "CODEX_ROOT",
+      "path": "AGENTS.md",
+      "description": "Provide concise Codex-native development contract.",
+      "depends_on": [
+        "ROOT",
+        "SUPERVISOR",
+        "GATE_PLAN"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_GOALS",
+      "path": "GOALS.md",
+      "description": "Summarise POC outcomes and non-goals.",
+      "depends_on": [
+        "CODEX_ROOT"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_PLANS",
+      "path": "PLANS.md",
+      "description": "Define dependency-ready implementation and handoff procedure.",
+      "depends_on": [
+        "CODEX_ROOT"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_PROMPTS",
+      "path": "PROMPTS.md",
+      "description": "Index Codex skill entry points.",
+      "depends_on": [
+        "CODEX_ROOT"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "SHARED_LOG",
+      "path": "harness/build-log.md",
+      "description": "Record verified implementation progress across both coding harnesses.",
+      "depends_on": [
+        "CODEX_PLANS"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_INTEGRATION",
+      "path": "spec/codex-integration.md",
+      "description": "Describe Codex compatibility and shared runtime policy.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "GATE_PLAN"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_CONFIG_EXAMPLE",
+      "path": ".codex/config.toml.example",
+      "description": "Provide inactive least-privilege example settings.",
+      "depends_on": [
+        "CODEX_INTEGRATION"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_HOOK_RULES",
+      "path": ".codex/hooks/RULES.md",
+      "description": "Constrain Codex hook adapter to registered research actions.",
+      "depends_on": [
+        "CODEX_INTEGRATION",
+        "HOOK_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_HOOK_EXAMPLE",
+      "path": ".codex/hooks.json.example",
+      "description": "Provide inactive native hook registration example.",
+      "depends_on": [
+        "CODEX_HOOK_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_PLAN_RULES",
+      "path": ".agents/skills/ux-plan/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_PLAN",
+        "AG_RESEARCH_SUPERVISOR"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_PLAN",
+      "path": ".agents/skills/ux-plan/SKILL.md",
+      "description": "Expose ux-plan as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_PLAN_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_BUILD_POC_RULES",
+      "path": ".agents/skills/ux-build-poc/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_BUILD_POC",
+        "AG_EVIDENCE_GRAPH_ENGINEER"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_BUILD_POC",
+      "path": ".agents/skills/ux-build-poc/SKILL.md",
+      "description": "Expose ux-build-poc as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_BUILD_POC_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_SNAPSHOT_RULES",
+      "path": ".agents/skills/ux-snapshot/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_SNAPSHOT",
+        "AG_REPOSITORY_RESEARCHER",
+        "SK_SNAPSHOT_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_SNAPSHOT",
+      "path": ".agents/skills/ux-snapshot/SKILL.md",
+      "description": "Expose ux-snapshot as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_SNAPSHOT_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_DISCOVERY_RULES",
+      "path": ".agents/skills/ux-discovery/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_DISCOVERY",
+        "AG_DISCOVERY_RESEARCHER",
+        "SK_SURVEY_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_DISCOVERY",
+      "path": ".agents/skills/ux-discovery/SKILL.md",
+      "description": "Expose ux-discovery as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_DISCOVERY_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_PMF_RULES",
+      "path": ".agents/skills/ux-pmf/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_PMF",
+        "AG_PMF_RESEARCHER",
+        "SK_PMF_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_PMF",
+      "path": ".agents/skills/ux-pmf/SKILL.md",
+      "description": "Expose ux-pmf as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_PMF_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_USABILITY_RULES",
+      "path": ".agents/skills/ux-usability/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_USABILITY",
+        "AG_USABILITY_RESEARCHER",
+        "SK_USABILITY_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_USABILITY",
+      "path": ".agents/skills/ux-usability/SKILL.md",
+      "description": "Expose ux-usability as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_USABILITY_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_REFRESH_RULES",
+      "path": ".agents/skills/ux-refresh/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_REFRESH",
+        "AG_EVIDENCE_GRAPH_ENGINEER",
+        "SK_GRAPH_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_REFRESH",
+      "path": ".agents/skills/ux-refresh/SKILL.md",
+      "description": "Expose ux-refresh as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_REFRESH_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_LIVE_RULES",
+      "path": ".agents/skills/ux-live/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_LIVE",
+        "AG_LIVE_UX_RESEARCHER",
+        "SK_LIVE_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_LIVE",
+      "path": ".agents/skills/ux-live/SKILL.md",
+      "description": "Expose ux-live as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_LIVE_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_VALIDATE_RULES",
+      "path": ".agents/skills/ux-validate/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_VALIDATE",
+        "AG_QUALITY_PRIVACY_REVIEWER",
+        "SK_VALIDATION_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_VALIDATE",
+      "path": ".agents/skills/ux-validate/SKILL.md",
+      "description": "Expose ux-validate as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_VALIDATE_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_LEARN_RULES",
+      "path": ".agents/skills/ux-learn/RULES.md",
+      "description": "Reference canonical procedure and safety rules.",
+      "depends_on": [
+        "CODEX_ROOT",
+        "CMD_UX_LEARN",
+        "AG_QUALITY_PRIVACY_REVIEWER",
+        "SK_LEARNING_PROCEDURE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "rules",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_UX_LEARN",
+      "path": ".agents/skills/ux-learn/SKILL.md",
+      "description": "Expose ux-learn as a Codex-native skill.",
+      "depends_on": [
+        "CODEX_UX_LEARN_RULES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "skill",
+      "delivery_scope": "specification"
+    },
+    {
+      "id": "CODEX_HOOK_ADAPTER",
+      "path": "spec/files/.codex/hooks/gate.py.md",
+      "description": "Translate Codex pre/post hook JSON to the shared runtime gate evaluator and redacted validation feedback.",
+      "depends_on": [
+        "CODEX_HOOK_RULES",
+        "GATES",
+        "VALIDATE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": ".codex/hooks/gate.py",
+      "acceptance": "Registered HOLD/BLOCK denied before execution; unrelated actions no-op; no raw logs or model calls."
+    },
+    {
+      "id": "TEST_CODEX_HOOKS",
+      "path": "spec/files/tests/test_codex_hooks.py.md",
+      "description": "Test Codex hook fixtures, malformed input, irrelevant actions, denial and disabled-hook runtime enforcement.",
+      "depends_on": [
+        "CODEX_HOOK_ADAPTER",
+        "TEST_GATES"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": "tests/test_codex_hooks.py",
+      "acceptance": "Offline tests cover PASS/HOLD/BLOCK, pre/post behavior and bypass protection."
+    },
+    {
+      "id": "CODEX_HOOK_SETTINGS",
+      "path": "spec/files/.codex/hooks.json.md",
+      "description": "Install native Codex registrations only after fixture tests and installed-version smoke verification.",
+      "depends_on": [
+        "CODEX_HOOK_ADAPTER",
+        "TEST_CODEX_HOOKS",
+        "CODEX_HOOK_EXAMPLE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "implementation",
+      "delivery_scope": "optional",
+      "target_path": ".codex/hooks.json",
+      "acceptance": "Actual config remains inactive until harmless installed-Codex smoke tests pass; no duplicate registrations."
+    },
+    {
+      "id": "CODEX_VALIDATOR",
+      "path": "scripts/validate_codex.py",
+      "description": "Validate Codex skills, sidecar references, inactive examples and scope isolation.",
+      "depends_on": [
+        "CODEX_INTEGRATION",
+        "CODEX_HOOK_EXAMPLE",
+        "CODEX_CONFIG_EXAMPLE"
+      ],
+      "milestone": "codex-harness",
+      "source_sections": "2, 3, 5, 7, 8, 9; Codex extension",
+      "kind": "governance",
+      "delivery_scope": "specification"
+    }
+  ]
+}

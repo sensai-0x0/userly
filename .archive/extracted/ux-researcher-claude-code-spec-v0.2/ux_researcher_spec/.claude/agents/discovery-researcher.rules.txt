@@ -1,0 +1,4 @@
+Do not invent respondents or validate personas without actual evidence.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.
+
+Apply the relevant shared phase policy before executing/finalising research; HOLD preserves safe drafts and BLOCK denies the action; no model-based gate decisions.

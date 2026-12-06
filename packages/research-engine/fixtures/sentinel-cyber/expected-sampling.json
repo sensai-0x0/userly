@@ -1,0 +1,28 @@
+{
+  "segments": [
+    ["S1", "audience[0]"]
+  ],
+  "requirements": [
+    ["stakeholder-interviews", 12, 12],
+    ["contextual-inquiry", 12, 12]
+  ],
+  "asks": [
+    "trust-calibration-testing",
+    "transparency-testing",
+    "error-recovery-testing"
+  ],
+  "saturation": [
+    "Stop when further sessions add no new codes to the codebook.",
+    "Record the session at which saturation was judged and who judged it.",
+    "Judge saturation separately for each segment."
+  ],
+  "screener": [
+    ["Belongs to segment: Security analysts who review incidents in OpenCTI", "audience[0]"],
+    ["Agrees to the study's data handling: Synthetic data only; no production logs, hostnames or indicators in research material", "privacy_posture"]
+  ],
+  "limitations": [
+    ["No access to real customer telemetry", "constraints[0]"],
+    ["Synthetic data only", "constraints[1]"]
+  ],
+  "survey": null
+}

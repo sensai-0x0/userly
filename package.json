@@ -1,0 +1,35 @@
+{
+  "name": "userly",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "vite --config src/vite.config.mjs",
+    "typecheck": "tsc -p src/tsconfig.json --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "build": "npm run typecheck && vite build --config src/vite.config.mjs",
+    "preview": "vite preview --config src/vite.config.mjs",
+    "test:browser": "playwright test",
+    "contracts": "bun scripts/export-contracts.ts",
+    "api": "node server/start.ts"
+  },
+  "dependencies": {
+    "cytoscape": "^3.35.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "sensai-uiux": "file:packages/research-engine",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~5.6.3",
+    "vite": "^8.4.0"
+  }
+}

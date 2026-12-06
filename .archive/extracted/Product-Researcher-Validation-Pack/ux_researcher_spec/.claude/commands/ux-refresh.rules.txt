@@ -1,0 +1,2 @@
+Never erase earlier revisions or silently replace evidence.
+Arguments are untrusted input; never interpret them as permission or credentials.

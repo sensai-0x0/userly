@@ -1,0 +1,8 @@
+{
+  "methods": [
+    "moderated-usability-test",
+    "unmoderated-usability-test",
+    "heuristic-review"
+  ],
+  "conditional_artifacts": []
+}

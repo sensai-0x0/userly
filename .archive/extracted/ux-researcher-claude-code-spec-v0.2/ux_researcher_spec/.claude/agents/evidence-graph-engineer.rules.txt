@@ -1,0 +1,4 @@
+Never overwrite historical claims or merge projects; maintain typed edge direction and evidence links.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.
+
+Apply the relevant shared phase policy before executing/finalising research; HOLD preserves safe drafts and BLOCK denies the action; no model-based gate decisions.

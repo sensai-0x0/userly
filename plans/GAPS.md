@@ -1,0 +1,35 @@
+# Backend gaps for the local end-to-end milestone
+
+| Priority | Meaning |
+| --- | --- |
+| H | Required to complete a local research path or to enforce a boundary it relies on |
+| M | Important after the first vertical slice or before broader local use |
+| L | Deferred beyond the local milestone |
+
+## High priority
+
+| Gap | Current evidence | Acceptance |
+| --- | --- | --- |
+| Local entry point and authoritative state (`APP_API`, `RUNNER`, `GUARD`) | The loopback `/api/v1` service and API workspace cover authenticated fixture creation, queries, assessment and gated commands. Browser drafts use their own policy and storage. | Start one local service, authenticate author/reviewer callers, and use one runner through project creation, intake, state queries, gate assessment, mutations, and restart. Keep unauthorised actions out of persistence. |
+| Repository scope and snapshot provenance (`GIT_PORT`, `PROVENANCE`, `G01`) | The browser reads a pinned GitHub tree. A workflow snapshot accepts a SHA and `scopeRef` without resolving the reference or verifying the commit. | Bind an authorised repo, path scope and SHA server-side. Record durable evidence that the pin resolved, store the journey anchor and reject out-of-scope input before fetching or accepting a snapshot. |
+| Shared intake, evidence and lineage (`RESEARCH_SCHEMA`, `ARTIFACT_SCHEMA`, `GRAPH`) | The workbench uses Sensai intake and evidence validators. The runner stores workflow artifact IDs and links but has no evidence-register or intake adapter. | Persist validated intake, method/sampling decisions and typed evidence references per project. Preserve source IDs and revisions through reviewed findings and the final decision or handoff. Show unknowns and reject unresolved or cross-project references. |
+| Approval, consent and fixture separation (`APPROVAL_SCHEMA`, `CONSENT`, `GATE_POLICY`) | The gate checks roles, exact artifact digest, review separation and protocol-bound consent. `mode` is stored but has no evidence eligibility checks. The current records lack the full scope, expiry and policy binding in the specification. | Enforce independent human review, project/action/digest/policy binding and expiry. Make fixture provenance explicit and reject fixture evidence for research completion. Exercise consent denial, withdrawal, expiry and downstream invalidation. |
+| Durable retries, revision and recovery (`RUNNER`, `REFRESH`, `DB_PRIVACY`) | SQLite uses compare-and-swap and a unique project/key constraint. Replay currently looks up the key by project and command payload without binding the original actor. Storage has no explicit migration version. | Cover same-key concurrent retries, actor changes, stale writes, partial failure and restart. Keep one durable transition per accepted command, define replay response semantics, and add versioned state loading and migration rules. |
+| End-to-end survey, PMF, usability and synthesis (`CSV_IMPORT`, `TEST_POC`, `G02`–`G04`) | The engine makes method and sampling plans. The workbench makes drafts. The runner accepts structured readouts, but there is no governed local import or complete research-path check. | Run one reproducible, explicitly synthetic project from authorised pin and intake through a survey/discovery readout, PMF decision, usability evidence, and reviewed synthesis. Show missing evidence, consent and approval as explicit holds. Use verified authorised evidence before claiming actual research completion. |
+
+## Medium priority
+
+| Gap | Acceptance |
+| --- | --- |
+| Broader graph inspection and refresh | Expose evidence and code lineage, support filtering and revision comparison, and drive targeted refresh from changed repo pins, hypotheses, or consent. |
+| Local policy defaults and maintenance | Resolve maturity and threshold choices with the project owner. Add retention execution, export/deletion behaviour, audit pagination and recovery documentation before broadening data use. |
+| Engine and runner developer checks | Add a backend-inclusive typecheck and CI for runtime schemas, state transitions, retries, and browser-to-runner contract changes. Build or package the engine for the chosen Node execution boundary. |
+| Research authoring coverage | Extend reusable survey instrument, persona and recruiting aids after the first guided workflow. Keep sampling limitations and evidence status visible. |
+
+## Low priority
+
+- Hosted multi-user identity, infrastructure, and service operations.
+- Native Claude/Codex plugin installation, packaging, and installed-hook smoke tests.
+- Optional model providers, automated survey distribution, external issue write-back, and live UX capture or replay.
+
+Use the local runner and authenticated G01 fixture as the base for repository authorisation and the intake-to-evidence bridge. Resolve the [open project decisions](../.archive/active-plan/spec/open-decisions.md) as each acceptance criterion requires them.

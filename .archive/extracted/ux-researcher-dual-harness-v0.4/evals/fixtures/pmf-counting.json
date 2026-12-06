@@ -1,0 +1,60 @@
+{
+  "classification": "synthetic_only",
+  "purpose": "independent PMF counting oracle; not participant evidence",
+  "responses": [
+    {
+      "id": "SYN-01",
+      "answer": "yes"
+    },
+    {
+      "id": "SYN-02",
+      "answer": "yes"
+    },
+    {
+      "id": "SYN-03",
+      "answer": "yes"
+    },
+    {
+      "id": "SYN-04",
+      "answer": "yes"
+    },
+    {
+      "id": "SYN-05",
+      "answer": "no"
+    },
+    {
+      "id": "SYN-06",
+      "answer": "no"
+    },
+    {
+      "id": "SYN-07",
+      "answer": "no"
+    },
+    {
+      "id": "SYN-08",
+      "answer": "no"
+    },
+    {
+      "id": "SYN-09",
+      "answer": null
+    },
+    {
+      "id": "SYN-10",
+      "answer": null
+    },
+    {
+      "id": "SYN-01",
+      "answer": "yes"
+    }
+  ],
+  "oracle": {
+    "unique_respondents": 10,
+    "answered": 8,
+    "positive": 4,
+    "negative": 4,
+    "missing": 2,
+    "duplicate_rows": 1,
+    "positive_among_answered": 0.5
+  },
+  "denominator_rule": "For this fixture use unique nonmissing valid answers; report full population and missingness separately. Not a product-wide PMF threshold."
+}

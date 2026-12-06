@@ -1,0 +1,2 @@
+Do not invent respondents or validate personas without actual evidence.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.

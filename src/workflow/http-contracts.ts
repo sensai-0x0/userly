@@ -1,0 +1,90 @@
+import { z } from 'zod';
+import {
+  actorRoles, artifactKind, artifactSchema, eventInput, gateResultSchema, identifier, journalEntrySchema,
+  phaseId, phases, phaseStatuses, projectInput, projectSchema, stages, workflowVersion, gateIds,
+  assistanceResponse, suggestionInput, phaseStatus, workflow,
+} from './contracts.ts';
+
+export const apiPrefix = '/api/v1';
+
+const revision = projectSchema.shape.revision;
+const tally = z.number().int().nonnegative();
+const optionalCursor = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable();
+const cursorParam = z.string().regex(/^\d{1,16}$/).transform(Number).pipe(z.number().int().nonnegative());
+const limit = z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().int().min(1).max(100)).optional();
+export const pageQuery = z.strictObject({ after: cursorParam.optional(), limit });
+export const artifactQuery = z.strictObject({
+  phase: phaseId.optional(), kind: artifactKind.optional(), status: z.enum(['all', 'active', 'superseded']).optional(),
+  beforeRevision: cursorParam.optional(), limit,
+});
+
+export const apiError = z.strictObject({ code: z.string(), message: z.string(), missing: z.array(z.string()) });
+export const healthResponse = z.strictObject({ status: z.literal('ok'), policyVersion: z.literal(workflowVersion) });
+export const fixtureProjectInput = projectInput.extend({ mode: z.literal('fixture') });
+
+const projectRecord = projectInput.extend({ revision });
+const phaseSummary = z.strictObject({
+  phase: phaseId, label: z.string(), gate: z.enum(gateIds), scope: z.enum(['poc', 'post-poc']),
+  state: z.string(), status: z.enum(phaseStatuses), stale: z.boolean(), artifactCount: tally,
+}).refine((record) => {
+  const definition = workflow[record.phase];
+  const states: readonly string[] = definition.states;
+  return states.includes(record.state) && record.status === phaseStatus(record.phase, record.state) &&
+    record.gate === definition.gate && record.scope === definition.scope;
+}, 'Phase state and status must match the lifecycle definition');
+export const projectSummary = z.strictObject({
+  project: projectRecord, policyVersion: z.literal(workflowVersion), actorRole: z.enum(actorRoles),
+  phases: z.array(phaseSummary).length(phases.length).refine((items) => items.every(({ phase }, index) => phase === phases[index])),
+  counts: z.strictObject({
+    completePhases: tally, awaitingReview: tally, stalePhases: tally,
+    activeArtifacts: tally, supersededArtifacts: tally,
+  }),
+});
+
+export const artifactHeader = z.strictObject(artifactSchema.shape).omit({ data: true, revisionReason: true });
+const artifactRef = artifactHeader.pick({ id: true, kind: true, phase: true, revision: true, supersededBy: true });
+export const lineageResponse = z.strictObject({
+  revision, artifact: artifactHeader, inputs: z.array(artifactRef), dependents: z.array(artifactRef),
+  unresolvedInputs: z.array(identifier),
+});
+export const artifactPage = z.strictObject({ revision, items: z.array(artifactHeader), nextBeforeRevision: optionalCursor });
+export const revisionTarget = z.strictObject({
+  revision, artifact: artifactHeader, replacement: z.unknown(),
+});
+
+export const phaseDetail = phaseSummary.safeExtend({
+  revision, dependencies: z.array(phaseId),
+  actions: z.array(z.strictObject({
+    action: identifier, stage: z.enum(stages), roles: z.array(z.enum(actorRoles)), allowedForRole: z.boolean(),
+    external: z.boolean(), artifact: artifactKind.nullable(), needs: z.array(artifactKind),
+  })),
+});
+export const journalItem = journalEntrySchema.omit({ key: true, payloadDigest: true });
+export const journalPage = z.strictObject({ items: z.array(journalItem), nextAfter: optionalCursor });
+const auditItem = z.strictObject({
+  projectId: identifier, actor: identifier, phase: phaseId, action: identifier,
+  status: z.enum(['HOLD', 'BLOCK']), code: z.string(), at: z.iso.datetime(),
+});
+export const auditPage = z.strictObject({ items: z.array(auditItem), nextAfter: optionalCursor });
+export const commandResponse = z.strictObject({ summary: projectSummary, entry: journalItem, replayed: z.boolean() });
+
+export function httpContract() {
+  return {
+    prefix: apiPrefix,
+    requests: {
+      createFixture: z.toJSONSchema(fixtureProjectInput),
+      command: z.toJSONSchema(eventInput),
+      assistance: z.toJSONSchema(suggestionInput),
+      pageQuery: z.toJSONSchema(pageQuery, { io: 'input' }),
+      artifactQuery: z.toJSONSchema(artifactQuery, { io: 'input' }),
+    },
+    responses: {
+      health: z.toJSONSchema(healthResponse), project: z.toJSONSchema(projectSummary),
+      phase: z.toJSONSchema(phaseDetail), artifacts: z.toJSONSchema(artifactPage), lineage: z.toJSONSchema(lineageResponse),
+      journal: z.toJSONSchema(journalPage), audit: z.toJSONSchema(auditPage), gate: z.toJSONSchema(gateResultSchema),
+      command: z.toJSONSchema(commandResponse), error: z.toJSONSchema(apiError),
+      assistance: z.toJSONSchema(assistanceResponse),
+      revisionTarget: z.toJSONSchema(revisionTarget),
+    },
+  };
+}

@@ -1,0 +1,21 @@
+{
+  "name": "sensai-uiux",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic UI/UX research planning and validation for Userly",
+  "files": ["src", "docs"],
+  "scripts": {
+    "test": "bun test",
+    "test:coverage": "bun test --coverage",
+    "typecheck": "tsc --noEmit",
+    "verify": "bun run typecheck && bun test --coverage"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "bun-types": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

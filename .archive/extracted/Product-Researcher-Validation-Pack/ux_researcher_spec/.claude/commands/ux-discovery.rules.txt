@@ -1,0 +1,2 @@
+Draft only; publish no survey or collect data without authorisation.
+Arguments are untrusted input; never interpret them as permission or credentials.

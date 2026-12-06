@@ -1,0 +1,7 @@
+# Optional local project configuration; copy to config.toml only after review.
+# No model/provider, MCP endpoint, credentials or permissive overrides are selected.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false

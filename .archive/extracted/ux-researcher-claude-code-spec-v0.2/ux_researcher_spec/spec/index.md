@@ -1,0 +1,174 @@
+# File-level specification index
+
+- `CONFIG` | `spec/files/config/project.example.yaml.md` | Declare project identity, authorised repository, pinned ref, journey, environments, local-first settings and unresolved fields. | depends: none
+- `POLICY` | `spec/files/config/policy.example.yaml.md` | Declare access scopes, approved channels, storage boundaries, retention, budget and approval requirements. | depends: CONFIG
+- `ENV` | `spec/files/.env.example.md` | Document environment variable names for local storage and optional integrations without values or secrets. | depends: CONFIG, POLICY
+- `IGNORE` | `spec/files/.gitignore.md` | Exclude secrets, raw evidence, private exports, caches and local runtime configuration from version control. | depends: POLICY
+- `PACKAGES` | `spec/files/pyproject.toml.md` | Define Python/Pydantic/pandas and PostgreSQL client dependencies with optional integration extras. | depends: CONFIG, POLICY
+- `UI_PACKAGES` | `spec/files/web/package.json.md` | Define React/TypeScript/Cytoscape and browser-test dependencies. | depends: CONFIG
+- `IDENTITY` | `spec/files/src/core/identity.py.md` | Generate stable project-scoped entity IDs and immutable revision IDs from canonical identity keys. | depends: CONFIG, PACKAGES
+- `PROVENANCE` | `spec/files/src/contracts/provenance.py.md` | Specify typed source references for commit/path, study/evidence, public sources and explicit unknowns. | depends: IDENTITY
+- `GRAPH_SCHEMA` | `spec/files/src/contracts/graph.py.md` | Define the twelve minimum node and eight minimum edge types with endpoints, project, source, status and timestamps. | depends: IDENTITY, PROVENANCE
+- `ARTIFACT_SCHEMA` | `spec/files/src/contracts/artifact.py.md` | Define a versioned artifact envelope with stage, snapshot, input references, claims, status and validation result. | depends: IDENTITY, PROVENANCE
+- `RESEARCH_SCHEMA` | `spec/files/src/contracts/research.py.md` | Define segments, hypotheses, studies, protocols, consent references, responses and research findings. | depends: IDENTITY, PROVENANCE
+- `DECISION_SCHEMA` | `spec/files/src/contracts/decision.py.md` | Define evidence-linked recommendations, decision records, priority and delivery work drafts. | depends: ARTIFACT_SCHEMA, GRAPH_SCHEMA
+- `APPROVAL_SCHEMA` | `spec/files/src/contracts/approval.py.md` | Define approval records scoped to action, actor, project, payload digest and expiry. | depends: IDENTITY, POLICY
+- `RUN_SCHEMA` | `spec/files/src/contracts/run.py.md` | Define workflow state, checkpoints, failures, skipped tasks and deterministic run identity. | depends: ARTIFACT_SCHEMA, APPROVAL_SCHEMA
+- `GUARD` | `spec/files/src/security/guard.py.md` | Enforce project scoping, authorisation and deny-by-default external actions before execution. | depends: POLICY, APPROVAL_SCHEMA
+- `REDACT` | `spec/files/src/security/redaction.py.md` | Filter secrets, direct identifiers and sensitive source material before exports, traces or optional models. | depends: POLICY, PROVENANCE
+- `CONSENT` | `spec/files/src/security/consent.py.md` | Validate participant consent, permitted use and withdrawal before evidence ingestion or processing. | depends: RESEARCH_SCHEMA, GUARD
+- `RETENTION` | `spec/files/src/security/retention.py.md` | Apply retention and deletion policies across raw data, derived artifacts and backups with audit records. | depends: CONSENT, POLICY
+- `DB` | `spec/files/db/migrations/001_core.sql.md` | Create project-scoped PostgreSQL tables for versioned graph, artifacts, evidence, approvals and run metadata. | depends: GRAPH_SCHEMA, ARTIFACT_SCHEMA, RESEARCH_SCHEMA, DECISION_SCHEMA, APPROVAL_SCHEMA, RUN_SCHEMA
+- `DB_PRIVACY` | `spec/files/db/migrations/002_privacy.sql.md` | Specify scoped database roles, isolation policies and restricted raw evidence access. | depends: DB, GUARD, RETENTION
+- `STORE` | `spec/files/src/storage/repository.py.md` | Expose transactional, idempotent persistence for graph, evidence, artifacts and run records. | depends: DB_PRIVACY, GUARD
+- `EVIDENCE` | `spec/files/src/storage/evidence.py.md` | Store consented raw evidence separately from pseudonymous derived material and approved knowledge. | depends: STORE, CONSENT, REDACT, RETENTION
+- `AUDIT` | `spec/files/src/observability/audit.py.md` | Record append-only action, policy, lineage and outcome metadata with redaction. | depends: STORE, REDACT, RUN_SCHEMA
+- `APPROVAL` | `spec/files/src/security/approval.py.md` | Record human approval and enforce exact scope at the side-effect boundary. | depends: APPROVAL_SCHEMA, STORE, GUARD, AUDIT
+- `VALIDATE` | `spec/files/src/core/validation.py.md` | Validate schemas, references, provenance, evidence quality and artifact completeness. | depends: ARTIFACT_SCHEMA, GRAPH_SCHEMA, RESEARCH_SCHEMA, DECISION_SCHEMA, EVIDENCE
+- `GRAPH` | `spec/files/src/graph/service.py.md` | Upsert typed graph nodes and edges with revision history, provenance and evidence gaps. | depends: STORE, GRAPH_SCHEMA, VALIDATE
+- `STALE` | `spec/files/src/graph/invalidation.py.md` | Compute impacted graph relationships and research artifacts when commits, goals or evidence change. | depends: GRAPH, PROVENANCE
+- `QUERY` | `spec/files/src/graph/query.py.md` | Provide scoped graph traversal, evidence coverage, dependency paths and unresolved questions. | depends: GRAPH
+- `RUBRIC` | `spec/files/config/maturity.example.yaml.md` | Declare configurable UX maturity, evidence quality and phase-gate criteria with unapproved thresholds marked TBD. | depends: CONFIG
+- `GATES` | `spec/files/src/workflows/gates.py.md` | Evaluate versioned action-level entry/exit policies with PASS, HOLD or BLOCK and machine-readable missing prerequisites. | depends: RUBRIC, QUERY, APPROVAL, CONSENT, GATE_POLICY
+- `ROUTER` | `spec/files/src/workflows/router.py.md` | Select eligible research tasks using graph gaps, changed inputs and deterministic prioritisation rules. | depends: GATES, QUERY, STALE
+- `RUNNER` | `spec/files/src/workflows/runner.py.md` | Check shared gates before registered actions and before transactional checkpoint promotion; record outcomes, retries and idempotent outputs. | depends: ROUTER, RUN_SCHEMA, STORE, AUDIT, VALIDATE, GATES
+- `MODEL_PORT` | `spec/files/src/ports/optional_assistance.py.md` | Define an optional provider-neutral drafting or interpretation boundary with explicit opt-in and no default provider. | depends: POLICY, REDACT, ARTIFACT_SCHEMA
+- `TEMPLATES` | `spec/files/src/artifacts/render.py.md` | Render versioned Markdown/JSON artifacts from structured validated fields and deterministic templates. | depends: ARTIFACT_SCHEMA, VALIDATE, ARTIFACT_INDEX
+- `METRICS` | `spec/files/src/observability/metrics.py.md` | Measure time-to-insight, evidence coverage, cost, review outcomes and task completion from run metadata. | depends: AUDIT, RUN_SCHEMA
+- `GIT_PORT` | `spec/files/src/ports/repository.py.md` | Define a read-only repository adapter for pinned trees, file metadata, commits and issues. | depends: CONFIG, GUARD
+- `GITHUB` | `spec/files/src/adapters/github_read.py.md` | Read authorised GitHub repository data at a pinned SHA with pagination, limits and error reporting. | depends: GIT_PORT, REDACT, AUDIT
+- `LOCAL_GIT` | `spec/files/src/adapters/local_git.py.md` | Provide equivalent local Git discovery from an authorised pinned worktree without executing repo code. | depends: GIT_PORT, REDACT
+- `PARSE` | `spec/files/src/discovery/parse.py.md` | Extract routes, components, tests, manifests and static dependencies using Tree-sitter and dependency-cruiser where applicable. | depends: GIT_PORT, PROVENANCE
+- `INTENT` | `spec/files/src/discovery/intent.py.md` | Import a human-supplied product brief, goals, audience, constraints and success criteria as source-linked facts. | depends: CONFIG, PROVENANCE, ARTIFACT_SCHEMA
+- `UI_INVENTORY` | `spec/files/src/discovery/interface.py.md` | Map routes, components, screenshots and supplied design references to known or proposed journeys. | depends: PARSE, INTENT
+- `SNAPSHOT` | `spec/files/src/discovery/snapshot.py.md` | Build a versioned current-state snapshot and graph with commit provenance and gap inventory. | depends: GITHUB, LOCAL_GIT, PARSE, INTENT, UI_INVENTORY, GRAPH
+- `MATURITY` | `spec/files/src/discovery/maturity.py.md` | Compute UX maturity assessment against approved rubric and evidence completeness. | depends: SNAPSHOT, RUBRIC
+- `PHASE1` | `spec/files/src/workflows/current_state.py.md` | Produce state snapshot, goal map, UX maturity report, dependency graph and research gaps. | depends: RUNNER, SNAPSHOT, MATURITY, TEMPLATES
+- `GRAPH_API` | `spec/files/src/api/graph.py.md` | Expose project-scoped graph revisions, filters and source links to the web interface. | depends: QUERY, GUARD
+- `GRAPH_VIEW` | `spec/files/web/src/components/DependencyGraph.tsx.md` | Render Cytoscape graph with accessible labels, dashed planned edges and source-linked inspection. | depends: UI_PACKAGES, GRAPH_API
+- `GRAPH_PAGE` | `spec/files/web/src/pages/ProjectSnapshot.tsx.md` | Display current state, goals, maturity, graph and missing evidence in one navigable project view. | depends: GRAPH_VIEW, PHASE1
+- `STUDY` | `spec/files/src/research/study.py.md` | Create a research study linked to segments, features, hypotheses and approved protocol. | depends: RESEARCH_SCHEMA, GRAPH, GATES
+- `SEGMENTS` | `spec/files/src/research/segments.py.md` | Capture provisional personas, jobs-to-be-done and recruitment criteria from supplied inputs. | depends: STUDY, INTENT
+- `MARKET` | `spec/files/src/research/alternatives.py.md` | Record manually supplied public-source alternatives and market observations with dated references. | depends: PROVENANCE, STUDY
+- `QUESTION_BANK` | `spec/files/research/templates/question_bank.yaml.md` | Define neutral screening, discovery, behaviour, alternatives and interview question templates. | depends: RESEARCH_SCHEMA
+- `SURVEY_DESIGN` | `spec/files/src/research/survey_design.py.md` | Assemble a hypothesis-linked survey pack and interview guide using reusable templates. | depends: STUDY, SEGMENTS, QUESTION_BANK, MARKET
+- `CAPTURE_PORT` | `spec/files/src/ports/research_capture.py.md` | Define survey draft, approved publication and consented response-import adapter contracts. | depends: RESEARCH_SCHEMA, GUARD, APPROVAL
+- `CSV_IMPORT` | `spec/files/src/adapters/csv_evidence.py.md` | Validate and import consented survey responses and interview metadata from local CSV. | depends: CAPTURE_PORT, EVIDENCE
+- `POSTHOG_SURVEYS` | `spec/files/src/adapters/posthog_surveys.py.md` | Integrate optional PostHog survey capture and approved publication using project-scoped credentials. | depends: CAPTURE_PORT, EVIDENCE
+- `FORMBRICKS` | `spec/files/src/adapters/formbricks.py.md` | Specify optional Formbricks replacement adapter only after licensing and hosting review. | depends: CAPTURE_PORT, EVIDENCE
+- `EVIDENCE_SUMMARY` | `spec/files/src/research/evidence_summary.py.md` | Summarise real response counts, missingness, observed behaviour and human-coded themes separately from opinion. | depends: EVIDENCE, STUDY, VALIDATE
+- `PHASE2` | `spec/files/src/workflows/user_discovery.py.md` | Produce provisional personas, recruitment criteria, survey pack, interview guide and evidence summary. | depends: RUNNER, SURVEY_DESIGN, CSV_IMPORT, EVIDENCE_SUMMARY, TEMPLATES
+- `HYPOTHESES` | `spec/files/src/research/hypotheses.py.md` | Maintain falsifiable user-need, demand and value hypotheses with success criteria and evidence links. | depends: STUDY, INTENT, QUERY
+- `PMF_SIGNALS` | `spec/files/src/research/pmf_signals.py.md` | Calculate descriptive segment signals for problem frequency, severity, alternatives, willingness to pay and observed demand using pandas. | depends: HYPOTHESES, EVIDENCE_SUMMARY, MARKET
+- `EXPERIMENT` | `spec/files/src/research/experiments.py.md` | Draft experiment plans with hypothesis, target segment, metrics, success criteria and human review status. | depends: HYPOTHESES, GATES, APPROVAL
+- `SCOPE` | `spec/files/src/research/poc_scope.py.md` | Rank proposed POC journeys by transparent, configurable evidence and dependency criteria. | depends: PMF_SIGNALS, EXPERIMENT, QUERY
+- `PHASE3` | `spec/files/src/workflows/pmf.py.md` | Produce hypothesis board, segment comparison, PMF signals, experiment plan and proposed POC scope. | depends: RUNNER, PMF_SIGNALS, EXPERIMENT, SCOPE, TEMPLATES
+- `PROTOCOL` | `spec/files/src/usability/protocol.py.md` | Define task script, agreed hypothesis, testable journey, success criteria and approved research protocol. | depends: STUDY, HYPOTHESES, SCOPE, GATES
+- `BROWSER` | `spec/files/browser/tests/journey.spec.ts.md` | Run an authorised Playwright flow against an approved environment and record task steps and errors. | depends: UI_PACKAGES, PROTOCOL, GUARD
+- `AXE` | `spec/files/browser/tests/accessibility.spec.ts.md` | Run axe-core checks and record rule IDs, affected elements and evidence references. | depends: BROWSER
+- `PROTOTYPE` | `spec/files/src/usability/prototype_review.py.md` | Compare supplied prototype or optional Penpot references against the implemented journey. | depends: PROTOCOL, UI_INVENTORY
+- `MANUAL_TEST` | `spec/files/research/templates/moderated_session.md.md` | Specify a moderator script and consented observation form including assistive-technology testing. | depends: PROTOCOL, CONSENT
+- `USABILITY` | `spec/files/src/usability/results.py.md` | Aggregate task completion, errors, participant feedback, accessibility findings and manual observations. | depends: BROWSER, AXE, MANUAL_TEST, EVIDENCE, PROTOTYPE
+- `MEMO` | `spec/files/src/research/decision_memo.py.md` | Produce a prioritised evidence-linked decision memo with affected code, alternatives and uncertainty. | depends: USABILITY, DECISION_SCHEMA, QUERY, VALIDATE
+- `ISSUE_PORT` | `spec/files/src/ports/delivery.py.md` | Define draft and approved delivery write-back contracts with idempotency keys. | depends: DECISION_SCHEMA, APPROVAL
+- `ISSUE_DRAFT` | `spec/files/src/delivery/issue_draft.py.md` | Generate a local GitHub issue draft with evidence, code references and acceptance criteria. | depends: MEMO, ISSUE_PORT
+- `GITHUB_WRITE` | `spec/files/src/adapters/github_issues.py.md` | Specify optional approved GitHub issue publication with scoped write credentials and duplicate prevention. | depends: ISSUE_PORT, ISSUE_DRAFT, GUARD, AUDIT
+- `PHASE4` | `spec/files/src/workflows/poc_usability.py.md` | Produce flow audit, usability script, prototype review, accessibility findings, decision memo and local issue draft. | depends: RUNNER, PROTOCOL, USABILITY, MEMO, ISSUE_DRAFT, TEMPLATES
+- `REFRESH` | `spec/files/src/workflows/refresh.py.md` | Refresh repository and research snapshots after changed commits, goals or evidence and queue impacted work. | depends: PHASE1, STALE, RUNNER
+- `EVENT_SCHEMA` | `spec/files/src/contracts/events.py.md` | Define minimal approved event names, pseudonymous session IDs, task outcomes, schema versions and allowed properties. | depends: IDENTITY, PROVENANCE, POLICY
+- `EVENT_PLAN` | `spec/files/research/templates/instrumentation_plan.md.md` | Specify instrumentation proposal, approved event allowlist, consent, retention and deployment readiness. | depends: EVENT_SCHEMA, GATES, APPROVAL
+- `ANALYTICS_PORT` | `spec/files/src/ports/live_analytics.py.md` | Define scoped ingestion and aggregate query contracts for approved live UX signals. | depends: EVENT_SCHEMA, GUARD, APPROVAL
+- `POSTHOG_LIVE` | `spec/files/src/adapters/posthog_analytics.py.md` | Integrate approved PostHog events, surveys, feature flags and optional masked replay after policy checks. | depends: ANALYTICS_PORT, EVENT_PLAN, REDACT
+- `FUNNELS` | `spec/files/src/live/funnels.py.md` | Compute task funnels, abandonment, failures and friction from approved aggregate events. | depends: ANALYTICS_PORT, EVIDENCE
+- `FEEDBACK` | `spec/files/src/live/feedback.py.md` | Import consented contextual feedback and link it to journeys and evidence records. | depends: ANALYTICS_PORT, EVIDENCE
+- `FRICTION` | `spec/files/src/live/friction.py.md` | Maintain a prioritised friction register with evidence, affected journeys and known limitations. | depends: FUNNELS, FEEDBACK, QUERY
+- `BEFORE_AFTER` | `spec/files/src/live/evaluation.py.md` | Evaluate before/after outcomes using defined metrics, comparable windows and confounder notes. | depends: FRICTION, HYPOTHESES, METRICS
+- `BACKLOG` | `spec/files/src/delivery/backlog.py.md` | Propose evidence-linked backlog and roadmap updates for human approval. | depends: FRICTION, BEFORE_AFTER, ISSUE_PORT
+- `PHASE5` | `spec/files/src/workflows/live_research.py.md` | Produce session signals, friction register, backlog, roadmap proposals and before/after evaluation. | depends: RUNNER, EVENT_PLAN, POSTHOG_LIVE, FRICTION, BEFORE_AFTER, BACKLOG, TEMPLATES
+- `LINEAR` | `spec/files/src/adapters/linear.py.md` | Specify a later Linear delivery adapter using the same approval and provenance contracts. | depends: ISSUE_PORT
+- `JIRA` | `spec/files/src/adapters/jira.py.md` | Specify a later Jira delivery adapter using the same approval and provenance contracts. | depends: ISSUE_PORT
+- `LEARNING` | `spec/files/src/learning/registry.py.md` | Keep versioned raw-evidence references, candidate interpretations and approved research knowledge in distinct promotion states. | depends: STORE, ARTIFACT_SCHEMA, APPROVAL, VALIDATE
+- `SIA` | `spec/files/src/learning/feedback.py.md` | Record researcher corrections, agent self-evaluation, candidate process improvements and outcome evidence for SIA. | depends: LEARNING, METRICS
+- `EVAL_DATA` | `spec/files/evals/fixtures/README.md.md` | Specify synthetic non-personal test fixtures and separate consented evaluation datasets, never mixed with real research evidence. | depends: POLICY, RESEARCH_SCHEMA
+- `EVALS` | `spec/files/evals/research_quality.py.md` | Evaluate provenance, question neutrality, evidence calibration, privacy, repeatability and recommendation usefulness. | depends: EVAL_DATA, VALIDATE, SIA
+- `PROMOTE` | `spec/files/src/learning/promotion.py.md` | Promote versioned research procedure changes only after evaluation, human approval and rollback registration. | depends: EVALS, APPROVAL, LEARNING
+- `LANGGRAPH` | `spec/files/src/adapters/langgraph_runtime.py.md` | Specify an optional LangGraph adapter only if orchestration complexity warrants it, without replacing deterministic gates. | depends: RUNNER, MODEL_PORT
+- `LANGSMITH` | `spec/files/src/adapters/langsmith_trace.py.md` | Specify optional opt-in redacted LangSmith tracing with usage caps and local-only defaults. | depends: AUDIT, REDACT, POLICY
+- `CLI` | `spec/files/src/cli.py.md` | Expose explicit local commands for phase execution, status, validation, refresh, draft and evaluation. | depends: PHASE1, PHASE2, PHASE3, PHASE4, REFRESH, EVALS, CONFIG_LOAD
+- `LIVE_CLI` | `spec/files/src/cli_live.py.md` | Expose live research operations only after milestone and configuration gates pass. | depends: CLI, PHASE5
+- `TEST_CORE` | `spec/files/tests/test_core.py.md` | Test graph schema, stable IDs, deterministic routing, gate failures and transactional idempotency. | depends: IDENTITY, VALIDATE, GRAPH, QUERY, GATES, RUNNER
+- `TEST_PRIVACY` | `spec/files/tests/test_privacy.py.md` | Test project isolation, secret canaries, consent withdrawal, retention and external approval enforcement. | depends: GUARD, REDACT, CONSENT, RETENTION, APPROVAL, DB_PRIVACY
+- `TEST_POC` | `spec/files/tests/test_poc_e2e.py.md` | Test the complete local POC with a pinned fixture repo, approved journey and synthetic test-only study records. | depends: CLI, TEST_CORE, TEST_PRIVACY, ISSUE_DRAFT, GRAPH_VIEW, WEB_BOOT, LOCAL_INFRA
+- `TEST_LIVE` | `spec/files/tests/test_live.py.md` | Test instrumentation denial, event validation, replay defaults and reproducible before/after calculations. | depends: PHASE5, TEST_PRIVACY, LIVE_CLI
+- `CI` | `spec/files/.github/workflows/ci.yml.md` | Run dependency validation, lint, type checks, migrations and deterministic POC tests before merge. | depends: TEST_POC, TEST_HOOKS
+- `CI_LIVE` | `spec/files/.github/workflows/live-checks.yml.md` | Extend CI with sandboxed live adapter contract tests at the later milestone. | depends: CI, TEST_LIVE
+- `CONFIG_LOAD` | `spec/files/src/core/config.py.md` | Load and validate project configuration and environment settings without logging secret values. | depends: CONFIG, POLICY, ENV, RUBRIC
+- `LOCAL_INFRA` | `spec/files/compose.yaml.md` | Define optional local PostgreSQL and application development services using existing hardware. | depends: DB_PRIVACY, CONFIG_LOAD
+- `APP_API` | `spec/files/src/api/app.py.md` | Specify application API bootstrap, scoped authentication, health and graph route registration. | depends: GRAPH_API, CONFIG_LOAD
+- `WEB_BOOT` | `spec/files/web/src/main.tsx.md` | Mount the React application and scoped snapshot view with loading and failure states. | depends: UI_PACKAGES, GRAPH_PAGE, APP_API
+- `ARTIFACT_INDEX` | `spec/files/research/templates/artifact_catalog.yaml.md` | Declare required fields and evidence links for all five phases' deliverables and local issue drafts. | depends: ARTIFACT_SCHEMA
+- `SOURCE` | `source-pre-PRD.md` | Preserve the supplied source specification verbatim. | depends: none
+- `ROOT` | `CLAUDE.md` | Direct Claude Code to the specification manifest, dependency order and local rules. | depends: SOURCE
+- `SUPERVISOR` | `SUPERVISOR.md` | Define explicit human escalation and approval boundaries for unresolved consequential decisions. | depends: ROOT
+- `OPEN` | `spec/open-decisions.md` | Track unresolved formal-PRD questions and implementation choices without treating defaults as approved. | depends: SOURCE
+- `MAP` | `spec/phase-map.md` | Map the five research phases and six commercial deliverables to implementation IDs and milestone gates. | depends: SOURCE
+- `REFERENCES` | `spec/references.md` | Record the original source and verified Claude Code conventions separately from proposed implementation choices. | depends: SOURCE
+- `AG_RESEARCH_SUPERVISOR_RULES` | `.claude/agents/research-supervisor.rules.txt` | Delegate only bounded implementation tasks; use SUPERVISOR.md for approvals and blockers. | depends: ROOT, SUPERVISOR
+- `AG_RESEARCH_SUPERVISOR` | `.claude/agents/research-supervisor.md` | Coordinate implementation and review evidence gates without autonomous production research. | depends: AG_RESEARCH_SUPERVISOR_RULES, RUNNER, GATES, PROMOTE, TEST_POC, GATE_PLAN
+- `AG_REPOSITORY_RESEARCHER_RULES` | `.claude/agents/repository-researcher.rules.txt` | Never execute untrusted repository code; report unsupported parsers and missing intent. | depends: ROOT, SUPERVISOR
+- `AG_REPOSITORY_RESEARCHER` | `.claude/agents/repository-researcher.md` | Implement pinned repository discovery and state snapshot contracts. | depends: AG_REPOSITORY_RESEARCHER_RULES, PHASE1, GRAPH_API, GRAPH_VIEW, GATE_PLAN
+- `AG_DISCOVERY_RESEARCHER_RULES` | `.claude/agents/discovery-researcher.rules.txt` | Do not invent respondents or validate personas without actual evidence. | depends: ROOT, SUPERVISOR
+- `AG_DISCOVERY_RESEARCHER` | `.claude/agents/discovery-researcher.md` | Implement user discovery, neutral survey design and consented response imports. | depends: AG_DISCOVERY_RESEARCHER_RULES, PHASE2, GATE_PLAN
+- `AG_PMF_RESEARCHER_RULES` | `.claude/agents/pmf-researcher.rules.txt` | Never declare PMF from surveys alone; distinguish behavioural evidence from stated intent. | depends: ROOT, SUPERVISOR
+- `AG_PMF_RESEARCHER` | `.claude/agents/pmf-researcher.md` | Implement falsifiable hypotheses and descriptive PMF signal analysis. | depends: AG_PMF_RESEARCHER_RULES, PHASE3, GATE_PLAN
+- `AG_USABILITY_RESEARCHER_RULES` | `.claude/agents/usability-researcher.rules.txt` | Respect approved origins and protocols; automated accessibility is not human accessibility testing. | depends: ROOT, SUPERVISOR
+- `AG_USABILITY_RESEARCHER` | `.claude/agents/usability-researcher.md` | Implement POC testing, accessibility audit and evidence-linked decision drafts. | depends: AG_USABILITY_RESEARCHER_RULES, PHASE4, REFRESH, GATE_PLAN
+- `AG_LIVE_UX_RESEARCHER_RULES` | `.claude/agents/live-ux-researcher.rules.txt` | Keep replay off by default; no instrumentation or real events before human approval. | depends: ROOT, SUPERVISOR
+- `AG_LIVE_UX_RESEARCHER` | `.claude/agents/live-ux-researcher.md` | Specify and implement gated live UX and friction analysis after POC approval. | depends: AG_LIVE_UX_RESEARCHER_RULES, PHASE5, TEST_LIVE, GATE_PLAN
+- `AG_EVIDENCE_GRAPH_ENGINEER_RULES` | `.claude/agents/evidence-graph-engineer.rules.txt` | Never overwrite historical claims or merge projects; maintain typed edge direction and evidence links. | depends: ROOT, SUPERVISOR
+- `AG_EVIDENCE_GRAPH_ENGINEER` | `.claude/agents/evidence-graph-engineer.md` | Implement versioned provenance, graph storage and change invalidation. | depends: AG_EVIDENCE_GRAPH_ENGINEER_RULES, GRAPH, STALE, QUERY, DB_PRIVACY, GATE_PLAN
+- `AG_QUALITY_PRIVACY_REVIEWER_RULES` | `.claude/agents/quality-privacy-reviewer.rules.txt` | Report test evidence and limitations; do not self-approve rule changes or external actions. | depends: ROOT, SUPERVISOR
+- `AG_QUALITY_PRIVACY_REVIEWER` | `.claude/agents/quality-privacy-reviewer.md` | Review schemas, privacy controls, deterministic tests and learning promotion. | depends: AG_QUALITY_PRIVACY_REVIEWER_RULES, TEST_CORE, TEST_PRIVACY, EVALS, PROMOTE, GATE_PLAN
+- `SK_SNAPSHOT_PROCEDURE_RULES` | `.claude/skills/snapshot-procedure/RULES.md` | Use pinned SHA and deterministic extraction; do not infer missing intent. | depends: ROOT, SUPERVISOR
+- `SK_SNAPSHOT_PROCEDURE` | `.claude/skills/snapshot-procedure/SKILL.md` | Implement or verify the pinned state snapshot and graph workflow. | depends: SK_SNAPSHOT_PROCEDURE_RULES, PHASE1, GRAPH_VIEW, GATE_PLAN
+- `SK_SURVEY_PROCEDURE_RULES` | `.claude/skills/survey-procedure/RULES.md` | Treat provisional personas as hypotheses and imports as real evidence only when consent is valid. | depends: ROOT, SUPERVISOR
+- `SK_SURVEY_PROCEDURE` | `.claude/skills/survey-procedure/SKILL.md` | Implement or verify hypothesis-linked neutral survey and consented import procedures. | depends: SK_SURVEY_PROCEDURE_RULES, PHASE2, GATE_PLAN
+- `SK_PMF_PROCEDURE_RULES` | `.claude/skills/pmf-procedure/RULES.md` | Show denominators, uncertainty and missingness; no PMF declaration from opinions. | depends: ROOT, SUPERVISOR
+- `SK_PMF_PROCEDURE` | `.claude/skills/pmf-procedure/SKILL.md` | Implement or verify descriptive PMF metrics and falsifiable experiments. | depends: SK_PMF_PROCEDURE_RULES, PHASE3, GATE_PLAN
+- `SK_USABILITY_PROCEDURE_RULES` | `.claude/skills/usability-procedure/RULES.md` | Use manual evidence separately; no unapproved production writes. | depends: ROOT, SUPERVISOR
+- `SK_USABILITY_PROCEDURE` | `.claude/skills/usability-procedure/SKILL.md` | Implement or verify approved journey tests and accessibility review. | depends: SK_USABILITY_PROCEDURE_RULES, PHASE4, GATE_PLAN
+- `SK_LIVE_PROCEDURE_RULES` | `.claude/skills/live-procedure/RULES.md` | Require approved instrumentation; keep replay disabled unless separately approved. | depends: ROOT, SUPERVISOR
+- `SK_LIVE_PROCEDURE` | `.claude/skills/live-procedure/SKILL.md` | Implement or verify gated live research integrations. | depends: SK_LIVE_PROCEDURE_RULES, PHASE5, TEST_LIVE, GATE_PLAN
+- `SK_GRAPH_PROCEDURE_RULES` | `.claude/skills/graph-procedure/RULES.md` | Preserve immutable revisions, explicit unknowns and project boundaries. | depends: ROOT, SUPERVISOR
+- `SK_GRAPH_PROCEDURE` | `.claude/skills/graph-procedure/SKILL.md` | Implement or verify graph revisions, evidence links and stale propagation. | depends: SK_GRAPH_PROCEDURE_RULES, GRAPH, STALE, QUERY, REFRESH, GATE_PLAN
+- `SK_VALIDATION_PROCEDURE_RULES` | `.claude/skills/validation-procedure/RULES.md` | Validate deterministically first; synthetic fixtures never enter real evidence. | depends: ROOT, SUPERVISOR
+- `SK_VALIDATION_PROCEDURE` | `.claude/skills/validation-procedure/SKILL.md` | Run dependency checks and implement or verify quality, consent and security tests. | depends: SK_VALIDATION_PROCEDURE_RULES, TEST_CORE, TEST_PRIVACY, TEST_POC, GATE_PLAN
+- `SK_LEARNING_PROCEDURE_RULES` | `.claude/skills/learning-procedure/RULES.md` | Keep candidate learning separate from approved knowledge; no autonomous rule updates. | depends: ROOT, SUPERVISOR
+- `SK_LEARNING_PROCEDURE` | `.claude/skills/learning-procedure/SKILL.md` | Implement or verify SIA learning, evaluation and human-approved promotion. | depends: SK_LEARNING_PROCEDURE_RULES, SIA, EVALS, PROMOTE, GATE_PLAN
+- `CMD_UX_PLAN_RULES` | `.claude/commands/ux-plan.rules.txt` | Read manifest and validator output; do not change files or infer approvals. | depends: ROOT, SUPERVISOR
+- `CMD_UX_PLAN` | `.claude/commands/ux-plan.md` | Show the next dependency-ready implementation work and unresolved decisions. | depends: CMD_UX_PLAN_RULES, ROOT, OPEN, MAP, GATE_PLAN
+- `CMD_UX_BUILD_POC_RULES` | `.claude/commands/ux-build-poc.rules.txt` | Do not implement live or deferred adapters unless explicitly authorised; stop on blocked gates. | depends: ROOT, SUPERVISOR
+- `CMD_UX_BUILD_POC` | `.claude/commands/ux-build-poc.md` | Implement the next approved POC dependency slice and run its tests. | depends: CMD_UX_BUILD_POC_RULES, SUPERVISOR, TEST_POC, GATE_PLAN
+- `CMD_UX_SNAPSHOT_RULES` | `.claude/commands/ux-snapshot.rules.txt` | Do not claim workflow execution when implementation is absent. | depends: ROOT, SUPERVISOR
+- `CMD_UX_SNAPSHOT` | `.claude/commands/ux-snapshot.md` | Implement or execute the state snapshot workflow when available. | depends: CMD_UX_SNAPSHOT_RULES, SK_SNAPSHOT_PROCEDURE, GATE_PLAN
+- `CMD_UX_DISCOVERY_RULES` | `.claude/commands/ux-discovery.rules.txt` | Draft only; publish no survey or collect data without authorisation. | depends: ROOT, SUPERVISOR
+- `CMD_UX_DISCOVERY` | `.claude/commands/ux-discovery.md` | Implement or execute the user discovery workflow when available. | depends: CMD_UX_DISCOVERY_RULES, SK_SURVEY_PROCEDURE, GATE_PLAN
+- `CMD_UX_PMF_RULES` | `.claude/commands/ux-pmf.rules.txt` | Never confuse signals with demonstrated PMF. | depends: ROOT, SUPERVISOR
+- `CMD_UX_PMF` | `.claude/commands/ux-pmf.md` | Implement or execute the PMF workflow when available. | depends: CMD_UX_PMF_RULES, SK_PMF_PROCEDURE, GATE_PLAN
+- `CMD_UX_USABILITY_RULES` | `.claude/commands/ux-usability.rules.txt` | Require an agreed hypothesis, approved protocol and authorised journey before execution. | depends: ROOT, SUPERVISOR
+- `CMD_UX_USABILITY` | `.claude/commands/ux-usability.md` | Implement or execute the POC usability workflow when available. | depends: CMD_UX_USABILITY_RULES, SK_USABILITY_PROCEDURE, GATE_PLAN
+- `CMD_UX_REFRESH_RULES` | `.claude/commands/ux-refresh.rules.txt` | Never erase earlier revisions or silently replace evidence. | depends: ROOT, SUPERVISOR
+- `CMD_UX_REFRESH` | `.claude/commands/ux-refresh.md` | Implement or execute the graph refresh and stale evidence review. | depends: CMD_UX_REFRESH_RULES, SK_GRAPH_PROCEDURE, GATE_PLAN
+- `CMD_UX_LIVE_RULES` | `.claude/commands/ux-live.rules.txt` | Stop unless deployment, privacy, consent and instrumentation gates are satisfied. | depends: ROOT, SUPERVISOR
+- `CMD_UX_LIVE` | `.claude/commands/ux-live.md` | Plan the next live-research milestone or execute only an approved implemented workflow. | depends: CMD_UX_LIVE_RULES, SK_LIVE_PROCEDURE, SUPERVISOR, GATE_PLAN
+- `CMD_UX_VALIDATE_RULES` | `.claude/commands/ux-validate.rules.txt` | Never claim unimplemented runtime tests passed. | depends: ROOT, SUPERVISOR
+- `CMD_UX_VALIDATE` | `.claude/commands/ux-validate.md` | Run specification checks and available deterministic tests, then report blockers. | depends: CMD_UX_VALIDATE_RULES, SK_VALIDATION_PROCEDURE, GATE_PLAN
+- `CMD_UX_LEARN_RULES` | `.claude/commands/ux-learn.rules.txt` | Do not modify active rules without human approval and evaluation. | depends: ROOT, SUPERVISOR
+- `CMD_UX_LEARN` | `.claude/commands/ux-learn.md` | Review SIA candidate improvements and propose a versioned change. | depends: CMD_UX_LEARN_RULES, SK_LEARNING_PROCEDURE, SUPERVISOR, GATE_PLAN
+- `GATE_PLAN` | `spec/hook-gates.md` | Define two native hook events, five research policies, checkpoint semantics and escalation behaviour. | depends: MAP, SUPERVISOR
+- `HOOK_RULES` | `.claude/hooks/RULES.md` | Limit native hooks to bounded deterministic checks and route approval decisions to the supervisor. | depends: GATE_PLAN
+- `GATE_POLICY` | `spec/files/config/phase-gates.yaml.md` | Declare five action-level entry and exit policies plus shared consent, provenance, approval and completion conditions. | depends: POLICY, RUBRIC, GATE_PLAN
+- `HOOK_ADAPTER` | `spec/files/.claude/hooks/gate.py.md` | Translate PreToolUse and PostToolUse event input into bounded checks against the shared gate engine and local artifact validator. | depends: HOOK_RULES, GATES, VALIDATE, REDACT, RUN_SCHEMA
+- `HOOK_SETTINGS` | `spec/files/.claude/settings.json.md` | Register only PreToolUse and PostToolUse command hooks with scoped matchers and independently restricted tool permissions. | depends: HOOK_ADAPTER, HOOK_RULES
+- `TEST_GATES` | `spec/files/tests/test_phase_gates.py.md` | Exercise phase entry/exit, overlap, missing evidence, consent, approval expiry, stale inputs and model-disabled deterministic outcomes. | depends: GATES, RUNNER, TEST_PRIVACY
+- `TEST_HOOKS` | `spec/files/tests/test_claude_hooks.py.md` | Test native hook JSON fixtures, matcher scope, event-specific denial, failures, no-op behaviour and redacted output. | depends: HOOK_ADAPTER, HOOK_SETTINGS, TEST_GATES

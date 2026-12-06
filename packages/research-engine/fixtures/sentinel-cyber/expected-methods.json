@@ -1,0 +1,13 @@
+{
+  "methods": [
+    "stakeholder-interviews",
+    "contextual-inquiry",
+    "journey-mapping",
+    "trust-calibration-testing",
+    "transparency-testing",
+    "error-recovery-testing"
+  ],
+  "conditional_artifacts": [
+    "ai-trust-assessment.md"
+  ]
+}
