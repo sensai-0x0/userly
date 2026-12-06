@@ -41,3 +41,30 @@ test('the Studio frames a study from the brief, asking only what matters now', a
   expect(results.violations.map(({ id }) => id)).toEqual([]);
   expect(calls, 'opening and editing the Studio never calls a service').toEqual([]);
 });
+
+test('lifecycle steps expand in place to show state, prerequisites and output', async ({ page }) => {
+  await page.goto('/#studio');
+  const frame = page.getByRole('button', { name: /^Frame\b.*Up next/ });
+  await expect(frame).toHaveAttribute('aria-expanded', 'true');
+  const validate = page.getByRole('button', { name: /^Validate/ });
+  await validate.click();
+  await expect(frame).toHaveAttribute('aria-expanded', 'false');
+  const panel = page.getByRole('region', { name: 'Validate steps' });
+  await expect(panel).toContainText('Waiting on earlier steps');
+  await expect(panel.getByRole('link', { name: 'Survey guide' })).toHaveAttribute('href', '#studio/artifacts/survey');
+  await expect(panel).toContainText('Produces: A PMF experiment draft');
+  await validate.press('Enter');
+  await expect(panel).toBeHidden();
+});
+
+test('reduced motion keeps every interaction and removes the movement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#studio');
+  await page.getByRole('button', { name: /^Test\b/ }).click();
+  const panel = page.getByRole('region', { name: 'Test steps' });
+  await expect(panel).toBeVisible();
+  const duration = await panel.evaluate((element) => parseFloat(getComputedStyle(element).animationDuration));
+  expect(duration).toBeLessThan(0.01);
+  await page.locator('.study-questions').getByRole('button').first().click();
+  await expect(page.getByRole('heading', { name: 'Decision', level: 2 })).toBeFocused();
+});

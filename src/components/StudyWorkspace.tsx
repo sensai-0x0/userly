@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ApplyChange } from '@src/App';
 import { lifecycleSummary } from '@src/research/lifecycle-map';
-import type { ProjectProgress } from '@src/research/progress';
+import type { ProjectProgress, Stage } from '@src/research/progress';
+import { stepExperience } from '@src/research/step-state';
 import { editFact, studyBrief, type Fact, type FactId } from '@src/research/study-brief';
 import { updateBrief, type Workspace } from '@src/research/workspace';
 import { Icon } from './ui/Icon';
@@ -25,6 +26,11 @@ export function StudyWorkspace({ state, progress, apply }: { state: Workspace; p
   const relevant = new Set<FactId>([...brief.known, ...brief.questions].map((item) => item.id).concat(selected));
   const visibleFacts = showAll ? brief.facts : brief.facts.filter((item) => relevant.has(item.id));
   const hiddenCount = brief.facts.length - visibleFacts.length;
+  // A fact that becomes known settles in once, so the change is visible where it happened.
+  const knownBefore = useRef<Set<FactId> | null>(null);
+  const knownNow = new Set(brief.known.map((item) => item.id));
+  const emerged = knownBefore.current ? [...knownNow].filter((id) => !knownBefore.current!.has(id)) : [];
+  useEffect(() => { knownBefore.current = knownNow; });
   const stageTitles = new Map(progress.stages.map((stage) => [stage.id, stage.title]));
 
   return (
@@ -52,6 +58,7 @@ export function StudyWorkspace({ state, progress, apply }: { state: Workspace; p
               {visibleFacts.map((item) => (
                 <li key={item.id}>
                   <button type="button" className="fact" aria-pressed={item.id === selected} data-known={item.known}
+                    data-emerged={emerged.includes(item.id) || undefined}
                     onClick={() => select(item.id)}>
                     <span className="fact-label">{item.label}</span>
                     <span className="fact-value">{item.known ? item.value : 'Unknown'}</span>
@@ -80,6 +87,31 @@ export function StudyWorkspace({ state, progress, apply }: { state: Workspace; p
         <FactInspector key={fact.id + state.revision} fact={fact} state={state} stageTitles={stageTitles} apply={apply} focusOnMount={userSelected} />
       </div>
     </div>
+  );
+}
+
+function StepDetail({ stage, progress }: { stage: Stage; progress: ProjectProgress }) {
+  const detail = stepExperience(stage, progress);
+  return (
+    <li className="step-detail" data-state={detail.state}>
+      <div className="step-detail-head">
+        <strong>{stage.title}</strong>
+        <span className="step-headline" data-status={stage.status}><StatusGlyph status={stage.status} size={12} />{detail.headline}</span>
+      </div>
+      <p>{detail.reason}</p>
+      {detail.prerequisites.length > 0 && (
+        <p className="step-needs">Needs:{' '}
+          {detail.prerequisites.map((item, index) => (
+            <span key={item.title}>{index > 0 && ', '}
+              <a href={item.href}>{item.title}</a>{item.settled ? ' (done)' : ''}
+            </span>
+          ))}
+        </p>
+      )}
+      <p className="step-output">Produces: {detail.output}</p>
+      {/* The focus card already carries the next step's action, so it is not repeated here. */}
+      {detail.action && stage.id !== progress.next?.id && <a className="step-action" href={detail.action.href}>{detail.action.label}</a>}
+    </li>
   );
 }
 
@@ -179,22 +211,37 @@ function FactInspector({ fact, state, stageTitles, apply, focusOnMount }: {
 
 function Lifecycle({ progress }: { progress: ProjectProgress }) {
   const summary = lifecycleSummary(progress);
+  const current = summary.find((item) => item.status === 'next')?.step.id;
+  const [open, setOpen] = useState<string | undefined>(current);
   return (
     <section aria-labelledby="lifecycle-heading">
       <h2 id="lifecycle-heading" className="area-subhead">Research lifecycle</h2>
       <ol className="lifecycle-list">
-        {summary.map(({ step, status, stages, settled, href, stale }) => (
-          <li key={step.id} data-status={status}>
-            <StatusGlyph status={status} size={14} />
-            <div className="lifecycle-copy">
-              <a href={href} className="lifecycle-link">{step.label}<span className="sr-only">, {statusLabels[status]}</span></a>
-              <p>{step.question}</p>
-            </div>
-            <span className="lifecycle-meta">
-              {stale ? <span className="lifecycle-stale"><Icon name="refresh" size={13} />Inputs changed</span> : `${settled} of ${stages.length} saved`}
-            </span>
-          </li>
-        ))}
+        {summary.map(({ step, status, stages, settled, stale }) => {
+          const expanded = open === step.id;
+          const panelId = 'lifecycle-panel-' + step.id;
+          return (
+            <li key={step.id} data-status={status} data-open={expanded || undefined}>
+              <button type="button" className="lifecycle-row" aria-expanded={expanded} aria-controls={panelId}
+                onClick={() => setOpen(expanded ? undefined : step.id)}>
+                <StatusGlyph status={status} size={14} />
+                <span className="lifecycle-copy">
+                  <span className="lifecycle-link">{step.label}<span className="sr-only">, {statusLabels[status]}</span></span>
+                  <span className="lifecycle-question">{step.question}</span>
+                </span>
+                <span className="lifecycle-meta">
+                  {stale ? <span className="lifecycle-stale"><Icon name="refresh" size={13} />Inputs changed</span> : `${settled} of ${stages.length} saved`}
+                </span>
+                <Icon name="chevron" size={15} />
+              </button>
+              <div className="lifecycle-panel" id={panelId} role="region" aria-label={step.label + ' steps'} hidden={!expanded}>
+                <ul>
+                  {stages.map((stage) => <StepDetail key={stage.id} stage={stage} progress={progress} />)}
+                </ul>
+              </div>
+            </li>
+          );
+        })}
       </ol>
       <details className="work-details studio-docs">
         <summary>Documentation stages</summary>

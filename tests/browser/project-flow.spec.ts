@@ -8,7 +8,7 @@ test('the shell reveals tools, next steps and the project map as the project tak
 
   await nav.getByRole('link', { name: 'Studio' }).click();
   await expect(page.getByRole('heading', { name: 'Frame the decision this study informs', level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Frame the study', exact: true })).toHaveAttribute('href', '#studio/frame');
+  await expect(page.locator('.study-next').getByRole('link', { name: 'Frame the study', exact: true })).toHaveAttribute('href', '#studio/frame');
   const views = page.getByRole('navigation', { name: 'Studio views' });
   await expect(views.getByRole('link', { name: 'Research intake' })).toBeVisible();
   await expect(views.getByRole('link', { name: 'Research drafts' })).toHaveCount(0);

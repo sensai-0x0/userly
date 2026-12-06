@@ -87,3 +87,8 @@
 .studio-nav a[aria-current="page"] .studio-nav-label { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .studio-origin { font-size: var(--text-xs); }
 @media (max-width: 1080px) { .studio-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Reconnection: a background problem, so it is a status, not an alert. */
+.connection-status { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--hold-line); border-radius: var(--r-md); color: var(--ink); background: var(--hold-soft); font-size: var(--text-sm); }
+.connection-status .connection-detail { color: var(--ink-2); }
+.connection-status .studio-link { justify-self: start; padding: 0; }

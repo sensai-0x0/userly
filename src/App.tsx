@@ -62,7 +62,10 @@ export function App() {
       workspace.current = saved;
       setState(saved);
       const next = projectProgress(saved).next;
-      const action = next && next.href !== '#' + resolveRoute(window.location.hash).hash ? { href: next.href, label: 'Next: ' + next.title } : undefined;
+      const here = resolveRoute(window.location.hash);
+      // Home and the Studio workspace already lead with the next step; the toast would repeat it.
+      const leadsWithNext = here.area === 'home' || (here.area === 'studio' && here.view === 'workspace');
+      const action = next && !leadsWithNext && next.href !== '#' + here.hash ? { href: next.href, label: 'Next: ' + next.title } : undefined;
       setNotice({ text: success, error: false, action });
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : 'Could not save the project to this browser.', error: true });
