@@ -1,14 +1,21 @@
-import { expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { compareContracts, loadSpec } from '../../scripts/check-contract.ts';
-import { createHarness } from '../helpers.ts';
+import { createHarness, type Harness } from '../helpers.ts';
 
-test('runtime OpenAPI document conforms to external_openapi.yaml', async () => {
-  const runtime = await (await createHarness().request('GET', '/openapi.json')).json();
-  expect(compareContracts(loadSpec(), runtime as Record<string, unknown>)).toEqual([]);
+let h: Harness;
+let runtime: Record<string, any>;
+
+beforeAll(async () => {
+  h = await createHarness();
+  runtime = (await (await h.request('GET', '/openapi.json')).json()) as Record<string, any>;
+});
+afterAll(() => h.close());
+
+test('runtime OpenAPI document conforms to external_openapi.yaml', () => {
+  expect(compareContracts(loadSpec(), runtime)).toEqual([]);
 });
 
-test('the checker detects drift', async () => {
-  const runtime = (await (await createHarness().request('GET', '/openapi.json')).json()) as Record<string, any>;
+test('the checker detects drift', () => {
   const spec = structuredClone(loadSpec());
   spec.components.schemas.Job.required.push('finished_at');
   spec.paths['/v1/projects'].post.operationId = 'renamed';

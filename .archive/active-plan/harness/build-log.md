@@ -125,3 +125,21 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: brought `feat/state-aware-workspace` (already fast-forwarded), `worktree-api` (external research API) and `worktree-uiux` (state-driven shell and Bun migration) together on `develop`. The uncommitted work on the API and UI/UX worktrees was committed on its own branch first.
 - Resolutions: the uiux shell and the `ui/` primitives were kept. The `propagate` tool and the `#studio` link were added to the navigation and search, and `propagate` was added to `ToolId` and to `visibleTools` once a study is framed. The `cycle` glyph moved to `ui/Icon.tsx`. The studio and propagation styles moved to `src/styles/studio.css`. Playwright keeps both web servers and builds with Bun. `package-lock.json` was removed and `bun.lock` was regenerated to include `@axe-core/playwright`.
 - Observed results: `bun run typecheck` and `bun run build` passed. Under Node 24.7, `bun run test` passed 68 tests. With `PLAYWRIGHT_CHANNEL=chrome`, Playwright passed 18 of 18 cases. `bun run contracts` passed. In `api/`, the typecheck passed, `bun test` passed 57 tests, and `contract:check` matched 33 paths. No live providers or participant data were used.
+
+## 2026-12-07 / Claude Code / Single ownership between the workflow server and `api/` (ADR 0004)
+
+- Scope: removed the duplicated project, phase, finding, review and credential models from `api/`. The workflow server is now the only owner. It gained `GET /api/v1/session`, `GET /api/v1/projects/:id/findings` and the `operator` service role, which can read scoped projects but cannot run gate commands. `api/` reads and writes those records through a workflow gateway with the caller's token. Phase changes and reviews go through `submit_workflow_command`. Synthesis output is stored as untrusted drafts. Publication requires a `ux_report` approved at its current digest with usable inputs, and the job checks again before running.
+- Persistence: both services stay on SQLite. `api/` services depend on asynchronous repository ports and a `transaction` unit of work. The `bun:sqlite` adapter serialises access and refuses re-entrant use of the outer store. A shared conformance suite defines the behaviour any future adapter must match. Migration version 2 rebuilds the tables `api/` still owns without foreign keys to `projects`. It keeps the old projects, findings and evaluations as read-only `legacy_*_v1` history and fails pending jobs.
+- Independent review: six findings, all fixed with regression tests:
+  - orphaned v1 records could still run jobs and could not be erased
+  - findings were approved after an upstream consent had expired
+  - an idempotency key could stay stuck after a crash
+  - invalid tokens bypassed the rate limit
+  - the ADR's evidence path disagreed with the gate
+  - HOLD prerequisites were dropped
+
+  The service credential is now checked at boot.
+- Observed results: root `bun run test` passed 71 tests under Node 24.7. The strict backend typecheck passed. `bun run build` passed, and Playwright passed 18 cases on ports 4375/4376. In `api/`, `bun run typecheck` passed, `bun test` passed 85 tests against the real workflow server in-process (97.62% lines, 93.51% functions for `api/` code), and `contract:check` matched 33 paths. A live two-process boot smoke test was not run. No live providers, real participants or research promotion were involved.
+- Roles: the owner delegated the policy decision, and least privilege was applied. In `api/`, only authors create participant records. Operators keep job operations, webhook replay, integrations, metrics, audit and erasure.
+- Final `api/` result: 86 tests passed.
+- Open: participant consent is not bound to workflow protocol consent, and evidence segments are not linked to readouts (`GAPS.md`).

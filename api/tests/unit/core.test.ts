@@ -8,8 +8,16 @@ import { ApiError, ProviderError } from '../../src/lib/errors.ts';
 import { createHttpClient, parseRetryAfter } from '../../src/lib/http-client.ts';
 import { decodeCursor, encodeCursor, toPage } from '../../src/lib/pagination.ts';
 import { createClaudeAdapter } from '../../src/providers/claude.ts';
-import { evaluatePhaseTransition } from '../../src/services/gates.ts';
-import { TEST_ENV, testEnv } from '../helpers.ts';
+import { authenticate } from '../../src/auth/principal.ts';
+import { createSessionResolver, MAX_CACHED_SESSIONS } from '../../src/auth/sessions.ts';
+import { requireApprovedReport } from '../../src/services/gates.ts';
+import type { Session, WorkflowFinding } from '../../src/workflow/gateway.ts';
+import { TEST_ENV, TestClock, testEnv } from '../helpers.ts';
+
+const finding = (overrides: Partial<WorkflowFinding> = {}): WorkflowFinding => ({
+  id: 'f-1', observation: 'o', interpretation: 'i', confidence: 'medium', evidenceRefs: ['e-1'],
+  artifactId: 'report-1', artifactDigest: 'a'.repeat(64), artifactRevision: 1, author: 'alice', status: 'approved', ...overrides,
+});
 
 describe('crypto', () => {
   test('field cipher round-trips and uses a fresh IV each time', () => {
@@ -63,11 +71,74 @@ describe('http client', () => {
 });
 
 describe('gates and policy', () => {
-  test('phase transitions', () => {
-    expect(() => evaluatePhaseTransition('IDEATION', 'DISCOVERY', 0)).not.toThrow();
-    expect(() => evaluatePhaseTransition('BETA', 'IDEATION', 0)).not.toThrow();
-    expect(() => evaluatePhaseTransition('DISCOVERY', 'DISCOVERY', 0)).toThrow(ApiError);
-    expect(() => evaluatePhaseTransition('DISCOVERY', 'POC', 1)).not.toThrow();
+  test('publication reads approval from the workflow and pins the report digest', () => {
+    const code = (run: () => unknown) => {
+      try {
+        run();
+        return 'ok';
+      } catch (error) {
+        return error instanceof ApiError ? error.code : 'unexpected';
+      }
+    };
+    const approved = { revision: 2, items: [finding(), finding({ id: 'f-2' }), finding({ artifactId: 'other', status: 'draft' })] };
+    expect(requireApprovedReport(approved, 'report-1').map((item) => item.id)).toEqual(['f-1', 'f-2']);
+    expect(code(() => requireApprovedReport(approved, 'report-1', 'a'.repeat(64)))).toBe('ok');
+    expect(code(() => requireApprovedReport(approved, 'report-1', 'b'.repeat(64)))).toBe('REPORT_CHANGED');
+    expect(code(() => requireApprovedReport(approved, 'other'))).toBe('FINDINGS_NOT_APPROVED');
+    expect(code(() => requireApprovedReport(approved, 'missing'))).toBe('NOT_FOUND');
+    expect(code(() => requireApprovedReport({ revision: 3, items: [finding(), finding({ id: 'f-2', status: 'draft' })] }, 'report-1'))).toBe('FINDINGS_NOT_APPROVED');
+    expect(code(() => requireApprovedReport({ revision: 4, items: [finding({ status: 'blocked' })] }, 'report-1'))).toBe('REPORT_NOT_USABLE');
+  });
+
+  test('sessions are cached by token digest for the TTL, never negatively, and the cache is bounded', async () => {
+    const calls: string[] = [];
+    const known: Session = { id: 'alice', role: 'author', projects: '*' };
+    const gateway = { session: async (token: string) => (calls.push(token), token.startsWith('known') ? known : null) };
+    const clock = new TestClock();
+    const sessions = createSessionResolver(gateway, 1_000, clock);
+    expect(await sessions.resolve('known-token-0000000000')).toEqual(known);
+    expect(await sessions.resolve('known-token-0000000000')).toEqual(known);
+    expect(calls).toHaveLength(1);
+    clock.advance(1_001);
+    await sessions.resolve('known-token-0000000000');
+    expect(calls).toHaveLength(2);
+    expect(await sessions.resolve('unknown-token-000000000')).toBeNull();
+    expect(await sessions.resolve('unknown-token-000000000')).toBeNull();
+    expect(calls).toHaveLength(4);
+    for (let i = 0; i <= MAX_CACHED_SESSIONS; i += 1) await sessions.resolve(`known-${i}`);
+    await sessions.resolve('known-token-0000000000');
+    expect(calls.at(-1)).toBe('known-token-0000000000');
+    const uncached = createSessionResolver(gateway, 0, clock);
+    await uncached.resolve('known-a');
+    await uncached.resolve('known-a');
+    expect(calls.filter((token) => token === 'known-a')).toHaveLength(2);
+  });
+
+  test('concurrent lookups of one token share a single workflow call', async () => {
+    let calls = 0;
+    const gateway = {
+      session: async () => {
+        calls += 1;
+        await Bun.sleep(5);
+        return { id: 'alice', role: 'author' as const, projects: '*' as const };
+      },
+    };
+    const sessions = createSessionResolver(gateway, 0, new TestClock());
+    const results = await Promise.all([1, 2, 3].map(() => sessions.resolve('known-token-0000000000')));
+    expect(results.every((session) => session?.id === 'alice')).toBe(true);
+    expect(calls).toBe(1);
+    await sessions.resolve('known-token-0000000000');
+    expect(calls).toBe(2);
+  });
+
+  test('a principal never exposes its bearer token when serialised', async () => {
+    const sessions = { resolve: async () => ({ id: 'alice', role: 'author' as const, projects: '*' as const }) };
+    const principal = await authenticate('Bearer secret-token-value-123456', sessions);
+    expect(principal.token).toBe('secret-token-value-123456');
+    expect(JSON.stringify(principal)).not.toContain('secret-token');
+    expect(Object.keys(principal)).toEqual(['id', 'role', 'projects']);
+    expect(await authenticate('Bearer short', sessions).catch((error: ApiError) => error.status)).toBe(401);
+    expect(await authenticate('Bearer unknown-token-123456789', { resolve: async () => null }).catch((error: ApiError) => error.status)).toBe(401);
   });
 
   test('backoff grows exponentially, is capped, and honours Retry-After', () => {
@@ -80,13 +151,13 @@ describe('gates and policy', () => {
   test('env validation reports variable names without values', () => {
     const error = (() => {
       try {
-        loadEnv({ ...TEST_ENV, JWT_SECRET: 'short', PII_ENCRYPTION_KEY: 'bad' });
+        loadEnv({ ...TEST_ENV, WORKFLOW_SERVICE_TOKEN: 'short', PII_ENCRYPTION_KEY: 'bad' });
       } catch (e) {
         return e;
       }
     })() as ConfigError;
     expect(error).toBeInstanceOf(ConfigError);
-    expect(error.variables).toEqual(['JWT_SECRET', 'PII_ENCRYPTION_KEY']);
+    expect(error.variables).toEqual(['WORKFLOW_SERVICE_TOKEN', 'PII_ENCRYPTION_KEY']);
     expect(error.message).not.toContain('short');
     expect(testEnv({ MAKE_SCENARIOS: '{"sync":"1"}' }).MAKE_SCENARIOS).toEqual({ sync: '1' });
     expect(() => testEnv({ MAKE_SCENARIOS: '[1]' })).toThrow(ConfigError);

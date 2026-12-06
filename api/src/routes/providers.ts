@@ -1,8 +1,9 @@
 // Provider-backed actions (Tally, Attio, Brevo, Make, Cal.com, Koji, tl;dv, Google Meet, PostHog).
 import type { z } from '@hono/zod-openapi';
 import { accepted, idempotent } from '../http/idempotency.ts';
-import { actionContext, type App } from '../http/types.ts';
-import { toJob, type JobRecord } from '../repositories/jobs.ts';
+import type { App } from '../http/types.ts';
+import { toJob } from '../http/mappers.ts';
+import type { JobRecord } from '../repositories/ports.ts';
 import {
   CreateBookingBody,
   CreateMeetingSpaceBody,
@@ -19,7 +20,7 @@ import { jobRoute, validated } from './factory.ts';
 
 const base = '/v1/projects/{project_id}';
 
-type Action<B extends z.ZodType> = (ctx: ActionContext, projectId: string, body: z.infer<B>) => JobRecord;
+type Action<B extends z.ZodType> = (ctx: ActionContext, projectId: string, body: z.infer<B>) => Promise<JobRecord>;
 
 interface Definition<B extends z.ZodType> {
   readonly path: string;
@@ -35,10 +36,7 @@ function register<B extends z.ZodType>(app: App, definition: Definition<B>): voi
   app.openapi(route, (c) => {
     const { project_id: projectId } = validated<{ project_id: string }>(c, 'param');
     const body = validated<z.infer<B>>(c, 'json');
-    return idempotent(c, body, () => {
-      const job = definition.run(actionContext(c), projectId, body);
-      return accepted(job, toJob(job));
-    });
+    return idempotent(c, body, (ctx) => definition.run(ctx, projectId, body), (job) => accepted(job, toJob(job)));
   });
 }
 

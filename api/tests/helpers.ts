@@ -1,20 +1,24 @@
-// Test harness: in-memory database, controllable clock, fake provider adapters, signed JWTs.
-import { sign } from 'hono/jwt';
+// Test harness: in-memory store, controllable clock, fake provider adapters, and the real
+// workflow server (tests/support) as the owner of projects, findings and principals.
 import { createApp } from '../src/app.ts';
 import { loadEnv, type Env } from '../src/config/env.ts';
 import { createContainer, type Container } from '../src/container.ts';
-import { openDatabase } from '../src/db/database.ts';
 import { createWorker } from '../src/jobs/worker.ts';
 import type { Clock } from '../src/lib/clock.ts';
 import { createLogger } from '../src/lib/logger.ts';
 import type { ProviderAdapter, ProviderRegistry } from '../src/providers/types.ts';
-import type { Role } from '../src/auth/principal.ts';
+import { openSqliteStore } from '../src/repositories/sqlite/store.ts';
+import { createHttpWorkflowGateway } from '../src/workflow/http-gateway.ts';
+import { startWorkflowServer, tokenFor, type PrincipalName, type WorkflowServer } from './support/workflow-server.ts';
+
+export { tokenFor, type PrincipalName };
 
 export const TEST_ENV: Record<string, string> = {
   NODE_ENV: 'test',
   LOG_LEVEL: 'silent',
   DATABASE_PATH: ':memory:',
-  JWT_SECRET: 'test-secret-that-is-at-least-32-characters-long',
+  WORKFLOW_SERVICE_TOKEN: tokenFor('service'),
+  SESSION_CACHE_MS: '0',
   PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   RATE_LIMIT_MAX: '10000',
   WORKER_ENABLED: 'false',
@@ -138,18 +142,22 @@ export interface Harness {
   readonly clock: TestClock;
   readonly calls: Calls;
   readonly worker: ReturnType<typeof createWorker>;
-  token(sub: string, role: Role, projects?: '*' | string[]): Promise<string>;
+  readonly workflow: WorkflowServer;
+  token(name: PrincipalName): string;
   request(method: string, path: string, options?: { token?: string; body?: unknown; headers?: Record<string, string> }): Promise<Response>;
+  close(): Promise<void>;
 }
 
-export function createHarness(
+export async function createHarness(
   options: { env?: Record<string, string>; providers?: Parameters<typeof fakeProviders>[0] } = {},
-): Harness {
-  const env = testEnv(options.env);
+): Promise<Harness> {
+  const workflow = await startWorkflowServer();
+  const env = testEnv({ WORKFLOW_API_URL: workflow.baseUrl, ...options.env });
   const clock = new TestClock();
   const { registry, calls } = fakeProviders(options.providers);
   const container = createContainer(env, {
-    db: openDatabase(':memory:'),
+    store: openSqliteStore(':memory:'),
+    workflow: createHttpWorkflowGateway({ baseUrl: workflow.baseUrl, timeoutMs: 2_000 }),
     logger: createLogger('silent'),
     clock,
     ids: sequentialIds(),
@@ -163,12 +171,8 @@ export function createHarness(
     clock,
     calls,
     worker,
-    token: (sub, role, projects = '*') =>
-      sign(
-        { sub, role, projects, iss: env.JWT_ISSUER, aud: env.JWT_AUDIENCE, exp: Math.floor(Date.now() / 1000) + 3600 },
-        env.JWT_SECRET,
-        'HS256',
-      ),
+    workflow,
+    token: tokenFor,
     request: async (method, path, { token, body, headers = {} } = {}) =>
       app.request(path, {
         method,
@@ -179,5 +183,17 @@ export function createHarness(
         },
         body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
       }),
+    async close() {
+      await worker.stop();
+      await container.store.close();
+      await workflow.close();
+    },
   };
+}
+
+/** Create a fixture project in the workflow server through this API. */
+export async function createProject(h: Harness, id = 'search-ux', token = h.token('alice')): Promise<string> {
+  const res = await h.request('POST', '/v1/projects', { token, body: { id, name: 'Search UX', mode: 'fixture' } });
+  if (res.status !== 201) throw new Error(`createProject failed: ${res.status} ${await res.text()}`);
+  return id;
 }

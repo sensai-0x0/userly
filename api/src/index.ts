@@ -1,13 +1,18 @@
-// Process entrypoint: load config, build the container, serve HTTP, run the worker, and shut
-// down gracefully on SIGINT/SIGTERM (stop accepting, finish in-flight jobs, close the DB).
+// Process entrypoint: load config, build the container, verify the workflow service credential,
+// serve HTTP, run the worker, and shut down gracefully on SIGINT/SIGTERM (stop accepting, finish
+// in-flight jobs, close the store).
 import { createApp } from './app.ts';
 import { ConfigError, loadEnv } from './config/env.ts';
 import { createContainer } from './container.ts';
 import { createWorker } from './jobs/worker.ts';
+import { verifyServiceCredential } from './workflow/service-credential.ts';
 
-function main(): void {
+async function main(): Promise<void> {
   const env = loadEnv();
   const container = createContainer(env);
+  if ((await verifyServiceCredential(container.workflow, env.WORKFLOW_SERVICE_TOKEN)) === 'unverified') {
+    container.logger.warn('workflow server unreachable at boot; the service credential will be checked by the first job');
+  }
   const worker = createWorker(container);
   const app = createApp(container, { workerRunning: () => worker.running });
 
@@ -22,7 +27,7 @@ function main(): void {
     container.logger.info({ signal }, 'shutting down');
     await server.stop();
     await worker.stop();
-    container.db.close();
+    await container.store.close();
     process.exit(0);
   };
   process.on('SIGINT', () => void shutdown('SIGINT'));
@@ -30,7 +35,7 @@ function main(): void {
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   if (error instanceof ConfigError) {
     process.stderr.write(`${error.message}\nSee api/.env.example for the required variables.\n`);
