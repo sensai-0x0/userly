@@ -50,7 +50,7 @@ export function RuntimeWorkspace({ session, onSession, section, onNotice }: {
     <div className="project-page runtime-page">
       <header className="view-heading">
         <span className="view-icon"><Icon name="server" size={25} /></span>
-        <div><h1>Workflow API</h1><p>Inspect authoritative phases, artifact lineage, and activity.</p></div>
+        <div><h1>Workflow service</h1><p>Inspect authoritative phases, artifact lineage, and activity.</p></div>
       </header>
       {session
         ? <ConnectedWorkspace key={session.projectId} session={session} section={section} onNotice={onNotice} onDisconnect={() => onSession(null)} />
@@ -143,7 +143,7 @@ function ConnectedWorkspace({ session, section, onDisconnect, onNotice }: {
         <QueryState {...summary} />
       </section>
       {summary.data && <>
-        <nav className="runtime-nav work-nav" aria-label="Workflow API views">
+        <nav className="runtime-nav work-nav" aria-label="Workflow service views">
           {views.filter(([id]) => id !== 'commands' || summary.data?.project.mode === 'fixture').map(([id, label]) =>
             <a key={id} href={'#settings/workflow/' + id} aria-current={id === active ? 'page' : undefined}>{label}</a>)}
         </nav>

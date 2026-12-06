@@ -9,7 +9,7 @@ export function Evaluations({ suiteId }: { suiteId: string }) {
   return (
     <div className="evaluation-page">
       <div className="page-heading">
-        <h1>Evaluations</h1>
+        <div><h1>Evaluations</h1><p className="page-lede">Automated checks that the workspace and research workflows behave as specified.</p></div>
       </div>
 
       <div className="evaluation-intro">

@@ -12,7 +12,7 @@ export function PhaseGuide({ phase }: { phase: Phase }) {
   return (
     <div className="guide-page">
       <div className="page-heading">
-        <h1>Research phase guide</h1><span className="plan-version">Plan v{planVersion(manifest.version)}</span>
+        <div><h1>Research phase guide</h1><p className="page-lede">What each gate needs, what it produces and who reviews it.</p></div><span className="plan-version">Plan v{planVersion(manifest.version)}</span>
       </div>
       <PhaseLinks selected={phase.id} />
       <article className="phase-guide" aria-labelledby="phase-heading">

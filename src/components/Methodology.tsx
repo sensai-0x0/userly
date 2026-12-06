@@ -28,7 +28,8 @@ export function Methodology({ section, developer = false }: { section?: string; 
 
   return (
     <div className="project-page">
-      <div className="page-heading"><h1>{developer ? 'Research engine notes' : 'Research methods'}</h1></div>
+      <div className="page-heading"><div><h1>{developer ? 'Research engine notes' : 'Research methods'}</h1>
+        <p className="page-lede">{developer ? 'How the research engine stores, validates and reasons about research. For the people building Userly.' : 'Research types, sampling and the evidence each method can support.'}</p></div></div>
       {developer && (
         <nav className="work-nav" aria-label="Engine documents">
           {engineDocuments.map((id) => (

@@ -7,7 +7,7 @@ test('test_studio_01: connect form renders without starting work and has no seri
     if (/\/stages\/[a-z]+\/(start|retry|input)/.test(request.url())) runRequests.push(request.url());
   });
   await page.goto('/#studio/discovery');
-  await expect(page.getByRole('heading', { name: 'Research studio', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documentation stages', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Connect a local project' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Studio' })).toHaveAttribute('aria-current', 'page');
 

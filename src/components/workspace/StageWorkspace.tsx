@@ -152,7 +152,7 @@ export function StageWorkspace({ session, onSession, section, onNotice }: {
     <div className="project-page studio-page">
       <header className="view-heading">
         <span className="view-icon"><Icon name="spark" size={25} /></span>
-        <div><h1>Research studio</h1>
+        <div><h1>Documentation stages</h1>
           <p>Prepare research documentation stage by stage. Documentation is a plan, not research evidence.</p></div>
       </header>
       {session

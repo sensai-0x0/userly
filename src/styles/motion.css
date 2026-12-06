@@ -6,6 +6,8 @@
 
 @keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(4px); } }
+/* Persistent chrome moves in without fading, so its text never drops below AA mid-entrance. */
+@keyframes slide-in { from { transform: translateY(4px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes tip-in { from { opacity: 0; scale: .97; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }

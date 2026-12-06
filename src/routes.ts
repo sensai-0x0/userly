@@ -46,7 +46,7 @@ export const viewLabels: Record<string, string> = {
   'studio/frame': 'Research intake',
   'studio/codebase': 'Repository snapshot',
   'studio/artifacts': 'Research drafts',
-  'studio/stage': 'Research studio',
+  'studio/stage': 'Documentation stages',
   'knowledge/map': 'Intelligence map',
   'knowledge/evidence': 'Evidence graph',
   'knowledge/checks': 'Evidence checks',

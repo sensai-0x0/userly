@@ -34,7 +34,7 @@ export function PlanReference({ section, contractId }: { section: string; contra
   return (
     <div className="project-page">
       <div className="page-heading">
-        <h1>Engineering plan</h1>
+        <div><h1>Engineering plan</h1><p className="page-lede">How Userly is being built: order, gates, decisions and source files.</p></div>
         <span className="plan-version">Plan v{planVersion(manifest.version)}</span>
       </div>
       <nav className="work-nav" aria-label="Plan reference">
