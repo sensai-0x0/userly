@@ -28,6 +28,10 @@ The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and
 
 `bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../llm/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
 
+## Studio task preparation
+
+[Stage instructions](../src/workflow/instructions.ts) attach prompt and output schema versions and the revisions of inputs actually included in the prompt. [Task routing](../server/llm-task-registry.ts) maps supported operations to configured profile IDs. The stage prompt budget applies to the UTF-8 bytes in the system and user messages. The gateway also checks its configured input, output and cost limits. The section service validates the exact requested section IDs before persistence. The gateway accepts evidence references only when kind, ID and digest match its scoped input snapshot. Research gates and consent-aware evidence resolution remain with their existing owners.
+
 ## Integration gaps that affect correctness
 
 - Userly still needs a durable intake record and a validated bridge from Sensai `EvidenceItem` IDs and review records to workflow artifacts. A `scopeRef`, `sourceRef` or other identifier accepted by a schema still needs a lookup and an authorisation check.

@@ -35,16 +35,22 @@ export interface QuestionInputs {
   readonly derivable: ReadonlySet<string>;
 }
 
+function hasKnownFact(known: ReadonlyMap<string, ContextItem>, key: string): boolean {
+  const item = known.get(key);
+  return item?.validation === 'validated' && (item.classification === 'user_fact' ||
+    item.classification === 'approved_knowledge' || (item.classification === 'observed_evidence' && item.evidenceStatus === 'verified'));
+}
+
 /** Decision-critical questions for the next deliverable, in profile order and within budget. */
 export function questionsFor({ profile, known, derivable }: QuestionInputs): Question[] {
   if (profile.questionStrategy.mode === 'none') return [];
   return profile.requiredContext
-    .filter((key) => !known.has(key) && !derivable.has(key))
+    .filter((key) => !hasKnownFact(known, key) && !derivable.has(key))
     .slice(0, profile.questionStrategy.maxQuestionsPerRun)
     .map((key) => ({ key, prompt: isContextKey(key) ? contextKeys[key].prompt : 'Please provide ' + labelOf(key) + '.', required: true }));
 }
 
 /** Optional facts that are missing: generation proceeds and records them as explicit unknowns. */
 export function unknownsFor({ profile, known, derivable }: QuestionInputs): string[] {
-  return profile.optionalContext.filter((key) => !known.has(key) && !derivable.has(key)).map((key) => labelOf(key) + ' is unknown.');
+  return profile.optionalContext.filter((key) => !hasKnownFact(known, key) && !derivable.has(key)).map((key) => labelOf(key) + ' is unknown.');
 }

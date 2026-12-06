@@ -189,3 +189,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Following restored API credit, the owner-authorised Claude Haiku 4.5 synthetic gateway smoke returned the expected structured output, four text deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 at the configured rates. BE-05 is verified.
 
 - Independent retest of the development credential. The first 30-second attempt timed out. The follow-up passed for `claude-haiku-5-5` at the original US$0.01 total ceiling, with two deltas, 256 input tokens, 16 output tokens and US$0.000034 in reported usage. No automatic retries.
+
+## 2026-12-07 / Codex / LLM-06 stage-aware research intelligence
+
+- Consolidated task-to-profile routing, versioned stage prompt and output contracts, bounded fenced context and included-source provenance. Rejects duplicate or unfinished model sections and unbound evidence references. Targeted refinement preserves unrelated content. Existing execution and approval checks stay authoritative.
+- Root Node 24.7 suite passed 129 cases. Strict backend TypeScript, build, contract export and archive validations passed. API TypeScript and 86 tests passed, with all 33 OpenAPI paths matching. Chrome passed 22 tests including the WORKSPACE suite, with one opt-in capture skipped. BE-07 orchestration is dependency-ready.
+- Independently reran all 129 root tests, the strict backend TypeScript check, and the Studio schema export.

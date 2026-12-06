@@ -133,7 +133,7 @@ export class StageExecutor {
     const targets = run.operation === 'regenerate_section' && run.sectionId ? [run.sectionId]
       : definition.sections.filter(({ id }) => existing?.sections.find((section) => section.id === id)?.origin !== 'user').map(({ id }) => id);
     const outcome = await produceSections({
-      definition, profile, targets, existing, operation: run.operation === 'regenerate_section' ? 'regenerate_section' : 'generate_document',
+      projectId: project.id, definition, profile, targets, existing, operation: run.operation === 'regenerate_section' ? 'regenerate_section' : 'generate_document',
       context: latestContext(snapshot.context), upstream: upstreamDocuments(snapshot, run.stage),
     }, {
       provider: this.#deps.provider, random: this.#deps.random ?? Math.random, sleep: this.#deps.sleep ?? abortableSleep,

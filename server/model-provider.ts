@@ -7,7 +7,8 @@ import { block, parse } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
 import { createAnthropicModelAdapter, createMockModelAdapter } from './llm-adapters.ts';
 import type { LlmConfiguration } from './llm-config.ts';
-import { taskKind, type InvocationTask, type ModelProfile, type TaskKind, type contextSnapshot } from './llm-domain.ts';
+import { contextSnapshot, taskKind, type InvocationTask, type ModelProfile } from './llm-domain.ts';
+import { modelProfileForTask } from './llm-task-registry.ts';
 import {
   llmProviderVersion, priceUsage, providerReceipt, providerRequest, providerResult,
   type ModelAdapter, type ModelDelta, type ProviderFailure, type ProviderRequest, type ProviderResult,
@@ -28,21 +29,25 @@ export function providerFromEnvironment(environment: ProviderEnvironment, regist
   return registry[name]();
 }
 
-const taskProfile = {
-  generate_document: 'reasoning',
-  regenerate_section: 'balanced',
-  repair_document_sections: 'fast',
-  suggest_actions: 'balanced',
-  synthesize_evidence: 'reasoning',
-  evaluate_synthesis: 'reasoning',
-} as const satisfies Record<TaskKind, ModelProfile['id']>;
-
 const preparation = providerRequest.omit({ attemptId: true });
 type EnabledConfiguration = Exclude<LlmConfiguration, { mode: 'disabled' }>;
 type GatewayInput = Omit<ProviderRequest, 'task' | 'attemptId' | 'version' | 'traceId'> & {
   task: Omit<InvocationTask, 'profile' | 'inputDigest'>;
   snapshot: z.infer<typeof contextSnapshot>;
 };
+
+type Evidence = GatewayInput['snapshot']['evidence'];
+
+function referencesMatch(scoped: Evidence, returned: Evidence): boolean {
+  const key = ({ kind, id }: Evidence[number]) => kind + '/' + id;
+  const allowed = new Map(scoped.map((reference) => [key(reference), reference.digest]));
+  for (const reference of returned) {
+    const id = key(reference);
+    if (allowed.get(id) !== reference.digest) return false;
+    allowed.delete(id);
+  }
+  return true;
+}
 
 interface GatewayDependencies {
   now?: () => number;
@@ -67,8 +72,9 @@ export class ModelGateway {
 
   async invoke(input: GatewayInput, signal: AbortSignal, onDelta?: ModelDelta): Promise<ProviderResult> {
     if (signal.aborted) throw new ResearchException('CANCELLED');
-    const { task: incoming, snapshot, ...contents } = input;
-    const profile = this.#configuration.profiles[taskProfile[parse(taskKind, incoming.kind)]];
+    const { task: incoming, snapshot: snapshotInput, ...contents } = input;
+    const snapshot = parse(contextSnapshot, snapshotInput);
+    const profile = this.#configuration.profiles[modelProfileForTask(parse(taskKind, incoming.kind))];
     const task = {
       ...incoming, inputDigest: hashPayload(contents), profile: { id: profile.id, revision: profile.revision },
     };
@@ -105,6 +111,9 @@ export class ModelGateway {
       let outcome = this.#verified(request, profile, result);
       if (outcome.usage.status === 'reported' && outcome.usage.billedUsdMicros > reservation) {
         outcome = { ...providerReceipt(request, profile, outcome.usage), status: 'failed', finishReason: 'error', code: 'BUDGET_EXHAUSTED' };
+      }
+      if (outcome.status === 'succeeded' && !referencesMatch(snapshot.evidence, outcome.evidence)) {
+        outcome = { ...providerReceipt(request, profile, outcome.usage), status: 'failed', finishReason: 'error', code: 'INVALID_MODEL_OUTPUT' };
       }
       const base = { ...attempt, usage: outcome.usage, finishedAt: new Date(Math.max(now, this.#now())).toISOString() };
       if (outcome.status === 'succeeded') {
