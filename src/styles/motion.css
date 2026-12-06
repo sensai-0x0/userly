@@ -1,0 +1,28 @@
+/*
+ * Motion answers state changes: a view arriving, a tooltip or toast appearing,
+ * the next step being highlighted once. Nothing loops.
+ */
+.view-enter { animation: view-in .24s var(--ease-out) both; }
+
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes tip-in { from { opacity: 0; scale: .97; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+@keyframes dot-wake { from { opacity: 0; transform: scale(.4); } }
+@keyframes next-glow {
+  0% { box-shadow: 0 0 0 0 var(--accent-tint); }
+  45% { box-shadow: 0 0 0 9px var(--accent-soft); }
+  100% { box-shadow: 0 0 0 4px var(--accent-soft); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

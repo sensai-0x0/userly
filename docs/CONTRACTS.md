@@ -1,6 +1,6 @@
 # Userly backend contracts
 
-TypeScript and Zod define the runnable contracts. Run `npm run --silent contracts` to print the current JSON Schema catalog and versioned phase map. The export describes structure. Runtime refinements, project scoping, role checks, provenance and consent checks run in the owning code. The local HTTP transport exports additional wire contracts without changing the workflow policy version.
+TypeScript and Zod define the runnable contracts. Run `bun run --silent contracts` to print the current JSON Schema catalog and versioned phase map. The export describes structure. Runtime refinements, project scoping, role checks, provenance and consent checks run in the owning code. The local HTTP transport exports additional wire contracts without changing the workflow policy version.
 
 | Boundary | Authority | Explicit contract |
 | --- | --- | --- |
@@ -86,5 +86,5 @@ writeFileSync(join(directory, 'principals.json'), JSON.stringify([
 ]), { mode: 0o600, flag: 'wx' });
 JS
 printf 'Local bearer credential file %s\n' "$userly_config_dir/author.token"
-USERLY_PRINCIPALS="$userly_config_dir/principals.json" npm run api
+USERLY_PRINCIPALS="$userly_config_dir/principals.json" bun run api
 ```

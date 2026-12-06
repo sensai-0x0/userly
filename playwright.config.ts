@@ -15,7 +15,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'npm run build && npm run preview -- --host 127.0.0.1 --port ' + webPort + ' --strictPort',
+      command: 'bun run build && bun run preview --host 127.0.0.1 --port ' + webPort + ' --strictPort',
       url: origin,
       env: { USERLY_API_ORIGIN: apiOrigin },
     },

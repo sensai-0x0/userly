@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ApplyChange } from '@src/App';
-import { HelpTip, Icon, projectViews } from './WorkspaceNavigation';
+import { projectViews } from './WorkspaceNavigation';
+import { Icon } from './ui/Icon';
+import { HelpTip } from './ui/Tooltip';
+import { StageStrip } from './StageStrip';
+import type { ProjectProgress } from '@src/research/progress';
 import { EvidenceCheck } from './EvidenceCheck';
 import { ChangePropagation } from './ChangePropagation';
 import { IntakePanel } from './IntakePanel';
@@ -16,20 +20,21 @@ const DependencyGraph = lazy(() => import('./DependencyGraph')
 
 type Section = (typeof projectViews)[number]['id'];
 
-export function ProjectWorkspace({ section, draftKind, state, apply, onNotice }: {
-  section: Section; draftKind?: string; state: Workspace; apply: ApplyChange; onNotice: (text: string, error?: boolean) => void;
+export function ProjectWorkspace({ section, draftKind, state, progress, apply, onNotice }: {
+  section: Section; draftKind?: string; state: Workspace; progress: ProjectProgress; apply: ApplyChange;
+  onNotice: (text: string, error?: boolean) => void;
 }) {
   const view = projectViews.find(({ id }) => id === section)!;
   return (
     <div className="project-page">
       <header className="view-heading">
-        <span className="view-icon"><Icon name={view.icon} size={25} /></span>
+        <span className="view-icon"><Icon name={view.icon} size={22} /></span>
         <div><h1>{view.label}</h1><p>{view.detail}</p></div>
         <div className="view-context">
-          <span>{state.brief.product || 'Untitled study'}</span>
           <HelpTip label="About local project data">These drafts and snapshot metadata are stored in this browser.</HelpTip>
         </div>
       </header>
+      <StageStrip section={section} progress={progress} />
       {section === 'intake' && <IntakePanel state={state} onSave={(brief, journey) => apply((previous) => updateBrief(previous, brief, journey), 'Intake saved.')} />}
       {section === 'repository' && <RepositoryPanel state={state} apply={apply} />}
       {section === 'graph' && (

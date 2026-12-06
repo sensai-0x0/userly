@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ResearchContextDraft } from 'sensai-uiux/src/schemas/context';
 import { fetchGitHubSnapshot, isRepositoryFile, makePin, sampleSnapshot, snapshotId, type Snapshot, type SourcePin } from './repository';
+import { currentSnapshot, draftKey } from './workspace-keys.ts';
 
 const draftKinds = ['survey', 'pmf', 'usability', 'decision', 'issue', 'live'] as const;
 export type DraftKind = (typeof draftKinds)[number];
@@ -83,9 +84,7 @@ export function saveWorkspace(storage: Storage, previous: Workspace, next: Works
   return committed;
 }
 
-export function currentSnapshot(state: Workspace): Snapshot | undefined {
-  return state.snapshots.find((snapshot) => snapshot.id === state.activeSnapshotId);
-}
+export { currentSnapshot, draftKey };
 
 export function updateBrief(state: Workspace, brief: Brief, journey: string): Workspace {
   const parsed = ResearchContextDraft.safeParse(brief);
@@ -179,16 +178,6 @@ export async function captureSnapshot(
   if (!pin) throw new Error('Invalid repository pin.');
   const existing = state.snapshots.find((item) => item.id === snapshotId('github', pin));
   return addSnapshot(state, existing ?? await fetchGitHubSnapshot(pin, request, signal));
-}
-
-export function draftKey(state: Workspace, kind: DraftKind) {
-  const { product, decision, audience, research_questions, privacy_posture, hypotheses, constraints } = state.brief;
-  return JSON.stringify([
-    kind, product, decision, state.journey, privacy_posture,
-    hypotheses, kind === 'survey' ? [audience, research_questions, constraints] : null,
-    state.linkedPath,
-    state.activeSnapshotId,
-  ]);
 }
 
 export function saveDraft(state: Workspace, kind: DraftKind, content: string): Workspace {

@@ -1,0 +1,25 @@
+/* Authoritative workflow API views */
+.runtime-utilities { margin-top: 0; }
+.runtime-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 14px clamp(16px, 3vw, 24px); }
+.runtime-metrics > div { padding-left: 10px; border-left: 2px solid var(--accent-tint); }
+.runtime-metrics dt { color: var(--muted); font-size: .8rem; }
+.runtime-metrics dd { margin: 0; color: var(--accent-strong); font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.runtime-nav { display: flex; flex-wrap: wrap; gap: 3px 18px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+.runtime-nav a { display: flex; align-items: center; padding: 5px 2px; border-bottom: 2px solid transparent; color: var(--muted); font-size: .88rem; text-decoration: none; }
+.runtime-nav a[aria-current], .runtime-nav a:hover { color: var(--accent-strong); border-color: currentColor; }
+.runtime-phases, .runtime-lineage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.runtime-phase-list { display: grid; gap: 5px; padding: 0; list-style: none; }
+.runtime-phase-list button { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; text-align: left; }
+.runtime-phase-list small { color: var(--muted); }
+.runtime-phase-list button[aria-pressed="true"], .runtime-records button[aria-pressed="true"] { color: var(--accent-strong); border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); }
+.runtime-detail { min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--canvas); overflow-wrap: anywhere; }
+.runtime-detail h3 { margin: 5px 0 3px; }
+.runtime-detail h4 { margin: 12px 0 2px; }
+.runtime-detail p { color: var(--muted); }
+.runtime-records button, .runtime-lineage button { align-self: flex-start; text-align: left; }
+.runtime-page .command-data { min-height: 8em; font-family: var(--font-mono); }
+
+@media (max-width: 620px) {
+  .runtime-phases, .runtime-lineage { grid-template-columns: 1fr; }
+  .runtime-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
