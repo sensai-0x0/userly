@@ -126,7 +126,7 @@ export function IntakePanel({
 
       {methods && (
         <section className="work-card" aria-labelledby="method-heading">
-          <div className="work-heading"><h2 id="method-heading">Methods and sampling</h2><a href="#methodology">Methodology</a></div>
+          <div className="work-heading"><h2 id="method-heading">Methods and sampling</h2><a href="#library/methodology">Methodology</a></div>
           {methods.ok ? (
             <div className="work-content">
               <ul className="data-list">{methods.methods.map((method) => <li key={method.id}><strong>{method.name}</strong><span>{method.rationale} · {method.triggered_by}</span></li>)}</ul>

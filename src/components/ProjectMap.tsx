@@ -90,7 +90,7 @@ export function ProjectMap({ progress }: { progress: ProjectProgress }) {
     <div className="map-page">
       <header className="map-heading">
         <div>
-          <h1>Project map</h1>
+          <h1>Intelligence map</h1>
           <p>
             {progress.settled} of {progress.total} steps have inputs.
             {next ? <> Up next: <a href={next.href}>{next.title}</a>.</> : ' Every proof-of-concept step has a draft.'}
@@ -126,18 +126,19 @@ export function ProjectMap({ progress }: { progress: ProjectProgress }) {
                 <li key={lane.id} className="map-lane" aria-label={`${lane.name}, ${lane.gate}`}>
                   <div className="lane-heading">
                     <strong>{lane.name}</strong>
-                    <a href={'#' + lane.gate} className="lane-gate" title={phase?.name}>{lane.gate}</a>
+                    <a href={'#library/' + lane.gate} className="lane-gate" title={phase?.name}>{lane.gate}<span className="sr-only"> phase guide</span></a>
                   </div>
                   <ul>
                     {laneStages.map((stage) => (
                       <li key={stage.id}>
                         <a ref={register(stage.id)} href={stage.href} className="map-node" data-status={stage.status}
-                          aria-label={`${stage.title}, ${statusLabels[stage.status]}`} aria-describedby={`map-note-${stage.id}`}
+                          aria-describedby={`map-note-${stage.id}`}
                           data-traced={trail?.has(stage.id) ? 'true' : undefined}
                           onPointerEnter={() => setFocus(stage.id)} onPointerLeave={() => setFocus(null)}
                           onFocus={() => setFocus(stage.id)} onBlur={() => setFocus(null)}>
-                          <span className="node-status"><StatusGlyph status={stage.status} size={13} />{statusShortLabels[stage.status]}</span>
-                          <strong>{stage.title}</strong>
+                          <span className="sr-only">{stage.title}, {statusLabels[stage.status]}</span>
+                          <strong aria-hidden="true">{stage.title}</strong>
+                          <span className="node-status" aria-hidden="true"><StatusGlyph status={stage.status} size={13} />{statusShortLabels[stage.status]}</span>
                           <small id={`map-note-${stage.id}`}>{nodeNote(stage)}</small>
                         </a>
                       </li>
@@ -157,7 +158,7 @@ export function ProjectMap({ progress }: { progress: ProjectProgress }) {
         <HelpTip label="About drafted steps" placement="top">
           A drafted step has a saved local draft. It passes its gate only after reviewed participant evidence and human approval.
         </HelpTip>
-        <a className="map-graph-link" href="#project/graph"><Icon name="graph" size={16} />Open the evidence graph</a>
+        <a className="map-graph-link" href="#knowledge/evidence"><Icon name="graph" size={16} />Open the evidence graph</a>
       </footer>
     </div>
   );

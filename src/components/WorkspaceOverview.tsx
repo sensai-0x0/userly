@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { lanes, projectName, type ProjectProgress } from '@src/research/progress';
+import { lifecycleSteps } from '@src/research/lifecycle-map';
 import { draftKey, draftTypes, type Workspace } from '@src/research/workspace';
 import { Icon } from './ui/Icon';
 import { StatusGlyph, statusLabels } from './ui/StatusGlyph';
 import { HelpTip } from './ui/Tooltip';
-import { PhaseLinks } from './WorkspaceNavigation';
 
 const draftsTip = 'Local drafts stay in this browser and are separate from authoritative workflow records.';
 
@@ -21,26 +21,26 @@ function Welcome() {
           <h1 id="overview-title">Make better product decisions.</h1>
           <p>Frame one decision, pin the code behind it, and draft research that traces back to evidence.</p>
           <div className="hero-actions">
-            <a className="button-primary" href="#project/intake">Start research</a>
-            <a className="button-quiet" href="#G01">Explore the workflow</a>
+            <a className="button-primary" href="#studio/frame">Start research</a>
+            <a className="button-quiet" href="#library/G01">Explore the workflow</a>
             <HelpTip label="About browser drafts">{draftsTip}</HelpTip>
           </div>
         </div>
-        <ol className="hero-lanes" aria-hidden="true">
-          {lanes.map((lane, index) => (
-            <li key={lane.id} style={{ '--lane': index } as CSSProperties}>
-              <span className="hero-dot" data-first={index === 0 || undefined} />
-              <span>{lane.name}</span>
-            </li>
-          ))}
-        </ol>
       </section>
       <section className="overview-phases" aria-labelledby="overview-phases-heading">
         <div className="overview-heading">
           <h2 id="overview-phases-heading">How a study moves</h2>
-          <p>Each phase has its own inputs, deliverables and review.</p>
+          <p>Six steps, from the decision to what the shipped change taught you. Learning feeds the next study.</p>
         </div>
-        <PhaseLinks />
+        <ol className="hero-lifecycle">
+          {lifecycleSteps.map((step, index) => (
+            <li key={step.id} style={{ '--lane': index } as CSSProperties}>
+              <span className="hero-dot" data-first={index === 0 || undefined} aria-hidden="true" />
+              <strong>{step.label}</strong>
+              <span>{step.question}</span>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );
@@ -72,7 +72,7 @@ function ProjectHome({ state, progress }: { state: Workspace; progress: ProjectP
           <section className="focus-card" aria-labelledby="focus-heading">
             <h2 id="focus-heading">Every proof-of-concept step has a draft</h2>
             <p>Review the drafts with participant evidence before any gate can pass.</p>
-            <a className="button-primary" href="#project/drafts">Review drafts</a>
+            <a className="button-primary" href="#studio/artifacts">Review drafts</a>
           </section>
         )}
         <MiniMap progress={progress} />
@@ -82,14 +82,14 @@ function ProjectHome({ state, progress }: { state: Workspace; progress: ProjectP
         <section className="recent-drafts" aria-labelledby="recent-heading">
           <div className="overview-heading">
             <h2 id="recent-heading">Recent drafts</h2>
-            <a href="#project/drafts">All drafts</a>
+            <a href="#studio/artifacts">All drafts</a>
           </div>
           <ul>
             {recent.map((draft) => {
               const current = draft.key === draftKey(state, draft.kind);
               return (
                 <li key={draft.id}>
-                  <a href={'#project/drafts/' + draft.kind}>
+                  <a href={'#studio/artifacts/' + draft.kind}>
                     <Icon name="drafts" size={17} />
                     <strong>{draftTypes[draft.kind].title}</strong>
                     <span data-stale={!current || undefined}>{current ? 'Current inputs' : 'Inputs changed'}</span>
@@ -107,8 +107,9 @@ function ProjectHome({ state, progress }: { state: Workspace; progress: ProjectP
 
 function MiniMap({ progress }: { progress: ProjectProgress }) {
   return (
-    <a className="mini-map" href="#map" aria-label={`Open project map, ${progress.settled} of ${progress.total} steps have inputs`}>
-      <span className="mini-map-title"><Icon name="map" size={17} />Project map</span>
+    <a className="mini-map" href="#knowledge">
+      <span className="mini-map-title"><Icon name="map" size={17} />Intelligence map</span>
+      <span className="sr-only">, {progress.settled} of {progress.total} steps have inputs.</span>
       <ol aria-hidden="true">
         {lanes.map((lane) => (
           <li key={lane.id}>

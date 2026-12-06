@@ -42,12 +42,13 @@ export interface ProjectProgress {
 }
 
 export const lanes: readonly Lane[] = [
-  { id: 'context', name: 'Context', gate: 'G01' },
-  { id: 'survey', name: 'Survey', gate: 'G02' },
-  { id: 'pmf', name: 'PMF', gate: 'G03' },
-  { id: 'usability', name: 'Usability', gate: 'G04' },
-  { id: 'development', name: 'Development', gate: 'G04' },
-  { id: 'live', name: 'Live', gate: 'G05' },
+  // Names follow the user-facing lifecycle (docs/design/userly-unified/README.md §3); IDs are unchanged.
+  { id: 'context', name: 'Frame', gate: 'G01' },
+  { id: 'survey', name: 'Discover', gate: 'G02' },
+  { id: 'pmf', name: 'Validate', gate: 'G03' },
+  { id: 'usability', name: 'Test', gate: 'G04' },
+  { id: 'development', name: 'Build', gate: 'G04' },
+  { id: 'live', name: 'Learn', gate: 'G05' },
 ];
 
 type Settled = { settled: boolean; stale?: boolean; detail: string };
@@ -76,13 +77,13 @@ const drafted = (kind: DraftKind) => (state: Workspace): Settled => {
 
 const definitions: readonly StageDefinition[] = [
   {
-    id: 'intake', action: 'Frame the study', title: 'Frame the study', lane: 'context', gate: 'G01', href: '#project/intake', requires: [],
+    id: 'intake', action: 'Frame the study', title: 'Frame the study', lane: 'context', gate: 'G01', href: '#studio/frame', requires: [],
     summary: 'State the decision this research informs and the web journey it covers.',
     pending: 'Save the decision and the web journey.',
     evaluate: (state) => ({ settled: Boolean(state.brief.decision && state.journey), detail: 'Decision and journey saved.' }),
   },
   {
-    id: 'repository', action: 'Pin a commit', title: 'Pin the codebase', lane: 'context', gate: 'G01', href: '#project/repository', requires: [],
+    id: 'repository', action: 'Pin a commit', title: 'Pin the codebase', lane: 'context', gate: 'G01', href: '#studio/codebase', requires: [],
     summary: 'Capture one repository at an exact commit so findings point at real code.',
     pending: 'Capture a pinned snapshot or load the sample.',
     evaluate: (state) => {
@@ -91,42 +92,42 @@ const definitions: readonly StageDefinition[] = [
     },
   },
   {
-    id: 'journey', action: 'Link the journey file', title: 'Map the journey to code', lane: 'context', gate: 'G01', href: '#project/repository',
+    id: 'journey', action: 'Link the journey file', title: 'Map the journey to code', lane: 'context', gate: 'G01', href: '#studio/codebase',
     requires: ['intake', 'repository'],
     summary: 'Link the file that renders your journey so evidence can trace back to it.',
     pending: 'Link a file from the snapshot to the journey.',
     evaluate: (state) => ({ settled: Boolean(state.linkedPath), detail: state.linkedPath ? `Linked to ${state.linkedPath}.` : '' }),
   },
   {
-    id: 'survey', action: 'Draft the survey guide', title: 'Survey guide', lane: 'survey', gate: 'G02', href: '#project/drafts/survey', requires: ['intake'],
+    id: 'survey', action: 'Draft the survey guide', title: 'Survey guide', lane: 'survey', gate: 'G02', href: '#studio/artifacts/survey', requires: ['intake'],
     summary: 'Draft neutral questions about the people, needs and alternatives behind the journey.',
     pending: 'Draft the survey guide.', evaluate: drafted('survey'),
   },
   {
-    id: 'pmf', action: 'Draft the experiment', title: 'PMF experiment', lane: 'pmf', gate: 'G03', href: '#project/drafts/pmf', requires: ['survey'],
+    id: 'pmf', action: 'Draft the experiment', title: 'PMF experiment', lane: 'pmf', gate: 'G03', href: '#studio/artifacts/pmf', requires: ['survey'],
     summary: 'Turn a hypothesis into an experiment that could prove it wrong.',
     pending: 'Draft the PMF experiment.', evaluate: drafted('pmf'),
   },
   {
-    id: 'usability', action: 'Draft the protocol', title: 'Usability protocol', lane: 'usability', gate: 'G04', href: '#project/drafts/usability',
+    id: 'usability', action: 'Draft the protocol', title: 'Usability protocol', lane: 'usability', gate: 'G04', href: '#studio/artifacts/usability',
     requires: ['pmf', 'journey'],
     summary: 'Plan how participants will attempt the mapped journey.',
     pending: 'Draft the usability protocol.', evaluate: drafted('usability'),
   },
   {
-    id: 'decision', action: 'Draft the memo', title: 'Decision memo', lane: 'development', gate: 'G04', href: '#project/drafts/decision',
+    id: 'decision', action: 'Draft the memo', title: 'Decision memo', lane: 'development', gate: 'G04', href: '#studio/artifacts/decision',
     requires: ['usability'],
     summary: 'Record the recommendation and the evidence it depends on.',
     pending: 'Draft the decision memo.', evaluate: drafted('decision'),
   },
   {
-    id: 'development', action: 'Draft the issue', title: 'Delivery issue', lane: 'development', gate: 'G04', href: '#project/drafts/issue',
+    id: 'development', action: 'Draft the issue', title: 'Delivery issue', lane: 'development', gate: 'G04', href: '#studio/artifacts/issue',
     requires: ['decision'],
     summary: 'Hand the change to engineering with links to evidence and code.',
     pending: 'Draft the delivery issue.', evaluate: drafted('issue'),
   },
   {
-    id: 'live', action: 'Read the Live UX phase', title: 'Live UX', lane: 'live', gate: 'G05', href: '#G05', requires: ['development'],
+    id: 'live', action: 'Read the Live UX phase', title: 'Live UX', lane: 'live', gate: 'G05', href: '#library/G05', requires: ['development'],
     summary: 'Measure the shipped change with approved product signals.',
     pending: '', blocked: 'Live capture comes after the proof of concept.',
   },

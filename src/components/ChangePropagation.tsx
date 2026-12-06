@@ -53,7 +53,7 @@ export function ChangePropagation({ onNotice }: { onNotice: (text: string, error
           <div><h2 id="change-heading">Describe the change</h2><p>Choose where the change was found and how far back it reaches. Userly plans only the work it affects.</p></div>
           <StyleToggle value={style} onChange={chooseStyle} />
         </div>
-        <div className="work-form fields form-fields">
+        <div className="work-form fields">
           <label>Where the change was found<select value={origin} onChange={(event) => {
             const next = artifactKinds.find((kind) => kind === event.target.value);
             if (next) { setOrigin(next); setBackTo([]); }

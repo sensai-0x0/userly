@@ -8,10 +8,10 @@
 .phase-guide { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
 .phase-heading { padding: clamp(24px, 3.6vw, 40px); color: var(--accent-ink); background: var(--accent-strong); }
 .phase-heading :focus-visible { outline-color: var(--accent-ink); }
-.gate-label { display: inline-flex; align-items: center; gap: 8px; padding: 2px 8px; border: 1px solid rgb(242 248 247 / .4); border-radius: 4px; color: var(--accent-ink); font-size: .74rem; font-weight: 650; }
-.gate-label span { padding-left: 8px; border-left: 1px solid rgb(242 248 247 / .4); }
-.phase-heading h2 { margin: 12px 0 8px; color: #fff; font-size: clamp(1.9rem, 4.2vw, 2.9rem); font-weight: 500; line-height: 1.08; }
-.phase-heading p { max-width: 58ch; color: #d6e6e3; font-size: 1rem; }
+.gate-label { display: inline-flex; align-items: center; gap: 8px; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--accent-ink) 40%, transparent); border-radius: 4px; color: var(--accent-ink); font-size: .74rem; font-weight: 650; }
+.gate-label span { padding-left: 8px; border-left: 1px solid color-mix(in srgb, var(--accent-ink) 40%, transparent); }
+.phase-heading h2 { margin: 12px 0 8px; color: var(--hero-ink); font-size: clamp(1.9rem, 4.2vw, 2.9rem); font-weight: 500; line-height: 1.08; }
+.phase-heading p { max-width: 58ch; color: var(--hero-soft); font-size: 1rem; }
 .phase-checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .phase-checklist section { padding: 22px clamp(19px, 2.8vw, 32px); }
 .phase-checklist section + section { border-left: 1px solid var(--line); }
@@ -30,7 +30,7 @@
 .section-heading h2 { font-size: 1.25rem; }
 .section-heading p { color: var(--muted); font-size: .82rem; }
 .search { width: min(100%, 220px); }
-.search input { width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: .86rem; }
+.search input { width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--line-input); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: .86rem; }
 .search input::placeholder { color: var(--muted); }
 .spec-list, .empty-state { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .empty-state { padding: 14px 16px; color: var(--muted); }
@@ -50,7 +50,7 @@
 .evaluation-intro .evaluation-command { margin-top: 15px; font-weight: 600; }
 .evaluation-command code { display: block; margin-top: 6px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: .8rem; font-weight: 400; overflow-wrap: anywhere; }
 .evaluation-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.evaluation-filters select { max-width: 100%; min-height: 42px; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--ink); background: var(--surface); font-size: .86rem; }
+.evaluation-filters select { max-width: 100%; min-height: 42px; padding: 5px 8px; border: 1px solid var(--line-input); border-radius: var(--r-sm); color: var(--ink); background: var(--surface); font-size: .86rem; }
 .evaluation-filters .search { width: auto; }
 .evaluation-case small { display: inline-block; margin-left: 10px; color: var(--muted); font-size: .75rem; }
 

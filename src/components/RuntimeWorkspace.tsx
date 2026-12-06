@@ -145,7 +145,7 @@ function ConnectedWorkspace({ session, section, onDisconnect, onNotice }: {
       {summary.data && <>
         <nav className="runtime-nav work-nav" aria-label="Workflow API views">
           {views.filter(([id]) => id !== 'commands' || summary.data?.project.mode === 'fixture').map(([id, label]) =>
-            <a key={id} href={'#runtime/' + id} aria-current={id === active ? 'page' : undefined}>{label}</a>)}
+            <a key={id} href={'#settings/workflow/' + id} aria-current={id === active ? 'page' : undefined}>{label}</a>)}
         </nav>
         {active === 'phases' && <PhaseBoard session={session} summary={summary.data} refresh={refresh} />}
         {active === 'artifacts' && <ArtifactBrowser session={session} summary={summary.data} refresh={refresh} />}

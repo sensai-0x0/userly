@@ -18,6 +18,9 @@ const legacyRoutes = [
   'project/propagate', 'map', 'studio', 'runtime', 'G01', 'G05', 'methodology', 'plan', 'evaluations',
 ] as const;
 
+/** Destinations added by the redesign. Captured when they exist (phase 1 onwards). */
+const redesignRoutes = (process.env.USERLY_CAPTURE_NEW ?? '').split(',').filter(Boolean);
+
 const viewports = [{ name: 'desktop', width: 1280, height: 860 }, { name: 'phone', width: 390, height: 844 }] as const;
 
 interface RouteEvidence {
@@ -59,7 +62,7 @@ async function capture(page: Page, route: string, viewport: string): Promise<Rou
   const heading = page.locator('main h1').first();
   await expect(heading).toBeVisible();
   const firstHeadingMs = Date.now() - started;
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(1200);
   const name = route.replaceAll('/', '-') + '-' + viewport;
   await page.screenshot({ path: join(outputDirectory!, 'screens', name + '.png'), fullPage: true });
   const results = await new AxeBuilder({ page }).analyze();
@@ -88,7 +91,7 @@ test('capture audit evidence for every legacy destination', async ({ page }) => 
     await page.reload();
     evidence.push(await capture(page, 'overview', viewport.name + '-empty'));
     await seedProject(page);
-    for (const route of legacyRoutes) evidence.push(await capture(page, route, viewport.name));
+    for (const route of [...legacyRoutes, ...redesignRoutes]) evidence.push(await capture(page, route, viewport.name));
   }
   writeFileSync(join(outputDirectory!, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
 });

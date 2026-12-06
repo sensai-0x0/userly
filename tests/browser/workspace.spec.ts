@@ -14,7 +14,8 @@ test('test_workspace_01', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Live UX', exact: true })).toBeVisible();
 
   await page.goto('/#unknown');
-  await expect(page.getByRole('heading', { name: 'Current state & intent', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '#home');
 });
 
 test('test_workspace_02', async ({ page }) => {
@@ -34,12 +35,16 @@ test('test_workspace_02', async ({ page }) => {
 
 test('test_workspace_03', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Evaluations', exact: true }).click();
+  const nav = page.getByRole('navigation', { name: 'Workspace', exact: true });
+  await nav.getByRole('link', { name: 'Settings' }).click();
+  await page.getByText('Developer reference', { exact: true }).click();
+  await page.getByRole('link', { name: /^Evaluations/ }).click();
   await expect(page.getByRole('heading', { name: 'Evaluations', exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('10 cases');
   await expect(page.getByText('Runnable in browser')).toHaveCount(10);
 
-  await page.getByRole('link', { name: 'Research', exact: true }).click();
+  await nav.getByRole('link', { name: 'Library' }).click();
+  await page.getByRole('link', { name: /^Research phase guide/ }).click();
   await page.getByRole('link', { name: 'G02 Discovery & survey' }).click();
   await page.getByRole('link', { name: 'View G02 evaluations' }).click();
   await expect(page.getByRole('combobox', { name: 'Evaluation suite' })).toHaveValue('G02');
@@ -60,7 +65,7 @@ test('test_workspace_04', async ({ page, request, baseURL }) => {
   });
 
   await page.setViewportSize({ width: 375, height: 740 });
-  await page.goto('/');
+  await page.goto('/#library/G01');
   const g04 = page.getByRole('link', { name: 'G04 POC & usability' });
   await g04.focus();
   await page.keyboard.press('Enter');
@@ -281,7 +286,9 @@ test('test_workspace_09', async ({ page }) => {
   await page.getByRole('region', { name: 'Prerequisites' }).getByRole('link', { name: 'GATE_POLICY' }).click();
   await expect(page.getByRole('heading', { name: 'GATE_POLICY', exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Evaluations', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Settings' }).click();
+  await page.getByText('Developer reference', { exact: true }).click();
+  await page.getByRole('link', { name: /^Evaluations/ }).click();
   await page.getByRole('combobox', { name: 'Evaluation suite' }).selectOption('ADDON');
   await expect(page.getByRole('status')).toHaveText('45 cases');
   await expect(page.getByText('EV-G00-01', { exact: true })).toBeVisible();

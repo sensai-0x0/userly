@@ -81,3 +81,19 @@
   .recent-drafts a { grid-template-columns: auto minmax(0, 1fr); }
   .recent-drafts span, .recent-drafts time { grid-column: 2; }
 }
+
+/* Welcome: the one lifecycle, Frame → Learn */
+.hero-lifecycle { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 0; list-style: none; }
+.hero-lifecycle li { position: relative; display: grid; align-content: start; gap: 6px; padding: 0 14px 0 0; }
+.hero-lifecycle li::before { position: absolute; top: 7px; left: 15px; right: 0; height: 1px; background: var(--line-strong); content: ""; }
+.hero-lifecycle li:last-child::before { right: auto; left: 15px; width: 0; }
+.hero-lifecycle .hero-dot { position: relative; z-index: 1; }
+.hero-lifecycle strong { margin-top: 6px; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.hero-lifecycle span:last-child { color: var(--muted); font-size: .84rem; line-height: 1.45; }
+@media (max-width: 900px) {
+  .hero-lifecycle { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }
+}
+@media (max-width: 560px) {
+  .hero-lifecycle { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .hero-lifecycle li::before { display: none; }
+}

@@ -9,7 +9,7 @@ test('test_studio_01: connect form renders without starting work and has no seri
   await page.goto('/#studio/discovery');
   await expect(page.getByRole('heading', { name: 'Research studio', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Connect a local project' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Research studio' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Studio' })).toHaveAttribute('aria-current', 'page');
 
   await page.getByLabel('Project ID').fill('Not Valid');
   await page.getByLabel('Bearer credential').fill('0123456789abcdef0123');

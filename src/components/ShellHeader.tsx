@@ -1,22 +1,28 @@
-import { projectName, type ProjectProgress } from '@src/research/progress';
-import type { Workspace } from '@src/research/workspace';
+import { areaLabels, routeTitle, type Route } from '@src/routes';
+import type { ProjectProgress } from '@src/research/progress';
 import { Icon } from './ui/Icon';
 import { StatusGlyph } from './ui/StatusGlyph';
 import { Tooltip } from './ui/Tooltip';
 
 const shortcut = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 
-/** The header gains project context and a next-step cue only once a project exists. */
-export function ShellHeader({ title, hash, state, progress, onSearch }: {
-  title: string; hash: string; state: Workspace; progress: ProjectProgress; onSearch: () => void;
+/** Breadcrumb (area › view), a next-step cue once a project exists, and unified search. */
+export function ShellHeader({ route, progress, onSearch }: {
+  route: Route; progress: ProjectProgress; onSearch: () => void;
 }) {
-  const home = hash === '' || hash === '#' || hash === '#overview';
+  const home = route.area === 'home';
   const { next } = progress;
-  const showNext = progress.started && next && next.href !== hash && !home;
+  const here = '#' + route.hash;
+  // Home and the Studio workspace already lead with the next step, so the pill would repeat it.
+  const leadsWithNext = home || (route.area === 'studio' && route.view === 'workspace');
+  const showNext = progress.started && next && next.href !== here && !leadsWithNext;
+  const title = routeTitle(route);
+  const areaTitle = areaLabels[route.area];
   return (
     <header className="shell-topbar">
       <nav className="shell-breadcrumb" aria-label="Breadcrumb">
-        <a href="#overview">{progress.started ? projectName(state) : 'Workspace'}</a>
+        <a href="#home">Home</a>
+        {!home && title !== areaTitle && <><Icon name="chevron" size={14} /><a href={'#' + route.area}>{areaTitle}</a></>}
         {!home && <><Icon name="chevron" size={14} /><span aria-current="page">{title}</span></>}
       </nav>
       <div className="topbar-actions">
@@ -27,13 +33,8 @@ export function ShellHeader({ title, hash, state, progress, onSearch }: {
             </a>
           </Tooltip>
         )}
-        {progress.started && hash !== '#map' && (
-          <Tooltip placement="bottom" content="See every step from survey through to development.">
-            <a className="topbar-map icon-action" href="#map" aria-label="Open project map"><Icon name="map" size={18} /></a>
-          </Tooltip>
-        )}
         <button className="shell-search" type="button" onClick={onSearch} aria-haspopup="dialog">
-          <Icon name="search" size={17} /><span>Find a workflow</span><kbd aria-hidden="true">{shortcut}</kbd>
+          <Icon name="search" size={17} /><span>Search</span><kbd aria-hidden="true">{shortcut}</kbd>
         </button>
       </div>
     </header>
