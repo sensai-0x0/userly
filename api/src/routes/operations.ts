@@ -1,11 +1,10 @@
 // Jobs, integrations, audit log, webhooks, health and metrics.
 import { createRoute, z } from '@hono/zod-openapi';
 import { requireRole } from '../auth/principal.ts';
-import { pingDatabase } from '../db/database.ts';
 import { accepted, idempotent } from '../http/idempotency.ts';
 import { actionContext, type App } from '../http/types.ts';
 import { ApiError, badRequest } from '../lib/errors.ts';
-import { toJob } from '../repositories/jobs.ts';
+import { toJob } from '../http/mappers.ts';
 import { AuditEventSchema, HealthSchema, IntegrationSchema, JobSchema } from '../schemas/common.ts';
 import { errorResponses, EventParams, IdempotencyHeaders, IdempotencyKey, JobParams, json, nextCursorHeader, PageQuery, ProviderParams } from '../schemas/params.ts';
 import { cancelJob, getJob, retryJob } from '../services/jobs.ts';
@@ -38,8 +37,8 @@ export function registerOperationRoutes(app: App, readiness: Readiness): void {
       request: { params: JobParams },
       responses: { 200: ok(JobSchema), ...errorResponses },
     }),
-    (c) => {
-      const job = getJob(actionContext(c), c.req.valid('param').job_id);
+    async (c) => {
+      const job = await getJob(actionContext(c), c.req.valid('param').job_id);
       if (job.state === 'INACTIVE' || job.state === 'ACTIVE') c.header('Retry-After', '2');
       return c.json(toJob(job), 200);
     },
@@ -47,18 +46,12 @@ export function registerOperationRoutes(app: App, readiness: Readiness): void {
 
   app.openapi(jobMutation('/v1/jobs/{job_id}/retry', 'retry_job', 'Retry a failed job'), (c) => {
     const { job_id: jobId } = c.req.valid('param');
-    return idempotent(c, { jobId }, () => {
-      const job = retryJob(actionContext(c), jobId);
-      return accepted(job, toJob(job));
-    });
+    return idempotent(c, { jobId }, (ctx) => retryJob(ctx, jobId), (job) => accepted(job, toJob(job)));
   });
 
   app.openapi(jobMutation('/v1/jobs/{job_id}/cancel', 'cancel_job', 'Cancel a queued job'), (c) => {
     const { job_id: jobId } = c.req.valid('param');
-    return idempotent(c, { jobId }, () => {
-      const job = cancelJob(actionContext(c), jobId);
-      return { status: 202, body: toJob(job) };
-    });
+    return idempotent(c, { jobId }, (ctx) => cancelJob(ctx, jobId), (job) => ({ status: 202 as const, body: toJob(job) }));
   });
 
   app.openapi(
@@ -70,7 +63,7 @@ export function registerOperationRoutes(app: App, readiness: Readiness): void {
       summary: 'List provider integrations and cached health',
       responses: { 200: ok(z.array(IntegrationSchema)), ...errorResponses },
     }),
-    (c) => c.json(ops.listIntegrations(actionContext(c)), 200),
+    async (c) => c.json(await ops.listIntegrations(actionContext(c)), 200),
   );
 
   app.openapi(
@@ -96,9 +89,9 @@ export function registerOperationRoutes(app: App, readiness: Readiness): void {
       request: { query: PageQuery },
       responses: { 200: { description: 'Success', headers: nextCursorHeader, content: json(z.array(AuditEventSchema)) }, ...errorResponses },
     }),
-    (c) => {
+    async (c) => {
       const { cursor, limit } = c.req.valid('query');
-      const page = ops.listAuditEvents(actionContext(c), cursor, limit);
+      const page = await ops.listAuditEvents(actionContext(c), cursor, limit);
       if (page.nextCursor) c.header('X-Next-Cursor', page.nextCursor);
       return c.json(page.items, 200);
     },
@@ -116,10 +109,7 @@ export function registerOperationRoutes(app: App, readiness: Readiness): void {
     }),
     (c) => {
       const { event_id: eventId } = c.req.valid('param');
-      return idempotent(c, { eventId }, () => {
-        const job = ops.replayWebhook(actionContext(c), eventId);
-        return accepted(job, toJob(job));
-      });
+      return idempotent(c, { eventId }, (ctx) => ops.replayWebhook(ctx, eventId), (job) => accepted(job, toJob(job)));
     },
   );
 
@@ -142,7 +132,7 @@ export function registerOperationRoutes(app: App, readiness: Readiness): void {
       const rawBody = await c.req.text();
       const key = c.req.header('idempotency-key') ?? null;
       if (key !== null && !IdempotencyKey.safeParse(key).success) throw badRequest('INVALID_REQUEST', 'Idempotency-Key is malformed.');
-      const outcome = ops.receiveWebhook(
+      const outcome = await ops.receiveWebhook(
         container,
         c.req.valid('param').provider,
         { headers: c.req.raw.headers, query: new URL(c.req.url).searchParams, rawBody, receivedAt: container.clock.now() },
@@ -172,15 +162,15 @@ export function registerOperationRoutes(app: App, readiness: Readiness): void {
       path: '/health/ready',
       operationId: 'readiness',
       tags: ['operations'],
-      summary: 'Readiness: database reachable and worker running',
+      summary: 'Readiness: database reachable, workflow server reachable and worker running',
       security: [],
       responses: { 200: ok(HealthSchema), 503: ok(HealthSchema, 'Not ready') },
     }),
-    (c) => {
+    async (c) => {
       const container = c.get('container');
-      if (!pingDatabase(container.db)) return c.json({ status: 'unavailable' as const }, 503);
-      const workerExpected = container.env.WORKER_ENABLED;
-      return c.json({ status: workerExpected && !readiness.workerRunning() ? ('degraded' as const) : ('ok' as const) }, 200);
+      if (!(await container.store.ping())) return c.json({ status: 'unavailable' as const }, 503);
+      const degraded = (container.env.WORKER_ENABLED && !readiness.workerRunning()) || !(await container.workflow.healthy());
+      return c.json({ status: degraded ? ('degraded' as const) : ('ok' as const) }, 200);
     },
   );
 

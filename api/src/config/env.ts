@@ -37,15 +37,21 @@ export const envSchema = z.object({
   REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
   MAX_BODY_BYTES: z.coerce.number().int().positive().default(512 * 1024),
 
-  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters.'),
-  JWT_ISSUER: z.string().min(1).default('userly'),
-  JWT_AUDIENCE: z.string().min(1).default('sensai-research-api'),
+  // The workflow server owns projects, phases, findings and principals (ADR 0004).
+  WORKFLOW_API_URL: z.url().default('http://127.0.0.1:4176/api/v1'),
+  WORKFLOW_SERVICE_TOKEN: z
+    .string()
+    .regex(/^[A-Za-z0-9._~+/=-]{16,512}$/, 'WORKFLOW_SERVICE_TOKEN must be a workflow operator bearer token.'),
+  WORKFLOW_TIMEOUT_MS: z.coerce.number().int().positive().default(5_000),
+  SESSION_CACHE_MS: z.coerce.number().int().min(0).max(300_000).default(30_000),
   PII_ENCRYPTION_KEY: z
     .string()
     .refine((value) => Buffer.from(value, 'base64').length === 32, 'PII_ENCRYPTION_KEY must be 32 bytes, base64-encoded.'),
 
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+  /** Failed authentications allowed per client address per rate-limit window. */
+  AUTH_FAILURE_LIMIT: z.coerce.number().int().positive().default(20),
   IDEMPOTENCY_TTL_HOURS: z.coerce.number().int().positive().default(24),
 
   WORKER_ENABLED: bool.default(true),

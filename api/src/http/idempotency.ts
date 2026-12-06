@@ -1,14 +1,17 @@
 // Idempotency-Key handling (draft-ietf-httpapi-idempotency-key-header):
 // - same key + same request  -> replay the stored response (Idempotent-Replayed: true)
 // - same key + different body -> 422 IDEMPOTENCY_KEY_REUSED
-// - same key while in flight  -> 409 IDEMPOTENCY_IN_PROGRESS (retryable)
-// Keys are scoped per principal, method and path. Failures release the key so a corrected
-// request can reuse it. The action and the stored response commit in one transaction.
+// Keys are scoped per principal, method and path. The key is reserved, the action's single unit
+// of work runs, and the response is stored, all in one transaction: a failure or crash rolls back
+// all three, so no key is ever left reserved without its response. A concurrent duplicate waits
+// for the first transaction, finds the committed key and replays it.
 import type { Context } from 'hono';
 import { iso } from '../lib/clock.ts';
 import { canonicalJson, sha256Hex } from '../lib/crypto.ts';
 import { ApiError, conflict, unprocessable } from '../lib/errors.ts';
-import type { AppContext } from './types.ts';
+import type { IdempotencyRecord } from '../repositories/ports.ts';
+import type { ActionContext, Commit } from '../services/context.ts';
+import { actionContext, type AppContext } from './types.ts';
 
 export interface StoredResponse {
   readonly status: 202;
@@ -16,29 +19,66 @@ export interface StoredResponse {
   readonly headers?: Readonly<Record<string, string>>;
 }
 
-/**
- * Returns a typed JSON response. The body type is `never` because a replay returns the stored
- * bytes of the original response, which already matched the route's declared schema.
- */
-export function idempotent(c: Context, request: unknown, run: () => StoredResponse) {
-  const response = execute(c as AppContext, request, run);
-  for (const [name, value] of Object.entries(response.headers)) c.header(name, value);
-  return c.json(response.body as never, 202);
-}
-
 interface Outcome {
   readonly body: unknown;
   readonly headers: Readonly<Record<string, string>>;
 }
 
-function execute(c: AppContext, request: unknown, run: () => StoredResponse): Outcome {
+/**
+ * Run an action under an Idempotency-Key. `run` must write through `ctx.commit` exactly once;
+ * `respond` turns the committed result into the response stored with it.
+ */
+export async function idempotent<T>(
+  c: Context,
+  request: unknown,
+  run: (ctx: ActionContext) => Promise<T>,
+  respond: (result: T) => StoredResponse,
+) {
+  const outcome = await execute(c as AppContext, request, run, respond);
+  for (const [name, value] of Object.entries(outcome.headers)) c.header(name, value);
+  // The body type is `never` because a replay returns the stored bytes of the original response,
+  // which already matched the route's declared schema.
+  return c.json(outcome.body as never, 202);
+}
+
+/** Thrown inside the transaction when the key is already committed; rolls back and replays. */
+class Replay extends Error {
+  constructor(readonly outcome: Outcome) {
+    super('Idempotent replay');
+  }
+}
+
+async function execute<T>(
+  c: AppContext,
+  request: unknown,
+  run: (ctx: ActionContext) => Promise<T>,
+  respond: (result: T) => StoredResponse,
+): Promise<Outcome> {
   const container = c.get('container');
   const key = c.req.header('idempotency-key');
   if (!key) throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Send an Idempotency-Key header.', { retryable: false });
   const scope = `${c.get('principal').id}:${c.req.method}:${new URL(c.req.url).pathname}`;
   const requestHash = sha256Hex(canonicalJson(request));
+
+  const replayOf = (existing: IdempotencyRecord): Outcome => {
+    if (existing.request_hash !== requestHash) {
+      throw unprocessable('IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was used with a different request.');
+    }
+    if (existing.status === null || existing.response_body === null) {
+      throw conflict('IDEMPOTENCY_KEY_INCOMPLETE', 'This Idempotency-Key has no stored response; use a new key.');
+    }
+    return {
+      body: JSON.parse(existing.response_body),
+      headers: { ...JSON.parse(existing.response_headers ?? '{}'), 'Idempotent-Replayed': 'true' },
+    };
+  };
+
+  // Fast path: a completed key replays without re-running validations that may have changed since.
+  const prior = await container.store.idempotency.find(scope, key);
+  if (prior) return replayOf(prior);
+
   const now = container.clock.now();
-  const { reserved, existing } = container.repos.ops.reserveIdempotency({
+  const reservation: IdempotencyRecord = {
     scope,
     key,
     request_hash: requestHash,
@@ -47,36 +87,33 @@ function execute(c: AppContext, request: unknown, run: () => StoredResponse): Ou
     response_headers: null,
     created_at: now.toISOString(),
     expires_at: new Date(now.getTime() + container.env.IDEMPOTENCY_TTL_HOURS * 3_600_000).toISOString(),
-  });
-
-  if (!reserved && existing) {
-    if (existing.request_hash !== requestHash) {
-      throw unprocessable('IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was used with a different request.');
-    }
-    if (existing.status === null || existing.response_body === null) {
-      throw new ApiError(409, 'IDEMPOTENCY_IN_PROGRESS', 'A request with this Idempotency-Key is still being processed.', {
-        retryable: true,
-        headers: { 'Retry-After': '1' },
-      });
-    }
-    return {
-      body: JSON.parse(existing.response_body),
-      headers: { ...JSON.parse(existing.response_headers ?? '{}'), 'Idempotent-Replayed': 'true' },
-    };
-  }
-  if (!reserved) throw conflict('IDEMPOTENCY_IN_PROGRESS', 'Retry the request.');
+  };
+  let stored: Outcome | null = null;
+  const commit: Commit = (work) => {
+    if (stored) return Promise.reject(new Error('An idempotent action may commit only once.'));
+    return container.store.transaction(async (tx) => {
+      const { reserved, existing } = await tx.idempotency.reserve(reservation);
+      if (!reserved) {
+        if (!existing) throw conflict('IDEMPOTENCY_KEY_INCOMPLETE', 'Retry the request.');
+        throw new Replay(replayOf(existing));
+      }
+      const result = await work(tx);
+      const response = respond(result as unknown as T);
+      const headers = response.headers ?? {};
+      await tx.idempotency.complete(scope, key, response.status, JSON.stringify(response.body), JSON.stringify(headers));
+      stored = { body: response.body, headers };
+      return result;
+    });
+  };
 
   try {
-    return container.db.transaction(() => {
-      const response = run();
-      const headers = response.headers ?? {};
-      container.repos.ops.completeIdempotency(scope, key, response.status, JSON.stringify(response.body), JSON.stringify(headers));
-      return { body: response.body, headers };
-    })();
+    await run(actionContext(c, commit));
   } catch (error) {
-    container.repos.ops.releaseIdempotency(scope, key);
+    if (error instanceof Replay) return error.outcome;
     throw error;
   }
+  if (!stored) throw new Error('The idempotent action finished without committing.');
+  return stored;
 }
 
 /** Standard 202 Accepted for an asynchronous job, pointing clients at the job resource. */

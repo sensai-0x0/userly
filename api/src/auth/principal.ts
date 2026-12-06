@@ -1,53 +1,30 @@
-// Bearer JWT authentication (HS256) and role/project authorisation.
-// Claims: sub (principal id), role, projects ('*' or list of project ids), iss, aud, exp.
+// Bearer authentication against the workflow server's principals (ADR 0004). This service holds
+// no credentials of its own: a token is resolved through `GET /api/v1/session`, and the same
+// token is forwarded when this service reads or writes workflow-owned records.
 //   author   - runs research operations on scoped projects
-//   reviewer - reads, and approves/rejects findings (must differ from the finding's author)
+//   reviewer - reads, and reviews workflow artifacts through workflow commands
 //   operator - integrations, audit log, metrics, webhook replay, job retry/cancel
-import { verify } from 'hono/jwt';
-import { z } from 'zod';
 import { forbidden, unauthorized } from '../lib/errors.ts';
-import type { ProjectRecord } from '../repositories/projects.ts';
+import type { Role, Session } from '../workflow/gateway.ts';
+import type { SessionResolver } from './sessions.ts';
 
-export const roles = ['author', 'reviewer', 'operator'] as const;
-export type Role = (typeof roles)[number];
+export type { Role };
 
-const claimsSchema = z.object({
-  sub: z.string().min(1).max(128),
-  role: z.enum(roles),
-  projects: z.union([z.literal('*'), z.array(z.uuid()).max(1000)]),
-  iss: z.string(),
-  aud: z.union([z.string(), z.array(z.string())]),
-  exp: z.number(),
-});
-
-export interface Principal {
-  readonly id: string;
-  readonly role: Role;
-  readonly projects: '*' | readonly string[];
+export interface Principal extends Session {
+  /** The caller's bearer token, forwarded to the workflow server. Never log or persist it. */
+  readonly token: string;
 }
 
-export interface JwtSettings {
-  readonly secret: string;
-  readonly issuer: string;
-  readonly audience: string;
-}
+const BEARER = /^Bearer ([A-Za-z0-9._~+/=-]{16,512})$/;
 
-export async function authenticate(header: string | undefined, settings: JwtSettings): Promise<Principal> {
-  const match = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(header ?? '');
-  if (!match?.[1]) throw unauthorized();
-  let payload: unknown;
-  try {
-    payload = await verify(match[1], settings.secret, 'HS256');
-  } catch {
-    throw unauthorized('The bearer token is invalid or expired.');
-  }
-  const claims = claimsSchema.safeParse(payload);
-  if (!claims.success) throw unauthorized('The bearer token is missing required claims.');
-  const audiences = Array.isArray(claims.data.aud) ? claims.data.aud : [claims.data.aud];
-  if (claims.data.iss !== settings.issuer || !audiences.includes(settings.audience)) {
-    throw unauthorized('The bearer token was not issued for this API.');
-  }
-  return Object.freeze({ id: claims.data.sub, role: claims.data.role, projects: claims.data.projects });
+export async function authenticate(header: string | undefined, sessions: SessionResolver): Promise<Principal> {
+  const token = BEARER.exec(header ?? '')?.[1];
+  if (!token) throw unauthorized();
+  const session = await sessions.resolve(token);
+  if (!session) throw unauthorized('The bearer token is not recognised.');
+  const principal = { id: session.id, role: session.role, projects: session.projects };
+  // Non-enumerable, so serialising or logging a principal cannot include the token.
+  return Object.freeze(Object.defineProperty(principal, 'token', { value: token, enumerable: false })) as Principal;
 }
 
 export function requireRole(principal: Principal, ...allowed: readonly Role[]): void {
@@ -56,6 +33,7 @@ export function requireRole(principal: Principal, ...allowed: readonly Role[]): 
   }
 }
 
-export function canAccessProject(principal: Principal, project: Pick<ProjectRecord, 'id' | 'owner_id'>): boolean {
-  return principal.projects === '*' || principal.projects.includes(project.id) || project.owner_id === principal.id;
+/** Scope check for records this service owns (jobs, evidence); workflow records are checked upstream. */
+export function canAccessProject(principal: Pick<Session, 'projects'>, projectId: string): boolean {
+  return principal.projects === '*' || principal.projects.includes(projectId);
 }

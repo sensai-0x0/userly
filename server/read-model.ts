@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import {
   availableActions, phaseCommands, phaseDependencies, workflow, workflowVersion,
-  type ActorRole, type Artifact, type JournalEntry, type PhaseId, type Project,
+  type ArtifactData, type Artifact, type JournalEntry, type PhaseId, type PrincipalRole, type Project,
 } from '../src/workflow/contracts.ts';
-import type { artifactQuery, journalItem } from '../src/workflow/http-contracts.ts';
-import { notFound } from './errors.ts';
+import type { artifactQuery, findingsResponse, journalItem } from '../src/workflow/http-contracts.ts';
+import { notFound, WorkflowError } from './errors.ts';
+import { usable } from './verify.ts';
 import { type ProjectView } from './runner.ts';
 
 function phaseSummary(view: ProjectView, phase: ProjectView['phases'][number]) {
@@ -15,7 +16,7 @@ function phaseSummary(view: ProjectView, phase: ProjectView['phases'][number]) {
   };
 }
 
-export function summarize(view: ProjectView, actorRole: ActorRole) {
+export function summarize(view: ProjectView, actorRole: PrincipalRole) {
   const { id, name, mode, revision, artifacts } = view.project;
   const phases = view.phases.map((phase) => phaseSummary(view, phase));
   const activeArtifacts = artifacts.filter((artifact) => artifact.supersededBy === undefined).length;
@@ -30,7 +31,7 @@ export function summarize(view: ProjectView, actorRole: ActorRole) {
   };
 }
 
-export function inspectPhase(view: ProjectView, id: PhaseId, role: ActorRole) {
+export function inspectPhase(view: ProjectView, id: PhaseId, role: PrincipalRole) {
   const current = view.phases.find(({ phase }) => phase === id)!;
   const summary = phaseSummary(view, current);
   const transitions = availableActions(id, current.state).map((step) => ({
@@ -39,9 +40,9 @@ export function inspectPhase(view: ProjectView, id: PhaseId, role: ActorRole) {
   }));
   const commands = Object.entries(phaseCommands).flatMap(([action, command]) => {
     const phases: readonly PhaseId[] = command.phases;
-    const roles: readonly ActorRole[] = command.roles;
+    const roles: readonly PrincipalRole[] = command.roles;
     if (!phases.includes(id) || (['reopen', 'revise_artifact'].includes(action) && summary.artifactCount === 0)) return [];
-    return [{ action, stage: command.stage, roles: [...roles], allowedForRole: roles.includes(role), external: false, artifact: null, needs: [] }];
+    return [{ action, stage: command.stage, roles: [...command.roles], allowedForRole: roles.includes(role), external: false, artifact: null, needs: [] }];
   });
   return { ...summary, revision: view.project.revision, dependencies: phaseDependencies[id], actions: [...transitions, ...commands] };
 }
@@ -87,4 +88,39 @@ export function inspectRevisionTarget(project: Project, id: string) {
 
 export function journalRecord({ key: _key, payloadDigest: _digest, ...entry }: JournalEntry): z.output<typeof journalItem> {
   return entry;
+}
+
+/**
+ * The status the gate would give this report: approved only when a reviewer approved it at its
+ * current digest and every upstream input is still usable (not superseded, consent current).
+ * A reviewed report that fails the usability check is blocked rather than approved.
+ */
+function findingStatus(project: Project, artifact: Artifact, now: string): 'approved' | 'draft' | 'blocked' {
+  if (artifact.review?.digest !== artifact.digest) return 'draft';
+  try {
+    usable(project, artifact, now);
+    return 'approved';
+  } catch (error) {
+    if (error instanceof WorkflowError) return 'blocked';
+    throw error;
+  }
+}
+
+/**
+ * Findings of the active ux_report artifacts (ADR 0004). These are reviewed interpretations with
+ * evidence references, not raw participant data, so every scoped principal may read them.
+ */
+export function listFindings(project: Project, now: string): z.output<typeof findingsResponse> {
+  const items = project.artifacts
+    .filter((artifact) => artifact.kind === 'ux_report' && artifact.supersededBy === undefined)
+    .sort((a, b) => a.revision - b.revision)
+    .flatMap((artifact) => {
+      const status = findingStatus(project, artifact, now);
+      return (artifact.data as ArtifactData<'ux_report'>).findings.map((finding) => ({
+        ...finding, evidenceRefs: [...finding.evidenceRefs],
+        artifactId: artifact.id, artifactDigest: artifact.digest, artifactRevision: artifact.revision,
+        author: artifact.author, status,
+      }));
+    });
+  return { revision: project.revision, items };
 }

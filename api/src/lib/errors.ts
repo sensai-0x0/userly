@@ -8,6 +8,8 @@ export interface ErrorBody {
   readonly message: string;
   readonly retryable: boolean;
   readonly trace_id?: string;
+  /** Prerequisites a HOLD is waiting for, passed through from the workflow gate. */
+  readonly missing?: readonly string[];
 }
 
 export class ApiError extends Error {
@@ -15,12 +17,13 @@ export class ApiError extends Error {
   readonly code: string;
   readonly retryable: boolean;
   readonly headers: Readonly<Record<string, string>>;
+  readonly missing: readonly string[];
 
   constructor(
     status: ContentfulStatusCode,
     code: string,
     message: string,
-    options: { retryable?: boolean; headers?: Record<string, string>; cause?: unknown } = {},
+    options: { retryable?: boolean; headers?: Record<string, string>; cause?: unknown; missing?: readonly string[] } = {},
   ) {
     super(message, { cause: options.cause });
     this.name = 'ApiError';
@@ -28,10 +31,17 @@ export class ApiError extends Error {
     this.code = code;
     this.retryable = options.retryable ?? (status === 429 || status === 503);
     this.headers = Object.freeze({ ...(options.headers ?? {}) });
+    this.missing = Object.freeze([...(options.missing ?? [])]);
   }
 
   toBody(traceId?: string): ErrorBody {
-    return { code: this.code, message: this.message, retryable: this.retryable, ...(traceId ? { trace_id: traceId } : {}) };
+    return {
+      code: this.code,
+      message: this.message,
+      retryable: this.retryable,
+      ...(traceId ? { trace_id: traceId } : {}),
+      ...(this.missing.length > 0 ? { missing: [...this.missing] } : {}),
+    };
   }
 }
 

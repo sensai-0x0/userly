@@ -1,0 +1,4 @@
+[test]
+# The in-process workflow server (tests/support) loads ../server and ../src; that code belongs to
+# the root package and is measured by its own suite.
+coveragePathIgnorePatterns = ["../server/**", "../src/**", "tests/**"]

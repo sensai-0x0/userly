@@ -2,9 +2,11 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
 import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery } from '../src/workflow/http-contracts.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
-import { authenticate, type Principal } from './auth.ts';
+import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
-import { inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize } from './read-model.ts';
+import {
+  inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize,
+} from './read-model.ts';
 import { WorkflowRunner } from './runner.ts';
 import { routeStages } from './stage-http.ts';
 import type { StageService } from './stage-service.ts';
@@ -65,7 +67,8 @@ export function createWorkflowServer(
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts/lifecycle') {
         return send(response, 200, lifecycleContract());
       }
-      if (url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
+      const session = url.pathname === apiPrefix + '/session';
+      if (!session && url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
         return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
       }
 
@@ -73,6 +76,10 @@ export function createWorkflowServer(
       if (!principal) {
         response.setHeader('WWW-Authenticate', 'Bearer');
         throw new WorkflowError(401, 'AUTH_REQUIRED', 'Use a valid scoped bearer credential.');
+      }
+      if (session) {
+        if (method !== 'GET') return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
+        return send(response, 200, sessionOf(principal));
       }
       if (method === 'POST' && url.pathname === apiPrefix + '/projects') {
         const body = parse(fixtureProjectInput, await readJson(request));
@@ -104,6 +111,7 @@ export function createWorkflowServer(
         if (resource === 'phases' && subresource !== undefined) {
           return send(response, 200, inspectPhase(view, parse(phaseId, subresource), principal.role));
         }
+        if (resource === 'findings' && subresource === undefined) return send(response, 200, await runner.findings(principal, id));
         if (resource === 'artifacts') {
           const result = subresource === undefined
             ? queryArtifacts(view.project, parse(artifactQuery, queryOf(url.searchParams)))
@@ -127,6 +135,7 @@ export function createWorkflowServer(
         return send(response, 200, { summary: summarize(result, principal.role), entry: journalRecord(result.entry), replayed: result.replayed });
       }
       if (method === 'POST' && resource === 'assistance' && subresource === undefined) {
+        if (principal.role === 'operator') block('ROLE_DENIED', 'Operator credentials cannot request research assistance.');
         if (view.project.mode !== 'fixture') block('RESEARCH_ASSISTANCE_UNAVAILABLE', 'This service offers assistance for synthetic fixtures.');
         return send(response, 200, await suggest(assistance, view.project, await readJson(request)));
       }

@@ -1,5 +1,6 @@
 // HTTP application assembly. Order: request context -> security headers/CORS -> body limit ->
-// rate limit -> authentication (except public routes) -> routes -> error handling.
+// timeout -> authentication with a failed-attempt limit per client address (except public
+// routes) -> per-principal rate limit -> routes -> error handling.
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
 import { bodyLimit } from 'hono/body-limit';
@@ -36,9 +37,10 @@ export function createApp(container: Container, readiness: Readiness = { workerR
     }),
   );
   app.use('*', timeout(env.REQUEST_TIMEOUT_MS, () => new HTTPException(503, { message: 'REQUEST_TIMEOUT' })));
+  const authenticate = requireAuth(container);
   app.use('*', async (c, next) => {
     if (PUBLIC_PATHS.some((pattern) => pattern.test(c.req.path))) return next();
-    return requireAuth(c, next);
+    return authenticate(c, next);
   });
   app.use('/v1/*', rateLimit(container));
 
@@ -46,7 +48,11 @@ export function createApp(container: Container, readiness: Readiness = { workerR
   registerProviderRoutes(app);
   registerOperationRoutes(app, readiness);
 
-  app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' });
+  app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
+    type: 'http',
+    scheme: 'bearer',
+    description: 'A workflow server bearer token, resolved through GET /api/v1/session (ADR 0004).',
+  });
   app.doc31('/openapi.json', {
     openapi: '3.1.0',
     info: {

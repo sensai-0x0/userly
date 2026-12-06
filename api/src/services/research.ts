@@ -1,75 +1,69 @@
-// Research record operations: evidence and findings, human review, synthesis, evaluation,
-// publication, phase transitions, and participant deletion.
-import { requireRole } from '../auth/principal.ts';
+// Research record operations: evidence, findings (read from the workflow server), untrusted
+// synthesis drafts, evaluation, publication and participant deletion. Review and phase changes
+// are workflow commands (ADR 0004) and are not implemented here.
 import { iso } from '../lib/clock.ts';
-import { conflict, forbidden, notFound, unprocessable } from '../lib/errors.ts';
-import type { JobRecord } from '../repositories/jobs.ts';
-import { consentPurposes, type Phase } from '../schemas/common.ts';
-import type { ConsentRecord } from '../repositories/consents.ts';
+import { ApiError, badRequest, conflict, notFound, unprocessable } from '../lib/errors.ts';
+import { decodeCursor, encodeCursor, type Page } from '../lib/pagination.ts';
+import type { ConsentRecord, JobRecord, SynthesisRecord } from '../repositories/ports.ts';
+import { consentPurposes } from '../schemas/common.ts';
+import type { WorkflowFinding } from '../workflow/gateway.ts';
 import { audit, type ActionContext } from './context.ts';
-import { evaluatePhaseTransition, requireApprovedFindings, requireCurrentConsent } from './gates.ts';
-import { enqueue, requireProvider } from './jobs.ts';
+import { requireApprovedReport, requireCurrentConsent } from './gates.ts';
+import { enqueue, enqueueJob, requireProvider } from './jobs.ts';
 import { loadProject, loadWritableProject } from './projects.ts';
 
-export function listEvidence(ctx: ActionContext, projectId: string, cursor: string | undefined, limit: number) {
-  loadProject(ctx, projectId);
-  return ctx.container.repos.evidence.list(projectId, cursor, limit);
+export async function listEvidence(ctx: ActionContext, projectId: string, cursor: string | undefined, limit: number) {
+  await loadProject(ctx, projectId);
+  return ctx.container.store.evidence.list(projectId, cursor, limit);
 }
 
-export function listFindings(ctx: ActionContext, projectId: string, cursor: string | undefined, limit: number) {
-  loadProject(ctx, projectId);
-  return ctx.container.repos.findings.list(projectId, cursor, limit);
+export async function listJobs(ctx: ActionContext, projectId: string, cursor: string | undefined, limit: number) {
+  await loadProject(ctx, projectId);
+  return ctx.container.store.jobs.listByProject(projectId, cursor, limit);
 }
 
-export function listJobs(ctx: ActionContext, projectId: string, cursor: string | undefined, limit: number) {
-  loadProject(ctx, projectId);
-  return ctx.container.repos.jobs.listByProject(projectId, cursor, limit);
-}
-
-/** Human review. Reviewers may not approve findings they authored (independent approval). */
-export function reviewFinding(
+/** Findings are owned by the workflow server; the cursor is an offset into its ordered list. */
+export async function listFindings(
   ctx: ActionContext,
   projectId: string,
-  findingId: string,
-  decision: 'approved' | 'rejected',
-  reason: string,
-) {
-  requireRole(ctx.principal, 'reviewer');
-  loadProject(ctx, projectId);
-  const finding = ctx.container.repos.findings.findById(projectId, findingId);
-  if (!finding) throw notFound('Finding');
-  if (finding.author_id === ctx.principal.id) {
-    throw forbidden('INDEPENDENT_REVIEW_REQUIRED', 'A finding must be reviewed by someone other than its author.');
+  rawCursor: string | undefined,
+  limit: number,
+): Promise<Page<WorkflowFinding>> {
+  const cursor = decodeCursor(rawCursor);
+  const offset = cursor ? Number(cursor.i) : 0;
+  if (!Number.isSafeInteger(offset) || offset < 0 || (cursor && cursor.t !== 'offset')) {
+    throw badRequest('INVALID_CURSOR', 'The cursor is malformed or expired.');
   }
-  if (finding.status !== 'draft') throw conflict('FINDING_ALREADY_REVIEWED', `This finding is already ${finding.status}.`);
-  const updated = ctx.container.repos.findings.review(projectId, findingId, {
-    status: decision,
-    reviewed_by: ctx.principal.id,
-    review_reason: reason,
-    reviewed_at: iso(ctx.container.clock),
-  });
-  if (!updated) throw notFound('Finding');
-  audit(ctx, `finding.${decision}`, { projectId, targetId: findingId });
-  return updated;
+  const { items } = await ctx.container.workflow.listFindings(ctx.principal.token, projectId);
+  const page = items.slice(offset, offset + limit);
+  const next = offset + limit < items.length ? encodeCursor({ t: 'offset', i: String(offset + limit) }) : null;
+  return { items: page, nextCursor: next };
+}
+
+export async function getSynthesis(ctx: ActionContext, projectId: string, synthesisId: string): Promise<SynthesisRecord> {
+  await loadProject(ctx, projectId);
+  const synthesis = await ctx.container.store.syntheses.findById(projectId, synthesisId);
+  if (!synthesis) throw notFound('Synthesis');
+  return synthesis;
 }
 
 /** Every evidence item must exist in the project and its participant must allow AI analysis. */
-function requireAnalysableEvidence(ctx: ActionContext, projectId: string, evidenceIds: readonly string[]) {
+async function requireAnalysableEvidence(ctx: ActionContext, projectId: string, evidenceIds: readonly string[]) {
   const unique = [...new Set(evidenceIds)];
-  const evidence = ctx.container.repos.evidence.findMany(projectId, unique);
+  const evidence = await ctx.container.store.evidence.findMany(projectId, unique);
   if (evidence.length !== unique.length) throw notFound('One or more evidence items');
   if (evidence.some((item) => item.redacted_at)) throw conflict('EVIDENCE_REDACTED', 'Redacted evidence cannot be analysed.');
   for (const participantId of new Set(evidence.flatMap((item) => (item.participant_id ? [item.participant_id] : [])))) {
-    requireCurrentConsent(ctx.container.repos, projectId, participantId, ['ai_analysis']);
+    await requireCurrentConsent(ctx.container.store, projectId, participantId, ['ai_analysis']);
   }
   return evidence;
 }
 
-export function synthesizeEvidence(ctx: ActionContext, projectId: string, evidenceIds: readonly string[], question: string): JobRecord {
-  loadWritableProject(ctx, projectId);
+export async function synthesizeEvidence(ctx: ActionContext, projectId: string, evidenceIds: readonly string[], question: string): Promise<JobRecord> {
+  await loadWritableProject(ctx, projectId);
   requireProvider(ctx, 'claude');
-  const evidence = requireAnalysableEvidence(ctx, projectId, evidenceIds);
-  return enqueue(ctx, {
+  const evidence = await requireAnalysableEvidence(ctx, projectId, evidenceIds);
+  return enqueueJob(ctx, {
     projectId,
     kind: 'claude.synthesize',
     provider: 'claude',
@@ -78,49 +72,34 @@ export function synthesizeEvidence(ctx: ActionContext, projectId: string, eviden
   });
 }
 
-export function evaluateSynthesis(ctx: ActionContext, projectId: string, findingIds: readonly string[]): JobRecord {
-  loadWritableProject(ctx, projectId);
+export async function evaluateSynthesis(ctx: ActionContext, projectId: string, synthesisId: string): Promise<JobRecord> {
+  await loadWritableProject(ctx, projectId);
   requireProvider(ctx, 'claude');
-  const unique = [...new Set(findingIds)];
-  const findings = ctx.container.repos.findings.findMany(projectId, unique);
-  if (findings.length !== unique.length) throw notFound('One or more findings');
-  requireAnalysableEvidence(ctx, projectId, findings.flatMap((finding) => finding.evidence_ids));
-  return enqueue(ctx, {
+  const synthesis = await ctx.container.store.syntheses.findById(projectId, synthesisId);
+  if (!synthesis) throw notFound('Synthesis');
+  await requireAnalysableEvidence(ctx, projectId, synthesis.findings.flatMap((finding) => finding.evidence_ids));
+  return enqueueJob(ctx, {
     projectId,
     kind: 'claude.evaluate',
     provider: 'claude',
-    payload: { finding_ids: unique },
-    dependsOn: findings.flatMap((finding) => (finding.job_id ? [finding.job_id] : [])),
+    payload: { synthesis_id: synthesis.id },
+    dependsOn: [synthesis.job_id],
   });
 }
 
-export function publishFindings(ctx: ActionContext, projectId: string, findingIds: readonly string[], destinationKey: string): JobRecord {
-  loadWritableProject(ctx, projectId);
+/** External write: only a ux_report an independent reviewer approved in the workflow, pinned to its digest. */
+export async function publishFindings(ctx: ActionContext, projectId: string, artifactId: string, destinationKey: string): Promise<JobRecord> {
+  await loadWritableProject(ctx, projectId);
   requireProvider(ctx, 'notion');
   const dataSourceId = ctx.container.providers.notion.resolveDestination(destinationKey);
   if (!dataSourceId) throw unprocessable('UNKNOWN_DESTINATION', 'destination_key is not an allow-listed publication target.');
-  const findings = requireApprovedFindings(ctx.container.repos, projectId, findingIds);
-  return enqueue(ctx, {
+  const report = requireApprovedReport(await ctx.container.workflow.listFindings(ctx.principal.token, projectId), artifactId);
+  return enqueueJob(ctx, {
     projectId,
     kind: 'notion.publish',
     provider: 'notion',
-    payload: { finding_ids: findings.map((finding) => finding.id), data_source_id: dataSourceId },
-    dependsOn: findings.flatMap((finding) => (finding.job_id ? [finding.job_id] : [])),
+    payload: { artifact_id: artifactId, artifact_digest: report[0]?.artifactDigest, data_source_id: dataSourceId },
   });
-}
-
-export function countApproved(ctx: ActionContext, projectId: string): number {
-  return (
-    ctx.container.db
-      .query<{ count: number }, [string]>(`SELECT COUNT(*) AS count FROM findings WHERE project_id = ? AND status = 'approved'`)
-      .get(projectId)?.count ?? 0
-  );
-}
-
-export function transitionPhase(ctx: ActionContext, projectId: string, target: Phase): JobRecord {
-  const project = loadWritableProject(ctx, projectId);
-  evaluatePhaseTransition(project.phase, target, countApproved(ctx, projectId));
-  return enqueue(ctx, { projectId, kind: 'research.transition_phase', provider: null, payload: { target_phase: target } });
 }
 
 /**
@@ -128,11 +107,25 @@ export function transitionPhase(ctx: ActionContext, projectId: string, target: P
  * evidence redacted) so no further processing can start; upstream deletion and erasure of
  * contact details run in the job.
  */
-export function requestDeletion(ctx: ActionContext, projectId: string, participantId: string): JobRecord {
-  loadWritableProject(ctx, projectId);
-  const { repos, clock, ids } = ctx.container;
-  const latest = repos.consents.latestForParticipant(projectId, participantId);
-  const participant = repos.participants.findById(projectId, participantId);
+/**
+ * Erasure must stay possible for participants whose project the workflow server no longer knows
+ * (for example rows kept by migration v2). Only an operator with full scope may erase those.
+ */
+async function loadProjectForErasure(ctx: ActionContext, projectId: string): Promise<void> {
+  try {
+    await loadWritableProject(ctx, projectId);
+  } catch (error) {
+    const orphan = error instanceof ApiError && error.status === 404;
+    if (!orphan || ctx.principal.role !== 'operator' || ctx.principal.projects !== '*') throw error;
+    ctx.container.logger.warn({ projectId }, 'erasing a participant of a project unknown to the workflow server');
+  }
+}
+
+export async function requestDeletion(ctx: ActionContext, projectId: string, participantId: string): Promise<JobRecord> {
+  await loadProjectForErasure(ctx, projectId);
+  const { store, clock, ids, logger } = ctx.container;
+  const latest = await store.consents.latestForParticipant(projectId, participantId);
+  const participant = await store.participants.findById(projectId, participantId);
   if (!latest && !participant) throw notFound('Participant');
   const now = iso(clock);
   const withdrawal: ConsentRecord = {
@@ -145,9 +138,11 @@ export function requestDeletion(ctx: ActionContext, projectId: string, participa
     recorded_by: ctx.principal.id,
     created_at: now,
   };
-  repos.consents.create(withdrawal);
-  const redacted = repos.evidence.redactForParticipant(projectId, participantId, now);
-  audit(ctx, 'privacy.deletion_requested', { projectId, targetId: participantId });
-  ctx.container.logger.info({ projectId, redacted }, 'participant deletion requested');
-  return enqueue(ctx, { projectId, kind: 'privacy.delete_participant', provider: null, payload: { participant_id: participantId } });
+  return ctx.commit(async (tx) => {
+    await tx.consents.create(withdrawal);
+    const redacted = await tx.evidence.redactForParticipant(projectId, participantId, now);
+    await audit(tx, ctx, 'privacy.deletion_requested', { projectId, targetId: participantId });
+    logger.info({ projectId, redacted }, 'participant deletion requested');
+    return enqueue(tx, ctx, { projectId, kind: 'privacy.delete_participant', provider: null, payload: { participant_id: participantId } });
+  });
 }

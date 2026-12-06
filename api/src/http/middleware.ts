@@ -9,6 +9,7 @@ import { rateLimiter } from 'hono-rate-limiter';
 import { authenticate } from '../auth/principal.ts';
 import type { Container } from '../container.ts';
 import { ApiError, badRequest, unprocessable } from '../lib/errors.ts';
+import { createAuthFailureGuard } from './auth-guard.ts';
 import type { AppEnv } from './types.ts';
 
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
@@ -33,16 +34,30 @@ export const requestContext =
     );
   };
 
-/** Authenticate the bearer token; skipped for routes that declare `security: []`. */
-export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const { env } = c.get('container');
-  const principal = await authenticate(c.req.header('authorization'), {
-    secret: env.JWT_SECRET,
-    issuer: env.JWT_ISSUER,
-    audience: env.JWT_AUDIENCE,
-  });
-  c.set('principal', principal);
-  await next();
+/**
+ * Authenticate the bearer token against the workflow server's principals (ADR 0004). Failed
+ * attempts count against the client address, and an address over the limit is refused before
+ * any workflow call. Skipped for routes that declare `security: []`.
+ */
+export const requireAuth = (container: Container): MiddlewareHandler<AppEnv> => {
+  const guard = createAuthFailureGuard(container.env.AUTH_FAILURE_LIMIT, container.env.RATE_LIMIT_WINDOW_MS, container.clock);
+  return async (c, next) => {
+    const address = clientAddress(c, container.env.TRUST_PROXY);
+    const wait = guard.retryAfter(address);
+    if (wait > 0) {
+      throw new ApiError(429, 'AUTH_RATE_LIMITED', 'Too many failed authentications; retry after the indicated delay.', {
+        retryable: true,
+        headers: { 'Retry-After': String(wait) },
+      });
+    }
+    try {
+      c.set('principal', await authenticate(c.req.header('authorization'), container.sessions));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) guard.recordFailure(address);
+      throw error;
+    }
+    await next();
+  };
 };
 
 /** Client address: the socket peer, or the first X-Forwarded-For hop only behind a trusted proxy. */

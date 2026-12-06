@@ -2,6 +2,10 @@
 
 Updated 2026-12-06. The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. A temporary fixture project was used for verification. No real research project, participant dataset or active collection was supplied or seeded.
 
+## LLM integration
+
+The [backend phase PRD](../llm/backend/userly-llm-phases/README.md) is authoritative for LLM integration. [LLM-00](../llm/backend/userly-llm-phases/phase-00.md) records the pinned baseline and the [approved model boundary](../docs/adr/0005-model-gateway-boundary.md). The [research API ownership refactor](../docs/adr/0004-single-ownership-research-api.md) is integrated. The root suite passed 98 tests, Chrome passed 22 with one opt-in audit skip, and the API typecheck, 85 tests and 33-path contract check passed. BE-01 is next.
+
 ## Engineering state
 
 | Area | State | Evidence |
@@ -12,7 +16,7 @@ Updated 2026-12-06. The Userly research workbench and loopback API are available
 | Local service and workbench integration | Fixture slice | The single-page workbench opens an authenticated API view for scoped phase, lineage and history queries. Synthetic commands run through the SQLite-backed gate. Browser drafts retain their own persisted format. |
 | Change propagation | Executed invalidation (no auto-regeneration) | Studio documents: changing an input moves the dependent finished stages to STALE, and nothing is regenerated. Research artifacts: planning only, as follows. | `#project/propagate` plans a revision from any artifact. It can reach back to chosen upstream artifacts and then forward through dependants and nine derived documents (PRD, architecture, system design and others). A human/agent toggle renders plain-language steps or an ID-addressed sequence ending in one prompt per step. Plans are pure and are not persisted or executed. Token figures are static estimates, and next-tool prediction has no journal history wired yet. |
 | Research studio: documentation lifecycle | Verified with deterministic templates | Six stages run end to end through the API and the browser. Each stage has an execution state, a behaviour profile, versioned documents, context inheritance, revision conflicts, section regeneration, invalidation, cancellation, bounded retry and repair, and recovery of interrupted runs. EV-SM-01…23 are in [evals/state-management](../evals/state-management/catalog.json). Live-model generation is **unverified**: no provider is bundled because adding `@anthropic-ai/sdk` needs approval. The model path was exercised only with fake providers. |
-| External research API (`api/`) | Verified with fake providers | Bun and Hono serve all 33 operations in `external_openapi.yaml`. The runtime document matches the spec except for one recorded deviation. Durable jobs, consent and approval gates, idempotency, and webhook verification for 11 provider adapters are in place. No live provider calls or real participant data were used. See [api/README.md](../api/README.md). |
+| External research API (`api/`) | Verified with fake providers | Bun and Hono serve the 33 operations in `api/openapi/external_openapi.yaml`. The API defers project scope, phase state, findings and approvals to the workflow server under ADR 0004. It owns participant consent, evidence segments, jobs, integrations and synthesis drafts. No live provider calls or real participant data were used. See [api/README.md](../api/README.md). |
 | Full research path | Open | Repository authorisation, intake-to-evidence integration, review and consent contracts, and end-to-end research checks remain in the [high-priority triage](GAPS.md). G05 live capture is post-POC. |
 
 ## Per-project lifecycle

@@ -1,12 +1,12 @@
 # Userly LLM — Backend-first delivery PRD
 
-Status: Proposed / UNVERIFIED. Runtime: TypeScript/Bun. Owner: engineering supervisor.
+This is the authoritative PRD for Userly’s LLM integration. Repository governance and adopted ADRs govern implementation and release. The implementation uses TypeScript with the existing Node workflow server and Bun research API. Phase files record verification.
 
 The frontend is undergoing independent design work. Phases 00–12 are backend-only; Phase 13 is deferred. Do not edit React components, styles, navigation, browser clients or dist during backend delivery. Existing shared modules under src/workflow may be changed only with explicit contract ownership and compatibility review; prefer additive changes. Publish fixtures and contracts without requiring frontend changes.
 
 Preserve the original PRD requirements FR-01–14, four execution states, existing research methodology and governance. Anthropic and mock are the initial providers; additional providers and fallback remain optional after core validation. No new gateway package unless architecture reconciliation justifies it.
 
-All tasks are initially unverified. Inspect, reuse, implement only missing work, test, evaluate, refine and promote validated knowledge. Record original requirement mapping, changed files, commands, evidence, decisions and blockers. Security, testing and observability begin at phase 00 and are verified throughout. Phase dependencies are gates, not permission to defer cross-cutting controls.
+Task status changes require recorded evidence. Inspect, reuse, implement only missing work, test, evaluate, refine and promote validated knowledge. Record original requirement mapping, changed files, commands, evidence, decisions and blockers. Security, testing and observability begin at phase 00 and are verified throughout. Phase dependencies are gates, not permission to defer cross-cutting controls.
 
 ## Phase index
 
