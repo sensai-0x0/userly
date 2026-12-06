@@ -21,6 +21,7 @@ const glyphs = {
   info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0z M12 11v5 M12 8h.01',
   done: 'm5 12 4 4L19 6',
   spark: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
+  cycle: 'M4 12a8 8 0 0 1 14-5.3 M20 3v4h-4 M20 12a8 8 0 0 1-14 5.3 M4 21v-4h4',
 } as const;
 
 type IconName = keyof typeof glyphs;
@@ -36,6 +37,7 @@ export const projectViews = [
   { id: 'graph', label: 'Evidence graph', icon: 'graph', detail: 'Trace the path from a product goal to evidence.' },
   { id: 'drafts', label: 'Research drafts', icon: 'drafts', detail: 'Prepare a survey, protocol, or decision memo.' },
   { id: 'validate', label: 'Evidence checks', icon: 'check', detail: 'Check a brief and its citations locally.' },
+  { id: 'propagate', label: 'Change propagation', icon: 'cycle', detail: 'Push a change back and forward through every affected document.' },
 ] as const;
 
 const primaryLinks = [

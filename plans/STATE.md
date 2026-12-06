@@ -10,6 +10,7 @@ Updated 2026-12-06. The Userly research workbench and loopback API are available
 | Research engine | Verified on imported fixtures | Deterministic intake, methods, sampling and evidence checks passed. The two golden fixture suites and their expected rejections are part of the engine tests. |
 | Workflow runtime | Verified at the in-process boundary | A fixture project was created, assessed without changing state, checkpointed, reviewed by a scoped reviewer, and reloaded from SQLite with journal and denial audit history. |
 | Local service and workbench integration | Fixture slice | The single-page workbench opens an authenticated API view for scoped phase, lineage and history queries. Synthetic commands run through the SQLite-backed gate. Browser drafts retain their own persisted format. |
+| Change propagation | Planning only | `#project/propagate` plans a revision from any artifact. It can reach back to chosen upstream artifacts and then forward through dependants and nine derived documents (PRD, architecture, system design and others). A human/agent toggle renders plain-language steps or an ID-addressed sequence ending in one prompt per step. Plans are pure and are not persisted or executed. Token figures are static estimates, and next-tool prediction has no journal history wired yet. |
 | Full research path | Open | Repository authorisation, intake-to-evidence integration, review and consent contracts, and end-to-end research checks remain in the [high-priority triage](GAPS.md). G05 live capture is post-POC. |
 
 ## Per-project lifecycle
@@ -34,8 +35,8 @@ A successful command advances the project revision and appends a journal entry. 
 | Check | Observed result |
 | --- | --- |
 | Node 24 `npm ci` | Passed with a writable offline cache. The installed engine came from `packages/research-engine`. |
-| `npm test` | 5 passed, including the phase model check and the scoped, persistent G01 fixture smoke check. |
-| Production workbench and browser | `npm run build` passed, and all 10 Playwright workbench cases passed in local Chrome. |
+| `npm test` | 19 passed, including the phase model check, the scoped, persistent G01 fixture smoke check and 11 change-propagation checks. The new workflow modules have 100% line coverage. |
+| Production workbench and browser | `npm run build` passed, and all 13 Playwright cases passed in local Chrome, including the change-propagation toggle. |
 | Contract export | Parsed successfully with six engine schemas, eight workflow phases, and fourteen artifact kinds. |
 | Engine `bun run verify` | Typecheck passed. 260 tests passed, with 99.55% line coverage and 100% function coverage. The installed dependency versions came from the upstream local checkout. |
 | Backend TypeScript | Strict one-off check passed for `server/`, `src/workflow/` and the backend smoke test. The default app typecheck remains scoped to `src/`. |

@@ -104,7 +104,8 @@ export function App() {
           <main ref={main} tabIndex={-1} className="shell-main" id="workspace-content" aria-label={title}>
             <Suspense fallback={<div className="view-loading" role="status">Loading {title.toLowerCase()}…</div>}>
               {overview ? <WorkspaceOverview state={state} /> :
-                page === 'project' ? <ProjectWorkspace section={projectView.id} draftKind={detail} state={state} apply={apply} /> :
+                page === 'project' ? <ProjectWorkspace section={projectView.id} draftKind={detail} state={state} apply={apply}
+                  onNotice={(text, error = false) => setNotice({ text, error })} /> :
                 page === 'evaluations' ? <Evaluations key={section} suiteId={section ?? 'WORKSPACE'} /> :
                 page === 'methodology' ? <Methodology section={section ?? 'WORKSPACE'} /> :
                 page === 'plan' ? <PlanReference section={section ?? 'WORKSPACE'} contractId={detail} /> :

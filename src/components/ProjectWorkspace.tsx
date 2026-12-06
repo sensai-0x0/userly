@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'rea
 import type { ApplyChange } from '@src/App';
 import { HelpTip, Icon, projectViews } from './WorkspaceNavigation';
 import { EvidenceCheck } from './EvidenceCheck';
+import { ChangePropagation } from './ChangePropagation';
 import { IntakePanel } from './IntakePanel';
 import { downloadText, renderDraft } from '@src/research/drafts';
 import { githubFileUrl, isRouteCandidate } from '@src/research/repository';
@@ -15,8 +16,8 @@ const DependencyGraph = lazy(() => import('./DependencyGraph')
 
 type Section = (typeof projectViews)[number]['id'];
 
-export function ProjectWorkspace({ section, draftKind, state, apply }: {
-  section: Section; draftKind?: string; state: Workspace; apply: ApplyChange;
+export function ProjectWorkspace({ section, draftKind, state, apply, onNotice }: {
+  section: Section; draftKind?: string; state: Workspace; apply: ApplyChange; onNotice: (text: string, error?: boolean) => void;
 }) {
   const view = projectViews.find(({ id }) => id === section)!;
   return (
@@ -38,6 +39,7 @@ export function ProjectWorkspace({ section, draftKind, state, apply }: {
       )}
       {section === 'drafts' && <DraftPanel key={draftKind} initialKind={draftKind} state={state} apply={apply} />}
       {section === 'validate' && <EvidenceCheck />}
+      {section === 'propagate' && <ChangePropagation onNotice={onNotice} />}
     </div>
   );
 }

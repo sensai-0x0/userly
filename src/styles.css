@@ -493,3 +493,27 @@ button:not(:disabled) { cursor: pointer; }
   .runtime-phases, .runtime-lineage { grid-template-columns: 1fr; }
   .runtime-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Change propagation */
+.style-toggle { display: inline-flex; flex: none; margin: 0; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: #f1f3fa; }
+.style-toggle label { position: relative; cursor: pointer; }
+.style-toggle input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.style-toggle span { display: block; padding: 4px 14px; border-radius: 6px; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.style-toggle input:checked + span { background: var(--paper); color: var(--accent); box-shadow: 0 1px 2px rgb(23 32 54 / 14%); }
+.style-toggle input:focus-visible + span { outline: 3px solid #4d49cf; outline-offset: 2px; }
+.backtrack-choices { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.backtrack-choices legend { padding: 0 4px; font-size: .82rem; font-weight: 650; }
+.backtrack-choices legend span, .backtrack-choices small { color: var(--muted); font-weight: 500; }
+.backtrack-choices small { margin-left: 2px; font-size: .72rem; }
+.tool-sequence { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; counter-reset: step; }
+.tool-sequence li { display: flex; flex-direction: column; min-width: 9rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: .76rem; counter-increment: step; }
+.tool-sequence li strong::before { content: counter(step) ". "; color: var(--muted); }
+.tool-sequence li span { color: var(--muted); }
+.tool-sequence li[data-direction="backward"] { border-color: #e5c48c; background: #fff8ec; }
+.tool-sequence li[data-direction="origin"] { border-color: var(--accent); background: #f1f0ff; }
+.tool-sequence li[data-switch="true"] { margin-left: 10px; }
+.plan-section + .plan-section, .tool-sequence + .plan-section { margin-top: 14px; }
+.plan-section h3 { margin-bottom: 6px; font-size: .9rem; }
+.plan-section ul { padding-inline-start: 18px; }
+.plan-section .plan-checklist { list-style: none; padding-inline-start: 0; }
+.plan-section li + li { margin-top: 4px; }
