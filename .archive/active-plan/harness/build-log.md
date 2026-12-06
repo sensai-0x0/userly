@@ -162,3 +162,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Published `llm-provider-1`, `llm-event-1`, scoped HTTP route contracts and credential-free fixtures. Reused existing stage command and status routes. Configured the API conformance check to enforce the canonical OpenAPI and its root mirror.
 - Four contract cases, strict TypeScript, 107 root tests, API typecheck, the 33-path contract check and JSON schema export passed. Fixtures model replay and provisional output. Live stream handling remains in BE-08.
+
+## 2026-12-07 / Codex / LLM-03 persistence and migrations
+
+- Added the forward-only invocation migration and SQLite task, context, attempt, artifact pointer, event, instruction and reservation store. Existing stage and workflow tables retain their ownership.
+- Six storage tests and strict TypeScript passed. The root suite passed 113 tests. Checks included backup/restore, competing worker reservations, restart recovery, replay, tenant isolation and retention. No real data was used. BE-04 is dependency-ready.

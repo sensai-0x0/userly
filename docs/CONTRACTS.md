@@ -30,6 +30,10 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 
 `bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../llm/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
 
+## LLM invocation persistence
+
+The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and attempt metadata, provenance pointers, scoped events, instructions and budget reservations in the workflow database. Its additive migration is independent of the documentation schema version. The documentation and workflow stores own canonical artifact revisions and approvals.
+
 ## Integration gaps that affect correctness
 
 - Real-source evidence requires an authorised source and a durable binding to the repository pin or approved collection. The local registry covers synthetic fixtures. Repository snapshot `scopeRef` still requires a server-side lookup and authorisation. Independent workflow reviews use the runner's review record, and upstream engine file reviews are reference formats.
