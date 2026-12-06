@@ -142,9 +142,9 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
 }
 
 /** The research studio: lifecycle, document, collaborator and inspector over authoritative state. */
-export function StageWorkspace({ session, onSession, section, onNotice }: {
+export function StageWorkspace({ session, onSession, section, onNotice, studyId }: {
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void;
-  section?: string; onNotice: (text: string) => void;
+  section?: string; onNotice: (text: string) => void; studyId?: string;
 }) {
   const parsed = lifecycleStage.safeParse(section);
   const stage: LifecycleStage = parsed.success ? parsed.data : 'ideation';
@@ -158,7 +158,18 @@ export function StageWorkspace({ session, onSession, section, onNotice }: {
       {session
         ? <ConnectedStudio key={session.projectId} session={session} stage={stage} onNotice={onNotice}
           onDisconnect={() => onSession(null)} />
-        : <StudioConnect onConnect={onSession} />}
+        : (
+          <section className="empty-panel" aria-labelledby="docs-offline-heading">
+            <h2 id="docs-offline-heading">Documentation needs the workflow service</h2>
+            <p>Each stage drafts long-form documentation with a stage collaborator and keeps its revisions in the workflow service.
+              Your brief, snapshot and drafts keep working in this browser without it.</p>
+            <a className="button-quiet" href="#studio">Back to the Studio workspace</a>
+            <details className="work-details docs-connect">
+              <summary>Connect with a credential</summary>
+              <StudioConnect onConnect={onSession} studyId={studyId} />
+            </details>
+          </section>
+        )}
     </div>
   );
 }

@@ -6,7 +6,8 @@ const token = 'studio-e2e-credential-0001';
 
 async function connect(page: Page, project: string, create: boolean) {
   await page.goto('/#studio/ideation');
-  await page.getByLabel('Project ID').fill(project);
+  await page.getByText('Connect with a credential', { exact: true }).click();
+  await page.getByLabel('Study ID').fill(project);
   await page.getByLabel('Bearer credential').fill(token);
   if (create) {
     await page.getByLabel('Create a synthetic fixture').check();

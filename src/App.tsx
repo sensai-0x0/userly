@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import { WorkspaceNavigation } from '@src/components/WorkspaceNavigation';
 import { WorkspaceSearch } from '@src/components/WorkspaceSearch';
 import { AreaTabs, IntegrationsSettings, LibraryIndex, NotFound, ResearchActivities, SettingsIndex } from '@src/components/AreaPages';
-import { StudioHome } from '@src/components/StudioHome';
+import { StudyWorkspace } from '@src/components/StudyWorkspace';
 import { WorkspaceOverview } from '@src/components/WorkspaceOverview';
 import { ShellHeader } from '@src/components/ShellHeader';
 import { Toast, type Notice } from '@src/components/ui/Toast';
@@ -147,11 +147,11 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
   switch (route.area) {
     case 'home': return <WorkspaceOverview state={state} progress={progress} />;
     case 'studio':
-      if (route.view === 'stage') return <StageWorkspace session={session} onSession={onSession} section={route.section} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'stage') return <StageWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
       if (route.view === 'frame') return project('intake');
       if (route.view === 'codebase') return project('repository');
       if (route.view === 'artifacts') return project('drafts', route.section);
-      return <StudioHome progress={progress} />;
+      return <StudyWorkspace state={state} progress={progress} apply={apply} />;
     case 'knowledge':
       if (route.view === 'evidence') return project('graph');
       if (route.view === 'checks') return project('validate');
@@ -163,7 +163,7 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
       if (route.view === 'methodology') return <Methodology />;
       return <LibraryIndex />;
     case 'settings':
-      if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
       if (route.view === 'integrations') return <IntegrationsSettings />;
       if (route.view === 'engine') return <Methodology developer section={route.section} />;
       if (route.view === 'plan') return <PlanReference section={route.section ?? 'WORKSPACE'} contractId={route.detail} />;

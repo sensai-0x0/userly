@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { z } from 'zod';
-import { assistanceResponse, eventInput, gateResultSchema, identifier, workflow, type AssistanceResponse, type Command, type PhaseId } from '@src/workflow/contracts';
+import { assistanceResponse, eventInput, gateResultSchema, workflow, type AssistanceResponse, type Command, type PhaseId } from '@src/workflow/contracts';
 import {
   artifactPage, auditPage, commandResponse, journalPage, lineageResponse, phaseDetail, projectSummary, revisionTarget,
 } from '@src/workflow/http-contracts';
 import { projectPath, queryApi, type RuntimeSession } from '@src/research/runtime-client';
-import { HelpTip, Icon } from './WorkspaceNavigation';
+import { Icon } from './WorkspaceNavigation';
+import { StudioConnect } from './workspace/StudioConnect';
 
 type Summary = z.output<typeof projectSummary>;
 const views = [
@@ -42,9 +43,9 @@ function QueryState({ pending, error }: { pending: boolean; error?: string }) {
   return pending ? <p className="work-note" role="status">Loading workflow records…</p> : null;
 }
 
-export function RuntimeWorkspace({ session, onSession, section, onNotice }: {
+export function RuntimeWorkspace({ session, onSession, section, onNotice, studyId }: {
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void;
-  section?: string; onNotice: (text: string) => void;
+  section?: string; onNotice: (text: string) => void; studyId?: string;
 }) {
   return (
     <div className="project-page runtime-page">
@@ -54,63 +55,9 @@ export function RuntimeWorkspace({ session, onSession, section, onNotice }: {
       </header>
       {session
         ? <ConnectedWorkspace key={session.projectId} session={session} section={section} onNotice={onNotice} onDisconnect={() => onSession(null)} />
-        : <ConnectWorkspace onConnect={onSession} />}
+        : <><StudioConnect onConnect={onSession} studyId={studyId} />
+          <p className="area-note">An author credential can create a synthetic fixture. Use an independently scoped reviewer credential for review.</p></>}
     </div>
-  );
-}
-
-function ConnectWorkspace({ onConnect }: { onConnect: (session: RuntimeSession) => void }) {
-  const [create, setCreate] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-
-  async function connect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const projectId = String(values.get('project') ?? '').trim();
-    const token = String(values.get('token') ?? '').trim();
-    if (!identifier.safeParse(projectId).success) {
-      setError('Use a project ID with up to 63 lowercase letters, digits, hyphens, or underscores.');
-      return;
-    }
-    const session = { token, projectId };
-    setPending(true);
-    setError('');
-    try {
-      if (create) {
-        await queryApi('/projects', projectSummary, {
-          token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
-        });
-      } else {
-        await queryApi(projectPath(session), projectSummary, { token });
-      }
-      onConnect(session);
-    } catch (error) {
-      setError(message(error));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <section className="work-card" aria-labelledby="connect-heading">
-      <div className="work-heading">
-        <div><h2 id="connect-heading">Connect a local project</h2><p>Your API credential is held in memory for this tab.</p></div>
-        <HelpTip label="About workflow credentials">An author credential can create a synthetic fixture. Use an independently scoped reviewer credential for review.</HelpTip>
-      </div>
-      <form className="work-form" onSubmit={connect}>
-        <fieldset className="fields form-fields" disabled={pending}>
-          <label>Project ID<input name="project" required maxLength={63} autoCapitalize="none" spellCheck={false} placeholder="study-fixture" /></label>
-          <label>Bearer credential<input type="password" name="token" required minLength={16} maxLength={512} autoComplete="off" /></label>
-          <label className="check wide"><input type="checkbox" checked={create} onChange={(event) => setCreate(event.target.checked)} />Create a synthetic fixture</label>
-          {create && <label className="wide">Fixture name<input name="name" required maxLength={180} /></label>}
-        </fieldset>
-        <div className="work-actions"><button type="submit" className="work-primary" disabled={pending}>
-          {pending ? 'Connecting…' : create ? 'Create & connect' : 'Connect'}
-        </button></div>
-        {error && <p className="work-error" role="alert">{error}</p>}
-      </form>
-    </section>
   );
 }
 

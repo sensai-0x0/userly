@@ -95,7 +95,7 @@ test('test_workspace_05', async ({ page }) => {
     constraints: ['Moderated web sessions'],
     privacy_posture: 'Separate consent and store pseudonymous notes',
   };
-  await page.getByLabel('Project slug').fill(context.project);
+  await page.getByLabel('Study ID').fill(context.project);
   await page.getByLabel('Product', { exact: true }).fill(context.product);
   await page.getByLabel('Decision to inform').fill(context.decision);
   await page.getByLabel('Web journey').fill('Checkout');

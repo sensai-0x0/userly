@@ -4,8 +4,12 @@ import { errorMessage, requestApi } from '@src/research/stage-client';
 import { identifier } from '@src/workflow/contracts';
 import { projectSummary } from '@src/workflow/http-contracts';
 
-/** Connect the studio to a local project. The credential stays in memory for this tab only. */
-export function StudioConnect({ onConnect }: { onConnect: (session: RuntimeSession) => void }) {
+/**
+ * The one form that connects this tab to the workflow service, used by Settings
+ * and by the documentation stages. The study ID is prefilled from the brief, so
+ * a study is named once. The credential stays in memory for this tab only.
+ */
+export function StudioConnect({ onConnect, studyId }: { onConnect: (session: RuntimeSession) => void; studyId?: string }) {
   const [create, setCreate] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -17,7 +21,7 @@ export function StudioConnect({ onConnect }: { onConnect: (session: RuntimeSessi
     const projectId = String(values.get('project') ?? '').trim();
     const token = String(values.get('token') ?? '').trim();
     if (!identifier.safeParse(projectId).success) {
-      setError('Use a project ID with up to 63 lowercase letters, digits, hyphens, or underscores.');
+      setError('Use a study ID with up to 63 lowercase letters, digits, hyphens, or underscores.');
       return;
     }
     const session = { token, projectId };
@@ -44,14 +48,14 @@ export function StudioConnect({ onConnect }: { onConnect: (session: RuntimeSessi
     <section className="work-card" aria-labelledby="studio-connect-heading">
       <div className="work-heading">
         <div>
-          <h2 id="studio-connect-heading">Connect a local project</h2>
-          <p>Your API credential is held in memory for this tab and is never stored.</p>
+          <h2 id="studio-connect-heading">Connect the workflow service</h2>
+          <p>Authoritative records, review and history live in the workflow service. Your credential is held in memory for this tab and is never stored.</p>
         </div>
       </div>
       <form className="work-form" onSubmit={connect} aria-describedby={described}>
         <fieldset className="fields form-fields" disabled={pending}>
-          <label>Project ID<input name="project" required maxLength={63} autoCapitalize="none" spellCheck={false}
-            placeholder="study-fixture" aria-describedby={described} /></label>
+          <label>Study ID<input name="project" required maxLength={63} autoCapitalize="none" spellCheck={false}
+            defaultValue={studyId} placeholder="e.g. checkout-research" aria-describedby={described} /></label>
           <label>Bearer credential<input type="password" name="token" required minLength={16} maxLength={512}
             autoComplete="off" aria-describedby={described} /></label>
           <label className="check wide"><input type="checkbox" checked={create}

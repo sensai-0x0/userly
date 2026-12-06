@@ -7,7 +7,7 @@ import { downloadText } from '@src/research/drafts';
 import type { Brief, Workspace } from '@src/research/workspace';
 
 const labels: Record<string, string> = {
-  project: 'Project slug',
+  project: 'Study ID',
   product: 'Product',
   decision: 'Decision to inform',
   research_questions: 'Research questions',
@@ -71,7 +71,7 @@ export function IntakePanel({
         </div>
         <form className="work-form" onSubmit={submit}>
           <div className="fields">
-            <label>Project slug<input name="project" defaultValue={brief.project} placeholder="checkout-research" pattern="[a-z0-9][a-z0-9\-]{0,62}" maxLength={63} /></label>
+            <label>Study ID<input name="project" defaultValue={brief.project} placeholder="e.g. checkout-research" pattern="[a-z0-9][a-z0-9\-]{0,62}" maxLength={63} /></label>
             <label>Product<input name="product" defaultValue={brief.product} maxLength={120} /></label>
             <label>Decision to inform<input name="decision" defaultValue={brief.decision} maxLength={300} /></label>
             <label>Web journey<input name="journey" defaultValue={state.journey} maxLength={180} /></label>

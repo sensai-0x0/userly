@@ -8,7 +8,7 @@ branch: feat/redesign
 
 # Redesign state and future work
 
-Updated at the end of every phase of the [unified plan](userly-unified/README.md). Each entry records what is true in the running application now, how it was verified, and what remains. Evidence lives in [`userly-redesign/evidence/`](userly-redesign/evidence/).
+Updated at the end of every phase of the [unified plan](userly-unified/README.md). Each entry records what is true in the running application now, how it was verified, and what remains. Captured evidence exists for U0–U2 in [`userly-redesign/evidence/`](userly-redesign/evidence/). From U3 onward, phases are verified by the test suites and by inspecting the running application, without committed captures.
 
 ## Phase status
 
@@ -16,19 +16,21 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | --- | --- | --- | --- |
 | U0 Audit, stabilise and baseline | Done | `c816e24` | [audit](userly-redesign/audit.md) |
 | U1 Application shell and navigation | Done | `ae3097b` | [u1-shell](userly-unified/u1-shell.md) |
-| U2 Visual and interaction language | Done | see git log | [design guide](../design.md) §3, §4 |
-| U3 Intelligent Studio and intake | In progress | — | — |
-| U4 Lifecycle and motion | Not started | — | — |
+| U2 Visual and interaction language | Done | `cbb5bd6` | [design guide](../design.md) §3, §4 |
+| U3 Intelligent Studio and intake | Done | see git log | this file |
+| U4 Lifecycle and motion | Next | — | — |
 | U5 Living artifacts and research operations | Not started | — | — |
 | U6 Intelligence map | Not started | — | — |
 | U7 Insights and engineering feedback loop | Not started | — | — |
 | U8 Evaluate and release | Not started | — | — |
 
-## Current state (after U2)
+## Current state (after U3)
 
 **Navigation.** Four work areas (Home, Studio, Knowledge, Product impact) and two support areas (Library, Settings). Every legacy hash redirects in place, unknown hashes show *Page not found*, and the project switcher and search are present in every view at every width.
 
-**Studio.** The workspace shows the study as one lifecycle (Frame, Discover, Validate, Test, Build, Learn) with one next action. Framing, codebase and drafts are tabs. Documentation stages sit behind a disclosure and still open on a credential form when no workflow session exists.
+**Studio.** The workspace is the study brief. It leads with the objective (the decision), then the one next action with at most three decision-critical questions, then *What Userly knows*: known facts plus the unknowns that matter now, with the rest behind one toggle. Selecting a fact opens an inspector that says why it matters, which steps use it and where it came from, and lets you edit it in place. Hypotheses appear as *Assumptions to test*, marked *Untested*. Guidance is deterministic and comes from the stage dependencies. Opening or editing the Studio never calls a service or a model (tested). Framing, codebase and drafts remain as tabs for the full forms.
+
+**Workflow service connection.** One connect form, used by Settings and by the documentation stages. The study has one name, *Study ID*, prefilled from the brief. Documentation stages without a session explain what they need and keep the form behind *Connect with a credential*, so the research path never starts on a credential form.
 
 **Knowledge.** Intelligence map (the former project map, renamed only), evidence graph, evidence checks, and research activities grouped by purpose and marked *Not connected*.
 
@@ -40,6 +42,8 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 
 **Verification at U2.** 85 unit tests, typecheck and build passed. The browser suite passed 18 of 18. The U2 capture covered 48 route and viewport pairs with no serious axe findings and no overflow at 390px (`userly-redesign/evidence/u2/`).
 
+**Verification at U3.** 89 unit tests (including `study-brief.test.ts`), typecheck and build passed. The browser suite passed 19 of 19, including `studio-workspace.spec.ts`, which frames a study from the brief, checks focus moves to the inspector, finds no axe violations and confirms no service calls. The Studio was walked at 1280px and 390px on `localhost:5173`; on phones, selecting a fact now scrolls the inspector into view.
+
 ## Known gaps (cannot be built honestly yet)
 
 | Gap | Why | Owner |
@@ -47,15 +51,15 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | Research activities cannot run | The research service (`api/`) has no browser client, and it is being refactored under ADR 0004 in another session | Research API |
 | No outcome data | Nothing records whether a change shipped or was measured, so outcome states will show *Not recorded* | Backend |
 | One browser project | Switching between several draft projects needs a storage migration contract | Workflow contracts |
+| No conversational collaborator outside documentation stages | The Studio brief asks deterministic questions. A model-backed conversation needs an approved provider; it is not simulated | Approval needed |
 | No live model | No provider is bundled; documentation stages run on deterministic templates | Approval needed for `@anthropic-ai/sdk` |
-| Research intake is still one long form | U3 makes the Studio brief the main path; the full form stays for completeness | U3 |
+| Research intake is still one long form | The Studio brief is now the main path; the full form remains under Research intake for survey sizing and methods | Kept by design |
 | Credential entry by hand | There is no sign-in flow; session tokens are held in memory | Backend |
 
 ## Future work
 
-1. **U3.** Studio reuses known context before asking, shows objective, known facts, uncertainty and next action, and moves the credential form out of the research path. Resolve "Project ID" versus "Project slug".
-2. **U4.** One state experience for INACTIVE, ACTIVE, FINISHED and ERROR across browser steps and studio stages, plus reconnection when polling fails.
-3. **U5.** Drafts become readable, versioned artifacts with provenance and glance, explore, inspect and technical levels.
-4. **U6.** The intelligence map reveals gaps, contradictions and changes, with a non-graph alternative.
-5. **U7.** Trace a finding through evidence, decision and outcome. Close the Learn → Frame loop.
-6. **U8.** End-to-end journeys for founder, researcher and engineer; baseline versus final comparison; release notes.
+1. **U4.** One state experience for INACTIVE, ACTIVE, FINISHED and ERROR across browser steps and studio stages, plus reconnection when polling fails.
+2. **U5.** Drafts become readable, versioned artifacts with provenance and glance, explore, inspect and technical levels.
+3. **U6.** The intelligence map reveals gaps, contradictions and changes, with a non-graph alternative.
+4. **U7.** Trace a finding through evidence, decision and outcome. Close the Learn → Frame loop.
+5. **U8.** End-to-end journeys for founder, researcher and engineer; baseline versus final comparison; release notes.

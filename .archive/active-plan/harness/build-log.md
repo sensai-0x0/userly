@@ -141,3 +141,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Scope: seven-step type scale, three weights, `--r-xs`/`--r-pill` radii and `--z-*` layer tokens applied across every stylesheet and enforced by `tests/design-tokens.test.ts`. Neutral badges, one page-heading pattern with a one-line description, underlined secondary tabs, transform-only entrances for persistent chrome, and matching titles ("Workflow service", "Documentation stages"). `docs/design.md` updated to the unified tokens, shell and routes.
 - Observed results (Node 24.7): `bun run test` passed 85. `bun run build` passed. Playwright passed 18 of 18. The capture in `docs/design/userly-redesign/evidence/u2/` (48 route and viewport pairs) reported no axe violations and no horizontal overflow at 390px.
+
+## 2026-12-07 / Claude Code / Redesign U3: intelligent Studio and intake
+
+- Scope: the Studio workspace is now the study brief (`src/research/study-brief.ts`, `src/components/StudyWorkspace.tsx`): objective, next action with at most three decision-critical questions, known facts and relevant unknowns, a selection-aware inspector with in-place editing, and hypotheses shown as untested assumptions. The two duplicate connect forms became one (`StudioConnect`), named *Study ID* and prefilled from the brief; documentation stages without a session explain the need and keep the form behind a disclosure. Evidence capture was stopped at the user's request.
+- Observed results (Node 24.7): `bun run test` passed 89. `bun run build` passed. Playwright passed 19 of 19, including the new `studio-workspace.spec.ts` (no axe violations, no service calls on open or edit).

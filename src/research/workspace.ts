@@ -90,7 +90,7 @@ export function updateBrief(state: Workspace, brief: Brief, journey: string): Wo
   const parsed = ResearchContextDraft.safeParse(brief);
   if (!parsed.success) throw new Error('Fix the invalid intake fields before saving.');
   if (state.brief.project && state.brief.project !== parsed.data.project && (state.snapshots.length > 0 || state.drafts.length > 0)) {
-    throw new Error('Keep the project slug stable after saving a snapshot or draft.');
+    throw new Error('Keep the study ID stable after saving a snapshot or draft.');
   }
   return {
     ...state, brief: parsed.data, journey,

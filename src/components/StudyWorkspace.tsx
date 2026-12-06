@@ -20,6 +20,11 @@ export function StudyWorkspace({ state, progress, apply }: { state: Workspace; p
   const [userSelected, setUserSelected] = useState(false);
   const select = (id: FactId) => { setSelected(id); setUserSelected(true); };
   const fact = brief.facts.find((item) => item.id === selected) ?? brief.facts[0];
+  // Show what is known and what matters now. Other unknowns wait behind one toggle.
+  const [showAll, setShowAll] = useState(false);
+  const relevant = new Set<FactId>([...brief.known, ...brief.questions].map((item) => item.id).concat(selected));
+  const visibleFacts = showAll ? brief.facts : brief.facts.filter((item) => relevant.has(item.id));
+  const hiddenCount = brief.facts.length - visibleFacts.length;
   const stageTitles = new Map(progress.stages.map((stage) => [stage.id, stage.title]));
 
   return (
@@ -44,7 +49,7 @@ export function StudyWorkspace({ state, progress, apply }: { state: Workspace; p
               <p>Select a fact to see why it matters and edit it.</p>
             </div>
             <ul className="fact-list">
-              {brief.facts.map((item) => (
+              {visibleFacts.map((item) => (
                 <li key={item.id}>
                   <button type="button" className="fact" aria-pressed={item.id === selected} data-known={item.known}
                     onClick={() => select(item.id)}>
@@ -54,6 +59,11 @@ export function StudyWorkspace({ state, progress, apply }: { state: Workspace; p
                 </li>
               ))}
             </ul>
+            {(hiddenCount > 0 || showAll) && (
+              <button type="button" className="studio-link fact-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+                {showAll ? 'Show only what matters now' : `Show ${hiddenCount} more unknown ${hiddenCount === 1 ? 'fact' : 'facts'}`}
+              </button>
+            )}
           </section>
 
           {brief.assumptions.length > 0 && (
@@ -114,7 +124,12 @@ function FactInspector({ fact, state, stageTitles, apply, focusOnMount }: {
   const field = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
   const errorId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (focusOnMount) heading.current?.focus({ preventScroll: true }); }, [focusOnMount]);
+  useEffect(() => {
+    if (!focusOnMount || !heading.current) return;
+    // On one-column layouts the inspector sits below the brief, so bring it into view.
+    heading.current.focus({ preventScroll: true });
+    heading.current.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [focusOnMount]);
 
   function save(event: FormEvent) {
     event.preventDefault();
@@ -152,7 +167,7 @@ function FactInspector({ fact, state, stageTitles, apply, focusOnMount }: {
             : <input id={'fact-' + fact.id} ref={field} maxLength={300} value={draft}
               aria-describedby={error ? errorId : undefined} onChange={(event) => setDraft(event.target.value)} />}
           <div className="work-actions">
-            <button type="submit" className="work-primary">Save {fact.label.toLowerCase()}</button>
+            <button type="submit" className="button-primary">Save {fact.label.toLowerCase()}</button>
           </div>
           {error && <p className="work-error" id={errorId} role="alert">{error}</p>}
           <p className="area-note">Saved in this browser as your text. Leave it empty to keep it as an explicit unknown.</p>
