@@ -1,9 +1,11 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lanes, type ProjectProgress, type Stage, type StageStatus } from '@src/research/progress';
 import { phases } from '@src/planning';
-import { Icon } from './ui/Icon';
 import { StatusGlyph, statusLabels, statusShortLabels } from './ui/StatusGlyph';
 import { HelpTip } from './ui/Tooltip';
+import { ImpactPanel, MapOutline, UnderstandingRail } from './MapInsights';
+import { understanding } from '@src/research/intelligence';
+import type { Workspace } from '@src/research/workspace';
 
 interface Edge { id: string; source: string; target: string; d: string; settled: boolean }
 
@@ -79,10 +81,13 @@ function useEdges(stages: readonly Stage[]) {
   return { board, edges, register };
 }
 
-export function ProjectMap({ progress }: { progress: ProjectProgress }) {
+export function ProjectMap({ progress, state }: { progress: ProjectProgress; state: Workspace }) {
   const { stages, next } = progress;
   const { board, edges, register } = useEdges(stages);
   const [focus, setFocus] = useState<string | null>(null);
+  const [view, setView] = useState<'map' | 'outline'>('map');
+  const insight = useMemo(() => understanding(state, progress), [state, progress]);
+  const focused = stages.find((stage) => stage.id === focus);
   const trail = useMemo(() => (focus ? lineage(stages, focus) : null), [focus, stages]);
   const share = progress.total ? Math.round((progress.settled / progress.total) * 100) : 0;
 
@@ -105,6 +110,18 @@ export function ProjectMap({ progress }: { progress: ProjectProgress }) {
         </div>
       </header>
 
+      <div className="map-toolbar">
+        <fieldset className="level-switch">
+          <legend className="sr-only">Show the map as</legend>
+          {(['map', 'outline'] as const).map((id) => (
+            <label key={id}><input type="radio" name="map-view" value={id} checked={view === id} onChange={() => setView(id)} />
+              <span>{id === 'map' ? 'Map' : 'Outline'}</span></label>
+          ))}
+        </fieldset>
+        <ImpactPanel stage={focused} progress={progress} />
+      </div>
+
+      {view === 'outline' ? <MapOutline progress={progress} onFocus={setFocus} /> : <>
       <div className="map-board-scroll">
         <div className="map-board" ref={board} data-tracing={trail ? 'true' : undefined}>
           <svg className="map-edges" aria-hidden="true">
@@ -158,8 +175,10 @@ export function ProjectMap({ progress }: { progress: ProjectProgress }) {
         <HelpTip label="About drafted steps" placement="top">
           A drafted step has a saved local draft. It passes its gate only after reviewed participant evidence and human approval.
         </HelpTip>
-        <a className="map-graph-link" href="#knowledge/evidence"><Icon name="graph" size={16} />Open the evidence graph</a>
       </footer>
+      </>}
+
+      <UnderstandingRail understanding={insight} />
     </div>
   );
 }

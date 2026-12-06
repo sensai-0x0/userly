@@ -159,7 +159,7 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
       if (route.view === 'evidence') return project('graph');
       if (route.view === 'checks') return project('validate');
       if (route.view === 'activities') return <ResearchActivities />;
-      return <ProjectMap progress={progress} />;
+      return <ProjectMap progress={progress} state={state} />;
     case 'impact': return project('propagate');
     case 'library':
       if (route.view === 'guide') return <PhaseGuide phase={phaseFromHash('#' + route.section)} />;

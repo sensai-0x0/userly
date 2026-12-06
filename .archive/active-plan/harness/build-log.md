@@ -156,3 +156,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Scope: research drafts became an artifact library with append-only versions, changed-input provenance from each version's input key, search, and four depths (glance, explore, inspect, technical). Plans are marked as interpretation and evidence is shown apart. Consent and the research activity that would run each artifact (not connected) appear where relevant. The duplicated step strip on the drafts view was removed.
 - Observed results (Node 24.7): `bun run test` passed 99. Typecheck passed. Playwright passed 23 of 23.
+
+## 2026-12-07 / Claude Code / Redesign U6: intelligence map
+
+- Scope: the Knowledge map gained impact for the focused step, a Map/Outline switch (non-graph alternative), and an understanding rail of gaps, contradictions, assumptions versus evidence, and a change timeline, all derived from saved state in `src/research/intelligence.ts`. The frontend redesign work moved from `feat/llm` to `feat/redesign-frontend` at the project owner's request.
+- Observed results (Node 24.7): `bun run test` passed 104. Typecheck passed. Playwright passed 24 of 24. A layout shift in the map toolbar that swallowed clicks was found in the running app and fixed.

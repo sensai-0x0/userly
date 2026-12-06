@@ -68,3 +68,38 @@
   .map-lane ul { gap: 10px; }
   .map-graph-link { margin-left: 0; }
 }
+
+/* Intelligence map: view switch, impact of the focused step, outline and understanding */
+/* Top-aligned, and the panel keeps one height, so nothing shifts under the pointer when focus changes. */
+.map-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; margin: 4px 0 14px; }
+.impact-panel { display: grid; flex: 1; gap: 2px; align-content: start; min-width: min(100%, 320px); min-height: 78px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-size: var(--text-sm); animation: expand-in .18s var(--ease-out) both; }
+.impact-panel span { color: var(--ink-2); }
+.impact-idle { display: flex; align-items: flex-start; color: var(--muted); border-style: dashed; background: transparent; animation: none; }
+.map-outline { display: grid; gap: 18px; padding: 0; list-style: none; }
+.map-outline > li > ul { display: grid; gap: 6px; padding: 0; list-style: none; }
+.map-outline > li > ul > li { display: grid; grid-template-columns: minmax(0, 1.2fr) 11rem minmax(0, 2fr); align-items: baseline; gap: 4px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-size: var(--text-sm); }
+.map-outline a { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; text-decoration: none; }
+.map-outline a:hover { color: var(--accent-strong); text-decoration: underline; }
+.outline-status { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.map-outline li[data-status="waiting"] .outline-status { color: var(--hold); }
+.outline-relations { color: var(--ink-2); }
+.understanding { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.understanding > section { display: grid; align-content: start; gap: 8px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.understanding h2 { display: flex; align-items: center; gap: 8px; }
+.understanding h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.understanding-count { padding: 0 7px; border-radius: var(--r-pill); color: var(--ink-2); background: var(--surface-sunk); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.understanding ul, .change-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.understanding li { display: grid; gap: 1px; font-size: var(--text-sm); }
+.understanding li > a { font-weight: 600; }
+.understanding li > span, .understanding p { color: var(--ink-2); font-size: var(--text-sm); }
+.understanding li[data-tone="hold"] > a { color: var(--hold); }
+.belief-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.change-list li { grid-template-columns: auto 1fr; column-gap: 10px; }
+.change-list time { grid-row: span 2; color: var(--muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .understanding { grid-template-columns: minmax(0, 1fr); }
+  .map-outline > li > ul > li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .belief-columns { grid-template-columns: minmax(0, 1fr); }
+}
