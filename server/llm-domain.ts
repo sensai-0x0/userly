@@ -6,6 +6,7 @@ import { documentRevision, inputRevisions } from '../src/workflow/documents.ts';
 import { exceptionCode } from '../src/workflow/exceptions.ts';
 import { runIdSchema } from '../src/workflow/execution.ts';
 import { lifecycleStage } from '../src/workflow/lifecycle.ts';
+import { gatewayFailureCode, instructionText } from '../src/workflow/llm-http-contracts.ts';
 import { runOperations } from '../src/workflow/runs.ts';
 import { hashPayload } from './digest.ts';
 
@@ -122,7 +123,7 @@ const instructionBase = z.strictObject({
   instructionId: z.uuid(),
   sequence: revision,
   author: identifier,
-  text: z.string().trim().min(1).max(4_000),
+  text: instructionText,
   queuedAt: timestamp,
 });
 
@@ -159,7 +160,7 @@ const finishedAttempt = attemptBase.extend({ finishedAt: timestamp, usage: invoc
 export const invocationAttempt = z.discriminatedUnion('status', [
   attemptBase.extend({ status: z.literal('reserved') }),
   finishedAttempt.extend({ status: z.literal('succeeded') }),
-  finishedAttempt.extend({ status: z.literal('failed'), failure: exceptionCode.exclude(['CANCELLED']) }),
+  finishedAttempt.extend({ status: z.literal('failed'), failure: z.union([exceptionCode.exclude(['CANCELLED']), gatewayFailureCode]) }),
   finishedAttempt.extend({ status: z.literal('cancelled') }),
 ]).refine(
   (attempt) => attempt.status === 'reserved' || Date.parse(attempt.finishedAt) >= Date.parse(attempt.startedAt),

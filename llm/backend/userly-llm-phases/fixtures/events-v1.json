@@ -1,0 +1,337 @@
+{
+  "success": [
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 1,
+      "at": "2026-12-07T10:00:01.000Z",
+      "type": "run.started",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 2,
+      "at": "2026-12-07T10:00:02.000Z",
+      "type": "context.prepared",
+      "durability": "durable",
+      "data": {
+        "referenceCount": 3
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 3,
+      "at": "2026-12-07T10:00:03.000Z",
+      "type": "task.started",
+      "durability": "durable",
+      "data": {
+        "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 4,
+      "at": "2026-12-07T10:00:04.000Z",
+      "type": "text.delta",
+      "durability": "provisional",
+      "data": {
+        "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0",
+        "text": "Synthetic draft for the sample decision."
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 5,
+      "at": "2026-12-07T10:00:05.000Z",
+      "type": "artifact.created",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation",
+        "revision": 1
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 6,
+      "at": "2026-12-07T10:00:06.000Z",
+      "type": "usage.updated",
+      "durability": "durable",
+      "data": {
+        "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0",
+        "status": "reported"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 7,
+      "at": "2026-12-07T10:00:07.000Z",
+      "type": "run.completed",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation",
+        "revision": 1
+      }
+    }
+  ],
+  "approval": [
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 1,
+      "at": "2026-12-07T10:00:01.000Z",
+      "type": "run.started",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 2,
+      "at": "2026-12-07T10:00:02.000Z",
+      "type": "context.prepared",
+      "durability": "durable",
+      "data": {
+        "referenceCount": 3
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 3,
+      "at": "2026-12-07T10:00:03.000Z",
+      "type": "task.started",
+      "durability": "durable",
+      "data": {
+        "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 4,
+      "at": "2026-12-07T10:00:04.000Z",
+      "type": "artifact.created",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation",
+        "revision": 1
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 5,
+      "at": "2026-12-07T10:00:05.000Z",
+      "type": "approval.required",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation",
+        "revision": 1
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 6,
+      "at": "2026-12-07T10:00:06.000Z",
+      "type": "run.completed",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation",
+        "revision": 1
+      }
+    }
+  ],
+  "cancelled": [
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 1,
+      "at": "2026-12-07T10:00:01.000Z",
+      "type": "run.started",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 2,
+      "at": "2026-12-07T10:00:02.000Z",
+      "type": "context.prepared",
+      "durability": "durable",
+      "data": {
+        "referenceCount": 3
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 3,
+      "at": "2026-12-07T10:00:03.000Z",
+      "type": "task.started",
+      "durability": "durable",
+      "data": {
+        "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 4,
+      "at": "2026-12-07T10:00:04.000Z",
+      "type": "run.cancelled",
+      "durability": "durable",
+      "data": {
+        "checkpointRevision": 2
+      }
+    }
+  ],
+  "error": [
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 1,
+      "at": "2026-12-07T10:00:01.000Z",
+      "type": "run.started",
+      "durability": "durable",
+      "data": {
+        "stage": "ideation"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 2,
+      "at": "2026-12-07T10:00:02.000Z",
+      "type": "context.prepared",
+      "durability": "durable",
+      "data": {
+        "referenceCount": 3
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 3,
+      "at": "2026-12-07T10:00:03.000Z",
+      "type": "task.started",
+      "durability": "durable",
+      "data": {
+        "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0"
+      }
+    },
+    {
+      "schemaVersion": "llm-event-1",
+      "runId": "run_fixture01",
+      "sequence": 4,
+      "at": "2026-12-07T10:00:04.000Z",
+      "type": "run.failed",
+      "durability": "durable",
+      "data": {
+        "code": "MODEL_TIMEOUT",
+        "recoverable": true
+      }
+    }
+  ],
+  "reconnect": {
+    "firstConnection": [
+      {
+        "schemaVersion": "llm-event-1",
+        "runId": "run_fixture01",
+        "sequence": 1,
+        "at": "2026-12-07T10:00:01.000Z",
+        "type": "run.started",
+        "durability": "durable",
+        "data": {
+          "stage": "ideation"
+        }
+      },
+      {
+        "schemaVersion": "llm-event-1",
+        "runId": "run_fixture01",
+        "sequence": 2,
+        "at": "2026-12-07T10:00:02.000Z",
+        "type": "context.prepared",
+        "durability": "durable",
+        "data": {
+          "referenceCount": 3
+        }
+      },
+      {
+        "schemaVersion": "llm-event-1",
+        "runId": "run_fixture01",
+        "sequence": 3,
+        "at": "2026-12-07T10:00:03.000Z",
+        "type": "task.started",
+        "durability": "durable",
+        "data": {
+          "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0"
+        }
+      },
+      {
+        "schemaVersion": "llm-event-1",
+        "runId": "run_fixture01",
+        "sequence": 4,
+        "at": "2026-12-07T10:00:04.000Z",
+        "type": "text.delta",
+        "durability": "provisional",
+        "data": {
+          "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0",
+          "text": "Synthetic draft for the sample decision."
+        }
+      }
+    ],
+    "lastEventId": "3",
+    "secondConnection": [
+      {
+        "schemaVersion": "llm-event-1",
+        "runId": "run_fixture01",
+        "sequence": 5,
+        "at": "2026-12-07T10:00:05.000Z",
+        "type": "artifact.created",
+        "durability": "durable",
+        "data": {
+          "stage": "ideation",
+          "revision": 1
+        }
+      },
+      {
+        "schemaVersion": "llm-event-1",
+        "runId": "run_fixture01",
+        "sequence": 6,
+        "at": "2026-12-07T10:00:06.000Z",
+        "type": "usage.updated",
+        "durability": "durable",
+        "data": {
+          "taskId": "9d3fcf57-9f07-4fb0-8e89-4e353982f3e0",
+          "status": "reported"
+        }
+      },
+      {
+        "schemaVersion": "llm-event-1",
+        "runId": "run_fixture01",
+        "sequence": 7,
+        "at": "2026-12-07T10:00:07.000Z",
+        "type": "run.completed",
+        "durability": "durable",
+        "data": {
+          "stage": "ideation",
+          "revision": 1
+        }
+      }
+    ]
+  }
+}

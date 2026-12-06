@@ -157,3 +157,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added `server/llm-domain.ts` with scoped invocation task, attempt and instruction identities, context digests, versioned prompt/configuration references, artifact and evidence pointers, and budget/usage records. Reused owner IDs, review authority and the existing four-state reducer.
 - Five focused tests, a strict domain TypeScript check and all 103 root tests passed. No fixture progressed through a research gate. BE-02 can publish the corresponding schemas and fixture contracts.
+
+## 2026-12-07 / Codex / LLM-02 contracts and fixtures
+
+- Published `llm-provider-1`, `llm-event-1`, scoped HTTP route contracts and credential-free fixtures. Reused existing stage command and status routes. Configured the API conformance check to enforce the canonical OpenAPI and its root mirror.
+- Four contract cases, strict TypeScript, 107 root tests, API typecheck, the 33-path contract check and JSON schema export passed. Fixtures model replay and provisional output. Live stream handling remains in BE-08.

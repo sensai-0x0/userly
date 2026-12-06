@@ -26,6 +26,10 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 - Send `register_evidence` as a scoped author with one Sensai `EvidenceItem` in `data`. In fixture projects, a source has the form `<kind>:fixture:<slug>`. Register `survey` for Survey, `observation` or `interview` for Usability, and `doc` for Development or Deployment verification. Register corrections under new IDs. Reusing an ID cannot overwrite its source.
 - Readouts accept `E<n>` in `sourceRef`, and build and deployment verification accept it in `evidenceRef`. The gate resolves each ID within the current project and phase. Synthesis `findings[].evidenceRefs` can cite a reviewed readout's `E<n>` or a reviewed research artifact ID. The gate records the reviewed artifact ID in lineage and rechecks consent. Older opaque source and verification references are supported in fixtures.
 
+## LLM contract exports
+
+`bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../llm/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
+
 ## Integration gaps that affect correctness
 
 - Real-source evidence requires an authorised source and a durable binding to the repository pin or approved collection. The local registry covers synthetic fixtures. Repository snapshot `scopeRef` still requires a server-side lookup and authorisation. Independent workflow reviews use the runner's review record, and upstream engine file reviews are reference formats.
