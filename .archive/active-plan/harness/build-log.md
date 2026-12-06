@@ -172,3 +172,20 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added typed environment configuration, model profiles and metadata-only readiness to the workflow process. Disabled mode needs no credentials, test defaults to mock, and production rejects mock. The environment template documents server-only injection.
 - Strict backend TypeScript, four configuration tests, all 117 root tests and the app build passed. Two synthetic credentials were absent from the built client files. Live invocation and deployment approval remain separate.
+
+## 2026-12-07 / Codex / LLM-05 local gateway verification
+
+- Added the workflow gateway and the Anthropic and deterministic adapters. Exact profile selection, policy denial, receipt validation, bounded retry and cancellation use the durable attempt and budget store. Removed direct Claude client creation from API startup composition.
+- Six focused gateway cases and strict TypeScript passed. Root tests passed 123, API tests passed 86 and the API's 33-path check and contract exports passed. No external inference or telemetry export ran.
+- BE-05 remains on HOLD. The owner limited this run to local verification. The live Anthropic smoke required by BE-05.03 remains open, so dependent phases have not started.
+- Renumbered the model gateway decision from ADR 0005 to 0006 because the research engine ownership work also uses ADR 0005. The approved gateway boundary is unchanged.
+
+- Follow-up: one approved synthetic `claude-haiku-5-5` request used the Git-ignored development credential, reserved within the US$0.01 ceiling and returned HTTP 400. There were zero automatic retries. A subsequent local change added redacted rejection categories.
+
+- The redacted diagnostic regression passed, bringing the workspace suite to 124 tests. The owner approved one further synthetic request under the original ceiling. Anthropic returned HTTP 400 and a billing-related rejection with no usage receipt. BE-05.03 remains on HOLD.
+
+## 2026-12-07 / Codex / LLM-05 live provider verification
+
+- Following restored API credit, the owner-authorised Claude Haiku 4.5 synthetic gateway smoke returned the expected structured output, four text deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 at the configured rates. BE-05 is verified.
+
+- Independent retest of the development credential. The first 30-second attempt timed out. The follow-up passed for `claude-haiku-5-5` at the original US$0.01 total ceiling, with two deltas, 256 input tokens, 16 output tokens and US$0.000034 in reported usage. No automatic retries.
