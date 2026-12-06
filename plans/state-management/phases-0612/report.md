@@ -98,7 +98,8 @@ New routes are under `/api/v1/projects/:id`:
 
 ## Remaining limitations
 
-1. **Live-model generation is unverified.** No provider is bundled: installing `@anthropic-ai/sdk` was not permitted in this session. `server/model-provider.ts` accepts a provider registry, and `USERLY_MODEL_PROVIDER` is reserved. Until a provider exists, `model` sections are filled from templates and labelled `origin: template`.
+1. **Live-model generation is unverified.** No provider is bundled: installing `@anthropic-ai/sdk` was not permitted in this session. `server/model-provider.ts` accepts a provider registry, and `USERLY_MODEL_PROVIDER` is reserved. Until a provider exists, `model` sections are filled from templates and labelled `origin: template`. **Owner decision (2026-12-07): deferred.** The project keeps deterministic templates for now, and live-model verification is out of scope until a provider is approved.
+0. **Merge into develop:** the owner will fast-forward develop from the `ui-updates` worktree (`git merge --ff-only feat/state-aware-workspace`), because this session cannot update a branch checked out there.
 2. **Open review items:**
    - L3: approval has no compare-and-swap.
    - L4: snapshots read every revision, so requests slow down as history grows.
