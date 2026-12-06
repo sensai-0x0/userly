@@ -151,3 +151,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Scope: `src/research/step-state.ts` gives browser steps the studio's state vocabulary; Studio lifecycle steps expand in place with state, prerequisites, output and action. The studio workspace hook reconnects with a 1–30 s backoff and on `online`, shown as a calm status with *Try now*. Motion is limited to real changes (panel expansion, fact emergence, inspector entrance) and is removed under reduced motion. The code was committed by the project owner in `77f6f5e`.
 - Observed results (Node 24.7): `bun run test` passed 95. `bun run build` passed. Playwright passed 22 of 22, including recovery from aborted workspace reads, lifecycle expansion and reduced motion.
+
+## 2026-12-07 / Claude Code / Redesign U5: living artifacts and research operations
+
+- Scope: research drafts became an artifact library with append-only versions, changed-input provenance from each version's input key, search, and four depths (glance, explore, inspect, technical). Plans are marked as interpretation and evidence is shown apart. Consent and the research activity that would run each artifact (not connected) appear where relevant. The duplicated step strip on the drafts view was removed.
+- Observed results (Node 24.7): `bun run test` passed 99. Typecheck passed. Playwright passed 23 of 23.

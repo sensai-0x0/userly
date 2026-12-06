@@ -72,3 +72,11 @@ export function activitiesByPurpose(activities: readonly ResearchActivity[] = re
     purpose, ...purposeLabels[purpose], activities: activities.filter((activity) => activity.purpose === purpose),
   })).filter((group) => group.activities.length > 0);
 }
+
+/** The activity that would run an artifact's plan, if one exists. */
+const artifactActivities: Record<string, string> = { survey: 'survey', pmf: 'product-survey', usability: 'usability', live: 'product-survey' };
+
+export function activityForArtifact(kind: string): ResearchActivity | undefined {
+  const id = artifactActivities[kind];
+  return id ? researchActivities.find((activity) => activity.id === id) : undefined;
+}

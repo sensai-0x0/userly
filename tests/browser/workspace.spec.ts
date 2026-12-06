@@ -139,20 +139,26 @@ test('test_workspace_06', async ({ page }) => {
   await expect(selected).toContainText('Participant evidence pending');
 
   await page.goto('/#project/drafts');
-  await page.getByLabel('Draft type').selectOption({ label: 'Decision memo' });
+  const library = page.getByRole('complementary', { name: 'Artifact library' });
+  await library.getByRole('button', { name: /^Decision memo/ }).click();
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.reload();
-  await expect(page.getByText('Draft for review', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Decision memo · Current inputs', { exact: true })).toBeVisible();
+  await library.getByRole('button', { name: /^Decision memo/ }).click();
+  await expect(library.getByRole('button', { name: /^Decision memo/ })).toContainText('Current inputs');
+  await expect(page.getByText('A plan, not evidence. Saved 1 time.')).toBeVisible();
 
   await page.goto('/#project/intake');
   await page.getByLabel('Decision to inform').fill('Decide whether to change cart review');
   await page.getByRole('button', { name: 'Save research intake' }).click();
-  await page.goto('/#project/drafts');
-  const staleDraft = page.getByText('Decision memo · Stale inputs', { exact: true });
-  await expect(staleDraft).toBeVisible();
-  await staleDraft.click();
-  await expect(page.getByText(/Decide whether to simplify checkout/)).toBeVisible();
+  await page.goto('/#project/drafts/decision');
+  await expect(library.getByRole('button', { name: /^Decision memo/ })).toContainText('Inputs changed');
+  await expect(page.getByText('Changed since the last version: Decision.')).toBeVisible();
+  await page.getByRole('radio', { name: 'Explore' }).check();
+  await expect(page.getByText('Decision: Decide whether to simplify checkout')).toBeVisible();
+  await page.getByRole('radio', { name: 'Inspect' }).check();
+  await expect(page.getByRole('list', { name: 'Versions, newest first' })).toContainText('Inputs changed since: Decision');
+  await page.getByRole('button', { name: 'Save new version' }).click();
+  await expect(library.getByRole('button', { name: /^Decision memo/ })).toContainText('2 versions');
 });
 
 test('test_workspace_07', async ({ page }) => {

@@ -68,3 +68,22 @@ test('reduced motion keeps every interaction and removes the movement', async ({
   await page.locator('.study-questions').getByRole('button').first().click();
   await expect(page.getByRole('heading', { name: 'Decision', level: 2 })).toBeFocused();
 });
+
+test('artifacts open at four depths, keep evidence apart from the plan, and pass axe', async ({ page }) => {
+  await page.goto('/#studio');
+  await page.locator('.study-questions').getByRole('button').first().click();
+  await page.getByLabel('Which product decision should this research inform?').fill('Decide whether to simplify checkout');
+  await page.getByRole('button', { name: 'Save decision' }).click();
+  await page.goto('/#studio/artifacts/usability');
+  const library = page.getByRole('complementary', { name: 'Artifact library' });
+  await expect(library.getByRole('button', { name: /^Usability protocol/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/No consent plan yet/)).toBeVisible();
+  await expect(page.getByText(/Moderated usability session needs the research service/)).toBeVisible();
+  await page.getByRole('radio', { name: 'Explore' }).check();
+  await expect(page.getByText('Preview from the current brief. It is not saved yet.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Evidence and open decisions/ })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search artifacts' }).fill('engineering');
+  await expect(library.getByRole('button')).toHaveCount(1);
+  const results = await new AxeBuilder({ page }).include('#workspace-content').analyze();
+  expect(results.violations.map(({ id }) => id)).toEqual([]);
+});
