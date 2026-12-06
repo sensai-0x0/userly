@@ -166,3 +166,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Scope: Product impact's default view traces one decision from intent to measured outcome (`src/research/trace.ts`, `ImpactTrace`). Each link is supported, proposed, missing, unsupported or not recorded, in text and shape. Delivery stages beyond *Proposed* are marked *Not recorded* with the missing system named, the outcome link separates association from causation, and *Close the loop* returns to change propagation and the brief. `#project/propagate` now resolves to `#impact/propagate`.
 - Observed results (Node 24.7): `bun run test` passed 107. `bun run build` passed. Playwright passed 25 of 25.
+
+## 2026-12-07 / Claude Code / Redesign U8: evaluate and release
+
+- Scope: release journeys for founder, researcher, engineer and phone width (`tests/browser/journeys.spec.ts`); transform-only route and panel motion; `resolve.dedupe` for zod, React and React DOM in Vite; lazy loading for the Studio and Product impact views; removal of dead welcome-lane and sidebar-hint styles; release notes in `docs/design/userly-unified/release-notes.md`.
+- Observed results (Node 24.7): `bun run test` passed 107. Typecheck and `bun run build` passed; the main chunk is 372.71 kB (114.64 kB gzip) against the 353 kB (109 kB gzip) baseline. Playwright passed 29 with 1 skipped, and the journeys passed 16 of 16 when repeated four times.

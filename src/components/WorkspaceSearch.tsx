@@ -3,10 +3,11 @@ import { searchEntries, searchMatches } from '@src/navigation';
 import { phases } from '@src/planning';
 import type { ProjectProgress } from '@src/research/progress';
 import { draftTypes, type Workspace } from '@src/research/workspace';
-import { lifecycleStages, stageDefinitions } from '@src/workflow/lifecycle';
+import { lifecycleSteps } from '@src/research/lifecycle-map';
 import { Icon } from './ui/Icon';
 
-const studioStages = lifecycleStages.map((id) => ({ id, label: stageDefinitions[id].label + ' documentation' }));
+// The pure lifecycle map keeps the workflow phase machine out of the main bundle.
+const studioStages = lifecycleSteps.map((step) => ({ id: step.studioStage, label: step.label + ' documentation' }));
 
 /** Unified search: pages, project steps, saved drafts, studio stages and phase guides. */
 export function WorkspaceSearch({ open, onClose, state, progress }: {

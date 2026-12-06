@@ -2,8 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import { WorkspaceNavigation } from '@src/components/WorkspaceNavigation';
 import { WorkspaceSearch } from '@src/components/WorkspaceSearch';
 import { AreaTabs, IntegrationsSettings, LibraryIndex, NotFound, ResearchActivities, SettingsIndex } from '@src/components/AreaPages';
-import { StudyWorkspace } from '@src/components/StudyWorkspace';
-import { ImpactTrace } from '@src/components/ImpactTrace';
 import { WorkspaceOverview } from '@src/components/WorkspaceOverview';
 import { ShellHeader } from '@src/components/ShellHeader';
 import { Toast, type Notice } from '@src/components/ui/Toast';
@@ -14,6 +12,10 @@ import { areaLabels, resolveRoute, routeTitle, type Route } from '@src/routes';
 import { loadWorkspace, saveWorkspace, type Workspace } from '@src/research/workspace';
 import type { RuntimeSession } from '@src/research/runtime-client';
 
+const StudyWorkspace = lazy(() => import('@src/components/StudyWorkspace')
+  .then(({ StudyWorkspace }) => ({ default: StudyWorkspace })));
+const ImpactTrace = lazy(() => import('@src/components/ImpactTrace')
+  .then(({ ImpactTrace }) => ({ default: ImpactTrace })));
 const PhaseGuide = lazy(() => import('@src/components/PhaseGuide')
   .then(({ PhaseGuide }) => ({ default: PhaseGuide })));
 const ProjectWorkspace = lazy(() => import('@src/components/ProjectWorkspace')

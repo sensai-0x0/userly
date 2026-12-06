@@ -21,10 +21,10 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | U4 Lifecycle and motion | Done | `77f6f5e` | this file |
 | U5 Living artifacts and research operations | Done | `e715a76` | this file |
 | U6 Intelligence map | Done | `27577a6` | this file |
-| U7 Insights and engineering feedback loop | Done | see git log | this file |
-| U8 Evaluate and release | Next | — | — |
+| U7 Insights and engineering feedback loop | Done | `5154dd9` | this file |
+| U8 Evaluate and release | Done | see git log | [release notes](userly-unified/release-notes.md) |
 
-## Current state (after U7)
+## Current state (after U8: release candidate)
 
 **Navigation.** Four work areas (Home, Studio, Knowledge, Product impact) and two support areas (Library, Settings). Every legacy hash redirects in place, unknown hashes show *Page not found*, and the project switcher and search are present in every view at every width.
 
@@ -49,6 +49,8 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 **Visual language.** Complementary grey (`#E7EBEA` canvas, `#DDE3E1` sidebar, `#F9FAF9` artifacts) with the `#0F5A58` dark turquoise accent. A seven-step type scale, three weights, and radius and layer tokens are enforced by `tests/design-tokens.test.ts`, which fails on any raw colour, size, weight, radius or layer outside `tokens.css`. Badges are neutral, so turquoise means only "primary", "current" or "link". Every page has one heading pattern (title plus a one-line description), and secondary tabs are underlined so they never compete with the area tabs. Persistent chrome moves in without fading text. `docs/design.md` describes the unified tokens, shell and routes, and records drift D1–D5, D8 and D9 as resolved.
 
 **Verification at U2.** 85 unit tests, typecheck and build passed. The browser suite passed 18 of 18. The U2 capture covered 48 route and viewport pairs with no serious axe findings and no overflow at 390px (`userly-redesign/evidence/u2/`).
+
+**Verification at U8.** 107 unit tests, typecheck and build passed. The browser suite passed 29 of 29 (the opt-in audit capture is skipped), including release journeys for founder (keyboard), researcher, engineer (credentials never stored) and phone width, repeated four times without a failure. Route and panel motion became transform-only after axe caught text mid-fade. A duplicate zod copy from the engine package was deduplicated in Vite, bringing the main bundle from 463 kB back to 373 kB against a 353 kB baseline. Dead rules for the old welcome lanes and sidebar hint were removed. See the [release notes](userly-unified/release-notes.md).
 
 **Verification at U7.** 107 unit tests (including `trace.test.ts`), typecheck and build passed. The browser suite passed 25 of 25, including `product-impact.spec.ts` (trace statuses, delivery stages, the loop back to change propagation, and axe). Walked in the running app with a framed study, pinned code, a survey guide, a decision memo and a delivery issue.
 
@@ -75,4 +77,9 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 
 ## Future work
 
-1. **U8.** End-to-end journeys for founder, researcher and engineer; baseline versus final comparison; release notes.
+The redesign plan is complete. Next work depends on capabilities outside the frontend:
+
+1. A browser client for the research service, so activities can run and evidence can replace the *Unsupported* link in the trace.
+2. Review, delivery and analytics records, so approval, delivery and measurement stop being *Not recorded*.
+3. A storage migration contract for several browser projects and a multi-project Home.
+4. An approved model provider, if the Studio is to hold a model-backed conversation alongside its deterministic guidance.
