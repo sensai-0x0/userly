@@ -152,3 +152,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Adopted the backend LLM phase PRD and audited FR-01–14 at `77f6f5e`. The project owner approved one model gateway in the workflow service, with Studio in-process and the research API as a scoped consumer. ADR 0005 records ownership and data boundaries.
 - Root Node 24.7 tests passed 95 cases. The build and 22 Chrome browser cases passed, with one opt-in audit case skipped. Contract JSON parsed. Engine typecheck and 260 tests passed. Archive validations covered 289 manifest entries, 888 links, 55 eval contracts and 14 runner tests.
 - API typecheck, tests and contract check failed at baseline on missing database and repository modules deleted in `7656d84`. The owner approved integrating the ADR 0004 refactor snapshot in this phase. On the candidate with the refactor applied, root tests passed 98, Chrome passed 22 with one audit skip, and API typecheck, 85 tests and the 33-path contract check passed. It preserves the separate workflow and API data owners. No live providers or participant data were used. The dual-process boot smoke was blocked by an occupied workflow port. BE-01 is dependency-ready.
+
+## 2026-12-07 / Codex / LLM-01 domain model
+
+- Added `server/llm-domain.ts` with scoped invocation task, attempt and instruction identities, context digests, versioned prompt/configuration references, artifact and evidence pointers, and budget/usage records. Reused owner IDs, review authority and the existing four-state reducer.
+- Five focused tests, a strict domain TypeScript check and all 103 root tests passed. No fixture progressed through a research gate. BE-02 can publish the corresponding schemas and fixture contracts.
