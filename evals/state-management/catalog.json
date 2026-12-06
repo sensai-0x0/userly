@@ -564,9 +564,9 @@
     {
       "id": "EV-SM-22",
       "title": "All six stages run end to end",
-      "expected": "All six documentation stages finish through the API with deterministic templates.",
+      "expected": "All six documentation stages finish through the API and in the browser with deterministic templates.",
       "status": "implemented",
-      "grader": "node-test",
+      "grader": "node-test+playwright",
       "fixture_class": "synthetic_only",
       "lane": "engineering",
       "discover_when": [
@@ -580,6 +580,10 @@
         {
           "file": "tests/stage-http.test.ts",
           "name": "EV-SM-22"
+        },
+        {
+          "file": "tests/browser/studio-flow.spec.ts",
+          "name": "test_studio_03"
         }
       ],
       "path": "evals/state-management/EV-SM-22.md"

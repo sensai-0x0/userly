@@ -573,3 +573,11 @@ button:not(:disabled) { cursor: pointer; }
 .studio-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .studio-compare-grid > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
 @media (max-width: 640px) { .studio-compare-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Section actions are quiet text buttons at full contrast (fading them fails WCAG 1.4.3).
+   Visible names stay "Edit" and "Regenerate"; the section title is the description. */
+.studio-section-actions { margin-top: 4px; }
+.studio-quiet { min-height: 36px; padding: 4px 10px; background: transparent; border-color: transparent; color: var(--accent); }
+.studio-quiet:hover, .studio-quiet:focus-visible { border-color: var(--line-strong); }
+.studio-focus-target:focus { outline: none; }
+.studio-focus-target:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }

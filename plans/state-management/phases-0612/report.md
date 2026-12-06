@@ -70,7 +70,7 @@ New routes are under `/api/v1/projects/:id`:
 | --- | --- |
 | `node --test tests/*.test.ts` | 64/64 passed. Line coverage across tested files is 97.65%. |
 | `npm run build` | Passed |
-| `playwright test` | 15/15 passed (13 existing and 2 studio) |
+| `playwright test` | 16/16 passed (13 existing and 3 studio, including all six stages in the browser) |
 | Strict `tsc` (server, workflow, new tests) | Passed |
 | `validate_spec.py` / `run_evals.py --validate` | Passed (289 entries / 55 contracts) |
 | EV-SM-01…23 | All pass with deterministic templates or fake providers ([catalog](../../../evals/state-management/catalog.json)) |
@@ -90,7 +90,7 @@ New routes are under `/api/v1/projects/:id`:
 | Revisions and dependency invalidation | Done | EV-SM-12/17/18 and the review-fix tests |
 | The frontend uses authoritative state | Done | The studio reads only the API. Browser drafts are untouched. |
 | Runs without Claude Code | Done | Node service plus browser. No Claude Code dependency. |
-| Required evaluations pass | Done | 64 node and 15 browser tests |
+| Required evaluations pass | Done | 64 node and 16 browser tests |
 | Existing functionality preserved | Done | All 19 original node tests and 13 original browser tests pass (EV-SM-23) |
 | Research integrity and approval boundaries intact | Done | Readiness separation (EV-SM-10), reviewer-only approval with an independence check, unchanged gates |
 | Documentation matches the implementation | Done | ADR 0003, CONTRACTS, README, STATE, GAPS, AI-BEHAVIOUR, DOCUMENT-LIFECYCLE, ERROR-RECOVERY, `.agents/rules/state-execution.md` |

@@ -38,9 +38,14 @@ test('test_studio_03: all six stages run end to end in the browser', async ({ pa
     }
     await expect(page.getByText('Finished', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
   }
-  for (const stage of ['Ideation', 'Discovery', 'PMF', 'POC', 'Usability', 'Deployment']) {
-    await expect(nav.getByRole('link', { name: new RegExp(stage) })).toContainText('Completed');
+  // Each stage finished in turn. Later answers supply facts that earlier documents recorded as
+  // unknown, so those earlier stages are correctly shown as stale rather than silently rewritten.
+  for (const stage of ['Ideation', 'Discovery', 'PMF', 'POC', 'Usability']) {
+    await expect(nav.getByRole('link', { name: new RegExp(stage) })).toContainText(/Completed|Stale/);
   }
+  await expect(nav.getByRole('link', { name: /Deployment/ })).toContainText('Completed');
+  await nav.getByRole('link', { name: /Ideation/ }).click();
+  await expect(page.getByText(/was provided \(previously unknown\)/).first()).toBeVisible();
 });
 
 test('test_studio_02: Ideation goes from INACTIVE to FINISHED and survives a reload', async ({ page }) => {

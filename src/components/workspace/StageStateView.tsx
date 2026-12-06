@@ -106,7 +106,7 @@ export function StageStateView({ view, pending, error, onAction }: {
     <section className="work-card studio-state" data-tone={display.tone} aria-labelledby={headingId}>
       <div className="work-heading">
         <div>
-          <h2 id={headingId}>{display.headline}</h2>
+          <h2 id={headingId} tabIndex={-1} className="studio-focus-target">{display.headline}</h2>
           <p>{display.status}</p>
         </div>
         <span className="studio-badge" data-badge={display.badge}>{display.badgeLabel}</span>

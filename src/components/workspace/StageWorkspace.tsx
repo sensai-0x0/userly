@@ -52,7 +52,12 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
     (signal) => getContext(session, signal));
   const [activity] = useResource(view ? stage + ':' + view.execution.revision : null, (signal) => getActivity(session, signal));
 
+  // Moving to a stage, or finishing an action that replaces its buttons, puts focus on the state
+  // heading so keyboard and screen-reader users land on the new content instead of the page body.
+  const focusState = () => requestAnimationFrame(() => window.document.getElementById('studio-state-' + stage)?.focus({ preventScroll: true }));
   useEffect(() => { setActionError(''); }, [stage]);
+  const viewReady = Boolean(view);
+  useEffect(() => { if (viewReady) focusState(); }, [stage, viewReady]);
 
   async function act(action: ActionId) {
     if (!view) return;
@@ -62,12 +67,13 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
     try {
       if (action === 'start' || action === 'continue') await startStage(session, stage, revision);
       else if (action === 'export') {
+        // The download is its own feedback; the studio keeps a single live region for state changes.
         download(session.projectId + '-' + stage + '.md', await exportDocument(session, stage));
-        onNotice('Markdown export ready.');
       } else if (action === 'approve') {
         if (view.document) await approveStage(session, stage, view.document.revision);
       } else await runStageCommand(session, stage, action, revision);
       workspace.refresh();
+      if (action !== 'export') focusState();
     } catch (failure) {
       setActionError(errorMessage(failure));
     } finally {
@@ -88,7 +94,7 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
         <button type="button" className="studio-link" onClick={onDisconnect}>Disconnect</button>
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{workspace.announcement}</p>
-      {workspace.error && <p className="work-error" role="alert">{workspace.error}</p>}
+      {workspace.error && <p className="work-error" role="status">{workspace.error}</p>}
       <LifecycleNav stages={workspace.data.stages} selected={stage} />
       {view && (
         <div className="studio-grid">

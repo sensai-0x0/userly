@@ -42,7 +42,7 @@ function SectionEditor({ section, draft, editable, regenerable, busy, error, onD
           : <p className="studio-muted">Not yet written.</p>}</div>
       )}
       {(editable || regenerable || editing) && (
-        <div className="work-actions">
+        <div className={editing ? 'work-actions' : 'work-actions studio-section-actions'}>
           {editing ? (
             <>
               <button type="button" className="work-primary" disabled={busy || !editable} onClick={() => onSave(draft)}>Save section</button>
@@ -50,10 +50,10 @@ function SectionEditor({ section, draft, editable, regenerable, busy, error, onD
             </>
           ) : (
             <>
-              {editable && <button type="button" disabled={busy} onClick={() => onDraft(section.body)}
-                aria-label={'Edit ' + section.title}>Edit</button>}
-              {regenerable && <button type="button" disabled={busy} onClick={onRegenerate}
-                aria-label={'Regenerate ' + section.title}>Regenerate</button>}
+              {editable && <button type="button" className="studio-quiet" disabled={busy} onClick={() => onDraft(section.body)}
+                aria-describedby={inputId + '-title'}>Edit</button>}
+              {regenerable && <button type="button" className="studio-quiet" disabled={busy} onClick={onRegenerate}
+                aria-describedby={inputId + '-title'}>Regenerate</button>}
             </>
           )}
         </div>
