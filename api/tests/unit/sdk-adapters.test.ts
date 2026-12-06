@@ -23,6 +23,12 @@ describe('registry', () => {
     await expect(registry.tally.createForm({ title: 't', questions: [] })).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
     await expect(registry.claude.synthesize({ researchQuestion: 'q', evidence: [] })).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
   });
+
+  test('a legacy environment credential cannot enable direct Claude calls from the API', async () => {
+    const registry = createProviderRegistry(ctx({ ANTHROPIC_API_KEY: 'synthetic-fixture-key' }));
+    expect(registry.claude.enabled).toBe(false);
+    expect(await registry.claude.healthCheck()).toBe('disconnected');
+  });
 });
 
 describe('brevo', () => {

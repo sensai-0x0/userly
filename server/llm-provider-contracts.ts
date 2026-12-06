@@ -43,6 +43,9 @@ export const providerResult = z.discriminatedUnion('status', [
     status: z.literal('failed'),
     finishReason: z.enum(['error', 'length', 'refusal', 'cancelled']),
     code: llmFailureCode,
+    retryAfterMs: z.int().nonnegative().optional(),
+    upstreamStatus: z.int().min(400).max(599).optional(),
+    upstreamProblem: z.enum(['billing', 'api_version', 'model', 'workspace', 'schema', 'invalid_request', 'authentication']).optional(),
   }),
 ]);
 export type ProviderResult = z.infer<typeof providerResult>;
@@ -53,4 +56,23 @@ export type ModelDelta = (text: string) => void;
 export interface ModelAdapter {
   readonly provider: ModelProfile['provider'];
   invoke(request: ProviderRequest, profile: ModelProfile, signal: AbortSignal, onDelta?: ModelDelta): Promise<ProviderResult>;
+}
+
+export type InvocationUsage = z.infer<typeof invocationUsage>;
+export type ProviderFailure = Extract<ProviderResult, { status: 'failed' }>;
+
+export function priceUsage(profile: ModelProfile, inputTokens: number, outputTokens: number): number {
+  const rate = profile.pricing;
+  const microsPerMillion = BigInt(inputTokens) * BigInt(rate.inputUsdMicrosPerMillion)
+    + BigInt(outputTokens) * BigInt(rate.outputUsdMicrosPerMillion);
+  const rounded = (microsPerMillion + 999_999n) / 1_000_000n;
+  if (rounded > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('The invocation price exceeds accounting precision.');
+  return Number(rounded);
+}
+
+export function providerReceipt(request: ProviderRequest, profile: ModelProfile, usage: InvocationUsage) {
+  return {
+    version: llmProviderVersion, runId: request.task.owner.id, taskId: request.task.taskId,
+    attemptId: request.attemptId, traceId: request.traceId, provider: profile.provider, model: profile.model, usage,
+  } as const;
 }

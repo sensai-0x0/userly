@@ -61,6 +61,7 @@ export const invocationTask = z.strictObject({
   kind: taskKind,
   idempotencyKey: identifier,
   contextDigest: digest,
+  inputDigest: digest.optional(),
   prompt: versionRef,
   outputSchema: versionRef,
   profile: z.strictObject({ id: profileId, revision }),
