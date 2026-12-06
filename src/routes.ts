@@ -25,7 +25,7 @@ export const areaViews = {
   home: ['home'],
   studio: ['workspace', 'frame', 'codebase', 'artifacts', 'stage'],
   knowledge: ['map', 'evidence', 'checks', 'activities'],
-  impact: ['propagate'],
+  impact: ['trace', 'propagate'],
   library: ['index', 'guide', 'methodology'],
   settings: ['index', 'workflow', 'integrations', 'plan', 'evaluations', 'engine'],
 } as const satisfies Record<Exclude<Area, 'not-found'>, readonly string[]>;
@@ -51,6 +51,7 @@ export const viewLabels: Record<string, string> = {
   'knowledge/evidence': 'Evidence graph',
   'knowledge/checks': 'Evidence checks',
   'knowledge/activities': 'Research activities',
+  'impact/trace': 'Product impact',
   'impact/propagate': 'Change propagation',
   'library/guide': 'Research phase guide',
   'settings/workflow': 'Workflow service',

@@ -12,7 +12,7 @@ const legacy: [string, string][] = [
   ['#project/drafts/pmf', 'studio/artifacts/pmf'],
   ['#project/graph', 'knowledge/evidence'],
   ['#project/validate', 'knowledge/checks'],
-  ['#project/propagate', 'impact'],
+  ['#project/propagate', 'impact/propagate'],
   ['#map', 'knowledge'],
   ['#G01', 'library/G01'],
   ['#g05', 'library/G05'],

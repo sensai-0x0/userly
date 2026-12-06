@@ -59,7 +59,10 @@ const allTabs: Partial<Record<Area, readonly AreaTab[]>> = {
     tool('validate', 'checks', '#knowledge/checks'),
     { view: 'activities', href: '#knowledge/activities', label: 'Research activities', icon: 'compass', detail: 'Surveys, interviews, usability sessions and synthesis, by purpose.' },
   ],
-  impact: [tool('propagate', 'propagate', '#impact')],
+  impact: [
+    { view: 'trace', href: '#impact', label: 'Trace', icon: 'target', detail: 'From product intent through evidence and engineering to measured outcomes.' },
+    tool('propagate', 'propagate', '#impact/propagate'),
+  ],
 };
 
 /** Tools that are always available, whatever the project state. */

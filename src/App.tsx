@@ -3,6 +3,7 @@ import { WorkspaceNavigation } from '@src/components/WorkspaceNavigation';
 import { WorkspaceSearch } from '@src/components/WorkspaceSearch';
 import { AreaTabs, IntegrationsSettings, LibraryIndex, NotFound, ResearchActivities, SettingsIndex } from '@src/components/AreaPages';
 import { StudyWorkspace } from '@src/components/StudyWorkspace';
+import { ImpactTrace } from '@src/components/ImpactTrace';
 import { WorkspaceOverview } from '@src/components/WorkspaceOverview';
 import { ShellHeader } from '@src/components/ShellHeader';
 import { Toast, type Notice } from '@src/components/ui/Toast';
@@ -160,7 +161,7 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
       if (route.view === 'checks') return project('validate');
       if (route.view === 'activities') return <ResearchActivities />;
       return <ProjectMap progress={progress} state={state} />;
-    case 'impact': return project('propagate');
+    case 'impact': return route.view === 'propagate' ? project('propagate') : <ImpactTrace state={state} />;
     case 'library':
       if (route.view === 'guide') return <PhaseGuide phase={phaseFromHash('#' + route.section)} />;
       if (route.view === 'methodology') return <Methodology />;
