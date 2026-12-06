@@ -166,6 +166,10 @@ export class SqliteStageStore implements StageStore {
     }
     if (batch.approval) {
       const { stage, revision, actor, at } = batch.approval;
+      // Compare-and-swap: approval applies only to the revision that is still canonical at write time.
+      const latest = this.#db.prepare("SELECT revision FROM stage_documents WHERE project_id = ? AND stage = ? AND json_extract(body, '$.reason') != 'conflict_copy' ORDER BY revision DESC LIMIT 1")
+        .get(projectId, stage) as { revision: number } | undefined;
+      if (latest?.revision !== revision) stageConflict();
       this.#db.prepare('INSERT INTO stage_approvals (project_id, stage, revision, actor, at) VALUES (?, ?, ?, ?, ?)').run(projectId, stage, revision, actor, at);
     }
     if (batch.command) {

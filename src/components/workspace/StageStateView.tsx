@@ -20,9 +20,14 @@ function Actions({ view, pending, error, onAction }: {
           </button>
         ))}
       </div>
-      {error && <p className="work-error" id={errorId} role="alert">{error}</p>}
+      {error && <p className="work-error" id={errorId} role="alert" tabIndex={-1} ref={focusOnMount}>{error}</p>}
     </>
   );
+}
+
+/** A failed action replaces nothing on screen, so move focus to its error message. */
+function focusOnMount(element: HTMLElement | null) {
+  element?.focus({ preventScroll: false });
 }
 
 function Deliverables({ view }: { view: StageView }) {

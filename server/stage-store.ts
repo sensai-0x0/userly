@@ -111,6 +111,11 @@ export class MemoryStageStore implements StageStore {
     for (const item of batch.context ?? []) {
       if (this.#context.some((other) => other.projectId === projectId && other.key === item.key && other.version === item.version)) stageConflict();
     }
+    if (batch.approval) {
+      const { stage, revision } = batch.approval;
+      const latest = this.#documents.filter((item) => item.projectId === projectId && item.stage === stage && item.reason !== 'conflict_copy').at(-1);
+      if (latest?.revision !== revision) stageConflict();
+    }
     if (batch.command && this.#commands.has(projectId + '/' + batch.command.key)) {
       hold('IDEMPOTENCY_CONFLICT', 'This idempotency key was already used.', [batch.command.key]);
     }

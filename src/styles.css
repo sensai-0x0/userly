@@ -581,3 +581,8 @@ button:not(:disabled) { cursor: pointer; }
 .studio-quiet:hover, .studio-quiet:focus-visible { border-color: var(--line-strong); }
 .studio-focus-target:focus { outline: none; }
 .studio-focus-target:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+/* Design review M6 and M10: a non-colour cue for the current stage, a readable origin label,
+   and a single column before the side panel gets too narrow. */
+.studio-nav a[aria-current="page"] .studio-nav-label { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.studio-origin { font-size: .75rem; }
+@media (max-width: 1080px) { .studio-grid { grid-template-columns: minmax(0, 1fr); } }

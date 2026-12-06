@@ -12,8 +12,8 @@ export function LifecycleNav({ stages, selected }: { stages: readonly StageView[
           const current = stage.stage === selected;
           return (
             <li key={stage.stage}>
-              <a href={'#studio/' + stage.stage} aria-current={current ? 'page' : undefined}
-                aria-describedby={'studio-badge-' + stage.stage}>
+              {/* The badge text is part of the link name, so it is not also attached as a description. */}
+              <a href={'#studio/' + stage.stage} aria-current={current ? 'page' : undefined}>
                 <span className="studio-step" aria-hidden="true">{index + 1}</span>
                 <span className="studio-nav-label">{stage.label}</span>
                 <span className="studio-badge" data-badge={display.badge} id={'studio-badge-' + stage.stage}>

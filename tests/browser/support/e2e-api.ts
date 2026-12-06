@@ -13,5 +13,5 @@ const store = new SqliteStore(':memory:');
 const stages = new StageService({ store: new MemoryStageStore(), projects: store, provider: null });
 const principals = [{ id: 'e2e-author', role: 'author' as const, projects: '*' as const, tokenSha256: tokenDigest(e2eToken) }];
 const server = createWorkflowServer(new WorkflowRunner(store), principals, null, stages);
-server.listen(4176, '127.0.0.1');
+server.listen(Number(process.env.USERLY_API_PORT || 4176), '127.0.0.1');
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => server.close(() => process.exit(0)));

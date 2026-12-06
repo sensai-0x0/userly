@@ -59,6 +59,8 @@ async function conformance(store: StageStore) {
   assert.deepEqual(await store.listActiveRuns(), []);
   assert.equal(await store.getRun('beta', 'run_aaaaaaaa'), null, 'runs are project-scoped');
   assert.deepEqual(await store.listExecutions('beta'), []);
+  await assert.rejects(store.apply('alpha', { approval: { projectId: 'alpha', stage: 'ideation', revision: 1, actor: 'reviewer', at } }),
+    { code: 'REVISION_CONFLICT' }, 'approval of a superseded revision is refused at write time');
   await store.apply('alpha', { approval: { projectId: 'alpha', stage: 'ideation', revision: 2, actor: 'reviewer', at } });
   assert.equal(await store.approvedRevision('alpha', 'ideation'), 2);
   await store.apply('alpha', { command: { projectId: 'alpha', key: 'key-1', actor: 'author', digest: 'd', response: { ok: 1 } } });

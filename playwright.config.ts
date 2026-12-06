@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-const origin = 'http://127.0.0.1:4175';
+// Override PLAYWRIGHT_PORT and USERLY_API_PORT to run alongside another checkout's test run.
+const webPort = Number(process.env.PLAYWRIGHT_PORT || 4175);
+const apiPort = Number(process.env.USERLY_API_PORT || 4176);
+const origin = 'http://127.0.0.1:' + webPort;
+const apiOrigin = 'http://127.0.0.1:' + apiPort;
 
 export default defineConfig({
   testDir: './tests/browser',
@@ -11,13 +15,15 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4175 --strictPort',
+      command: 'npm run build && npm run preview -- --host 127.0.0.1 --port ' + webPort + ' --strictPort',
       url: origin,
+      env: { USERLY_API_ORIGIN: apiOrigin },
     },
     {
       // Test-only stage API with in-memory stores and deterministic templates (tests/browser/support).
       command: 'node tests/browser/support/e2e-api.ts',
-      url: 'http://127.0.0.1:4176/api/v1/health',
+      url: apiOrigin + '/api/v1/health',
+      env: { USERLY_API_PORT: String(apiPort) },
     },
   ],
 });

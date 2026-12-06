@@ -96,7 +96,8 @@ function archivedPlan() {
 }
 
 const workflowProxy = {
-  '/api/v1': { target: 'http://127.0.0.1:4176', changeOrigin: true },
+  // USERLY_API_ORIGIN lets parallel test runs use their own loopback API port.
+  '/api/v1': { target: process.env.USERLY_API_ORIGIN || 'http://127.0.0.1:4176', changeOrigin: true },
 };
 
 export default defineConfig({

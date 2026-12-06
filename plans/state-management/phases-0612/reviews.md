@@ -44,7 +44,8 @@ The reviewer confirmed the contract-level properties:
 | M3: a losing concurrent edit could be lost | On a store conflict the edit is kept as a `conflict_copy` | Covered by the conflict path in the EV-SM-11/12 test |
 | L1: in-flight map cleanup could drop a relaunched run | Entries are deleted by identity | — |
 | L2: a cancel race could overwrite the run record | Terminal runs are never overwritten | — |
-| L3–L5 | **Open:** approval CAS, snapshot growth, retry operation choice | — |
+| L3: approval had no compare-and-swap | Fixed. Both stores refuse an approval unless its revision is still the canonical one at write time. | Stage store conformance test (memory and SQLite) |
+| L4–L5 | **Open:** snapshot growth and retry operation choice. Neither affects correctness. | — |
 
 ## 2. Design and accessibility review (phase 7 exit)
 
@@ -68,8 +69,13 @@ The `frontend-design-auditor` reviewed `src/components/workspace/*` and the stud
 | H2: assertive `alert` for background errors competed with the state announcement | Fixed. The workspace error is now `role="status"`. The `alert` role stays only on failed user actions. |
 | H3: focus was lost after actions and stage changes | Fixed. Focus moves to the state heading (`tabIndex=-1`, visible focus ring) after each action and stage change. |
 | H4: permanent Edit and Regenerate buttons on every section, and `aria-label` overriding the visible name | Fixed. They are now quiet text buttons that keep their visible names and are described by the section title. A hover-only fade was tried and **rejected by axe (colour contrast)**, so the buttons stay at full contrast. |
-| M5–M10: focus on validation errors, origin label size, nav current-stage cue, density of the side column, ACTIVE view showing the context used, grid breakpoint | **Open**. These are follow-ups for the next UI pass. |
-| L11–L16: polish items | **Open**. |
+| M5: focus is not moved to a failed action's error | Fixed. The error message receives focus. |
+| M6: origin label is small, and the current stage is shown by colour only | Fixed. The label is now 0.75rem, and the current stage label is bold and underlined. |
+| M10: the main column gets narrow between 900 and 1080px | Fixed. The layout is a single column at 1080px and below. |
+| M7: placement of the reduced-motion rule | No change needed. The pulse already has text status next to it, and the new styles add no motion. |
+| M8: side-column density; M9: the ACTIVE view does not show which context items and step are in use | **Open**. These are a UI restructure for the next pass. |
+| L16: the badge is announced twice | Fixed. `aria-describedby` was removed because the badge is already in the link name. |
+| L11–L15: polish items | **Open**. |
 
 **Verification after the fixes:**
 

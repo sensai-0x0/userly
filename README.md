@@ -38,7 +38,7 @@ The **Research studio** view (`#studio`) is a state-aware documentation workspac
 
 Drafts come from deterministic templates by default. No model provider is bundled; `USERLY_MODEL_PROVIDER` is reserved for one. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
 
-The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores, so stop any local API before running `npm run test:browser`.
+The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores. If 4175 or 4176 is busy, for example because another checkout is running its tests, set different ports with `PLAYWRIGHT_PORT=4275 USERLY_API_PORT=4276 npm run test:browser`.
 
 Export the structural contract catalog from the workspace root.
 
