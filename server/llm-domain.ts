@@ -151,6 +151,7 @@ const attemptBase = z.strictObject({
   scope: invocationScope,
   taskId: z.uuid(),
   attemptId: z.uuid(),
+  traceId: z.uuid().optional(),
   sequence: revision,
   reservedUsdMicros: usdMicros,
   startedAt: timestamp,

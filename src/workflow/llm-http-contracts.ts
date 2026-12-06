@@ -74,6 +74,22 @@ export const llmDiagnostics = z.strictObject({
   schemaVersion: z.literal(llmEventVersion), readiness: readinessResponse,
   statusPath: z.literal('/api/v1/health/ready'),
 });
+export const llmAttemptTrace = z.strictObject({
+  taskId: z.uuid(), attemptId: z.uuid(), traceId: z.uuid().nullable(),
+  status: z.enum(['reserved', 'succeeded', 'failed', 'cancelled']),
+  durationMs: z.int().nonnegative().nullable(),
+  usageStatus: usageStatus.nullable(), failure: llmFailureCode.nullable(),
+});
+export type LlmAttemptTrace = z.infer<typeof llmAttemptTrace>;
+export const llmRunTrace = z.strictObject({ runId: runIdSchema, attempts: z.array(llmAttemptTrace).max(100) });
+export const llmOperationalMetrics = llmUsage.extend({
+  attempts: z.strictObject({
+    reserved: z.int().nonnegative(), succeeded: z.int().nonnegative(),
+    failed: z.int().nonnegative(), cancelled: z.int().nonnegative(),
+  }),
+  latency: z.strictObject({ count: z.int().nonnegative(), totalMs: z.int().nonnegative(), maxMs: z.int().nonnegative() }),
+  failures: z.array(z.strictObject({ code: llmFailureCode, count: z.int().positive() })),
+});
 
 export function llmHttpContract() {
   const routes = {
@@ -87,6 +103,8 @@ export function llmHttpContract() {
     routes: {
       ...routes,
       'GET /projects/:id/llm/diagnostics': 'Read metadata-only readiness as a scoped operator.',
+      'GET /projects/:id/llm/metrics': 'Read usage, latency and outcomes as a scoped operator.',
+      'GET /projects/:id/runs/:runId/trace': 'Read scoped task and attempt correlation metadata as an operator.',
     },
     plannedRoutes: routes, // Compatibility with the Phase 02 export. Use routes for active operations.
     existingRoutes: {
@@ -104,6 +122,8 @@ export function llmHttpContract() {
       capabilities: z.toJSONSchema(llmCapabilities),
       usage: z.toJSONSchema(llmUsage),
       diagnostics: z.toJSONSchema(llmDiagnostics),
+      runTrace: z.toJSONSchema(llmRunTrace),
+      metrics: z.toJSONSchema(llmOperationalMetrics),
     },
   };
 }

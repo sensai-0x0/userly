@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { llmEvent, llmEventVersion, queuedInstructionResponse, type DurableLlmEvent, type LlmEvent } from '../src/workflow/llm-http-contracts.ts';
+import { llmEvent, llmEventVersion, llmFailureCode, queuedInstructionResponse, type DurableLlmEvent, type LlmAttemptTrace, type LlmEvent } from '../src/workflow/llm-http-contracts.ts';
 import { runIdSchema } from '../src/workflow/execution.ts';
 import { identifier } from '../src/workflow/artifacts.ts';
 import { hashPayload } from './digest.ts';
@@ -102,6 +102,15 @@ type EventInput<Event = LlmEvent> = Event extends LlmEvent ? Omit<Event, 'runId'
 
 const scoped = 'tenant_id = ? AND project_id = ?';
 const instructionRetentionMs = 24 * 60 * 60 * 1_000;
+
+export function attemptTrace(attempt: InvocationAttempt): LlmAttemptTrace {
+  const done = attempt.status !== 'reserved';
+  return {
+    taskId: attempt.taskId, attemptId: attempt.attemptId, traceId: attempt.traceId ?? null, status: attempt.status,
+    durationMs: done ? Date.parse(attempt.finishedAt) - Date.parse(attempt.startedAt) : null,
+    usageStatus: done ? attempt.usage.status : null, failure: attempt.status === 'failed' ? attempt.failure : null,
+  };
+}
 
 export function writeRunEvent(db: DatabaseSync, scope: InvocationScope, runId: string, event: EventInput, eventKey?: string): LlmEvent {
   const key = [...scopeKey(scope), parse(runIdSchema, runId)] as const;
@@ -234,7 +243,8 @@ export class SqliteInvocationStore {
     transaction(this.#db, () => linkCommittedArtifact(this.#db, scope, taskId, artifact));
   }
 
-  reserve(scope: InvocationScope, taskId: string, amount: number, startedAt: string, limits: Limits, stageInstructions?: readonly number[]): ReservedAttempt {
+  reserve(scope: InvocationScope, taskId: string, amount: number, startedAt: string, limits: Limits,
+    stageInstructions?: readonly number[], traceId?: string): ReservedAttempt {
     const key = scopeKey(scope);
     const policy = parse(budgetLimits, limits);
     const at = parse(z.iso.datetime(), startedAt);
@@ -259,7 +269,7 @@ export class SqliteInvocationStore {
       const totals = budget.get(day, key[0], day)!;
       if (Number(totals.active) >= policy.maxConcurrentRequests) hold('CONCURRENCY_LIMIT', 'The tenant already has the maximum number of running attempts.');
       const entry = parse(invocationAttempt, {
-        scope, taskId, attemptId: randomUUID(), startedAt: at, reservedUsdMicros: amount,
+        scope, taskId, attemptId: randomUUID(), traceId, startedAt: at, reservedUsdMicros: amount,
         sequence: Number(elapsed.last) + 1, status: 'reserved',
       }) as ReservedAttempt;
       if ((totals.total as bigint) + BigInt(entry.reservedUsdMicros) > BigInt(policy.dailyUsdMicros)) {
@@ -305,7 +315,8 @@ export class SqliteInvocationStore {
     if (!row) return notFound('ATTEMPT_NOT_FOUND', 'The invocation attempt does not exist.');
     const previous = read(invocationAttempt, row.body);
     if (hashPayload(previous) === hashPayload(entry)) return entry;
-    if (previous.status !== 'reserved' || previous.startedAt !== entry.startedAt || previous.reservedUsdMicros !== entry.reservedUsdMicros) {
+    if (previous.status !== 'reserved' || previous.startedAt !== entry.startedAt || previous.reservedUsdMicros !== entry.reservedUsdMicros
+      || previous.traceId !== entry.traceId) {
       return hold('ATTEMPT_ALREADY_SETTLED', 'The attempt reservation or terminal result has already been recorded.');
     }
     const billed = entry.usage.status === 'reported' ? entry.usage.billedUsdMicros : 0;
@@ -343,6 +354,34 @@ export class SqliteInvocationStore {
       COALESCE(SUM(json_extract(body, '$.usage.status') = 'unknown'), 0) AS unknown
       FROM llm_attempts WHERE ${scoped} AND day = ?`).get(...scopeKey(scope), day)!;
     return { billedUsdMicros: Number(row.billed), reservedUsdMicros: Number(row.held), unknownAttempts: Number(row.unknown) };
+  }
+
+  runTrace(scope: InvocationScope, runId: string): LlmAttemptTrace[] {
+    return this.#db.prepare(`SELECT a.body FROM llm_tasks t JOIN llm_attempts a USING (tenant_id, project_id, task_id)
+      WHERE t.tenant_id = ? AND t.project_id = ? AND t.owner_kind = 'stage_run' AND t.owner_id = ?
+      ORDER BY json_extract(a.body, '$.startedAt'), a.task_id, a.sequence LIMIT 100`)
+      .all(...scopeKey(scope), parse(runIdSchema, runId)).map((row) => attemptTrace(read(invocationAttempt, row.body)));
+  }
+
+  operationalMetrics(scope: InvocationScope, utcDay: string) {
+    const key = [...scopeKey(scope), parse(z.iso.date(), utcDay)] as const;
+    const totals = this.#db.prepare(`SELECT COALESCE(SUM(status = 'reserved'), 0) AS reserved,
+      COALESCE(SUM(status = 'succeeded'), 0) AS succeeded, COALESCE(SUM(status = 'failed'), 0) AS failed,
+      COALESCE(SUM(status = 'cancelled'), 0) AS cancelled, COALESCE(SUM(billed), 0) AS billed,
+      COALESCE(SUM(held), 0) AS held, COALESCE(SUM(json_extract(body, '$.usage.status') = 'unknown'), 0) AS unknown
+      FROM llm_attempts WHERE ${scoped} AND day = ?`).get(...key)!;
+    const latency = this.#db.prepare(`SELECT COUNT(ms) AS count, COALESCE(SUM(ms), 0) AS total, COALESCE(MAX(ms), 0) AS max FROM (
+      SELECT CAST(ROUND((unixepoch(json_extract(body, '$.finishedAt'), 'subsec')
+        - unixepoch(json_extract(body, '$.startedAt'), 'subsec')) * 1000) AS INTEGER) AS ms
+      FROM llm_attempts WHERE ${scoped} AND day = ? AND status != 'reserved')`).get(...key)!;
+    const failures = this.#db.prepare(`SELECT json_extract(body, '$.failure') AS code, COUNT(*) AS total
+      FROM llm_attempts WHERE ${scoped} AND day = ? AND status = 'failed' GROUP BY code ORDER BY code`).all(...key);
+    return {
+      billedUsdMicros: Number(totals.billed), reservedUsdMicros: Number(totals.held), unknownAttempts: Number(totals.unknown),
+      attempts: { reserved: Number(totals.reserved), succeeded: Number(totals.succeeded), failed: Number(totals.failed), cancelled: Number(totals.cancelled) },
+      latency: { count: Number(latency.count), totalMs: Number(latency.total), maxMs: Number(latency.max) },
+      failures: failures.map(({ code, total }) => ({ code: llmFailureCode.parse(code), count: Number(total) })),
+    };
   }
 
   appendEvent(scope: InvocationScope, runId: string, event: EventInput, eventKey?: string): LlmEvent {

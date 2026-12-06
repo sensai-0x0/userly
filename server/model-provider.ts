@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { backoffMs, ResearchException } from '../src/workflow/exceptions.ts';
+import type { LlmAttemptTrace } from '../src/workflow/llm-http-contracts.ts';
 import { hashPayload } from './digest.ts';
 import { block, parse } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
@@ -13,7 +14,7 @@ import {
   llmProviderVersion, priceUsage, providerReceipt, providerRequest, providerResult,
   type ModelAdapter, type ModelDelta, type ProviderFailure, type ProviderRequest, type ProviderResult,
 } from './llm-provider-contracts.ts';
-import type { SqliteInvocationStore } from './llm-sqlite-store.ts';
+import { attemptTrace, type SqliteInvocationStore } from './llm-sqlite-store.ts';
 import type { z } from 'zod';
 
 export interface ProviderEnvironment {
@@ -52,6 +53,7 @@ function referencesMatch(scoped: Evidence, returned: Evidence): boolean {
 interface GatewayDependencies {
   now?: () => number;
   random?: () => number;
+  observe?: (trace: LlmAttemptTrace & { runId: string }) => void | Promise<void>;
 }
 
 export class ModelGateway {
@@ -60,6 +62,7 @@ export class ModelGateway {
   readonly #adapter: ModelAdapter;
   readonly #now: () => number;
   readonly #random: () => number;
+  readonly #observe?: GatewayDependencies['observe'];
 
   constructor(configuration: EnabledConfiguration, store: SqliteInvocationStore, adapter: ModelAdapter, deps: GatewayDependencies = {}) {
     if (adapter.provider !== configuration.mode) throw new Error('The model adapter does not match the configured provider.');
@@ -68,6 +71,7 @@ export class ModelGateway {
     this.#adapter = adapter;
     this.#now = deps.now ?? Date.now;
     this.#random = deps.random ?? Math.random;
+    this.#observe = deps.observe;
   }
 
   get mode(): EnabledConfiguration['mode'] {
@@ -107,7 +111,7 @@ export class ModelGateway {
       const remainingMs = deadline - now;
       if (remainingMs <= 0) throw new ResearchException('MODEL_TIMEOUT');
       const attempt = this.#store.reserve(stored.scope, stored.taskId, reservation, new Date(now).toISOString(),
-        this.#configuration.limits, stageInstructions);
+        this.#configuration.limits, stageInstructions, prepared.traceId);
       const request = { ...prepared, task: stored, attemptId: attempt.attemptId };
       let emitted = false;
       const result = await this.#attempt(request, profile, Math.min(remainingMs, profile.timeoutMs), signal, onDelta && ((text) => {
@@ -122,12 +126,12 @@ export class ModelGateway {
         outcome = { ...providerReceipt(request, profile, outcome.usage), status: 'failed', finishReason: 'error', code: 'INVALID_MODEL_OUTPUT' };
       }
       const base = { ...attempt, usage: outcome.usage, finishedAt: new Date(Math.max(now, this.#now())).toISOString() };
-      if (outcome.status === 'succeeded') {
-        this.#store.settle({ ...base, status: 'succeeded' });
-        return outcome;
-      }
-      if (outcome.code === 'CANCELLED') this.#store.settle({ ...base, status: 'cancelled' });
-      else this.#store.settle({ ...base, status: 'failed', failure: outcome.code });
+      const terminal = outcome.status === 'succeeded' ? this.#store.settle({ ...base, status: 'succeeded' })
+        : outcome.code === 'CANCELLED' ? this.#store.settle({ ...base, status: 'cancelled' })
+          : this.#store.settle({ ...base, status: 'failed', failure: outcome.code });
+      const observe = this.#observe;
+      if (observe) void Promise.resolve().then(() => observe({ ...attemptTrace(terminal), runId: stored.owner.id })).catch(() => undefined);
+      if (outcome.status === 'succeeded') return outcome;
 
       if (emitted || outcome.code !== 'RATE_LIMITED' || outcome.usage.status !== 'not_incurred' || index >= this.#configuration.maxRetries) {
         return outcome;

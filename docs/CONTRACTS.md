@@ -97,6 +97,8 @@ All routes are under `/api/v1/projects/:id` and use the same bearer scope checks
 | `GET /llm/capabilities` | Fixture model mode, event stream availability and whether the project accepts instructions. |
 | `GET /llm/usage` | Project totals for the current UTC day, including billed and reserved millionths of a US dollar and unknown attempts. |
 | `GET /llm/diagnostics` | Scoped operator access to readiness metadata and the health path. |
+| `GET /llm/metrics` | Scoped operator access to daily attempt outcomes, usage and latency. |
+| `GET /runs/:runId/trace` | Scoped operator access to retry-aware task, attempt and trace IDs with outcome metadata. |
 
 Each durable event has an SSE `id` matching its sequence. The terminal event identifies the committed document revision or a typed outcome. Text deltas are provisional, carry no SSE `id` and are absent from replay. A stream closes after a terminal event or after 25 seconds. Reconnect with the last durable ID and use `GET /runs/:runId` for the persisted status, including runs created before event capture. Clients should deduplicate durable events by run ID and sequence.
 

@@ -15,7 +15,7 @@ import { SqliteStore } from '../server/sqlite-store.ts';
 import { StageModel } from '../server/stage-model.ts';
 import { StageService } from '../server/stage-service.ts';
 import { SqliteStageStore } from '../server/stage-sqlite-store.ts';
-import { llmCapabilities, llmDiagnostics, llmUsage, queuedInstructionResponse } from '../src/workflow/llm-http-contracts.ts';
+import { llmCapabilities, llmDiagnostics, llmOperationalMetrics, llmRunTrace, llmUsage, queuedInstructionResponse } from '../src/workflow/llm-http-contracts.ts';
 import { runResponse } from '../src/workflow/stage-http-contracts.ts';
 
 function credential(id: string, role: Principal['role'], projects: string[]) {
@@ -239,4 +239,23 @@ test('Phase 09: project scoping protects fixture context and artifacts, and dura
   const unrelated = await h.request('/other/runs/' + run.runId, outsider);
   assert.equal(unrelated.status, 404);
   await unrelated.body?.cancel();
+
+  const tracePath = '/fixture/runs/' + run.runId + '/trace';
+  const deniedTrace = await h.request(tracePath, reviewer);
+  assert.equal(deniedTrace.status, 403);
+  await deniedTrace.body?.cancel();
+  const operatorTrace = await h.request(tracePath, operator);
+  const metadata = await operatorTrace.text();
+  assert.doesNotMatch(metadata, /fixture-context-security-canary|llm-synthetic-token/);
+  const traced = llmRunTrace.parse(JSON.parse(metadata));
+  assert.equal(traced.runId, run.runId);
+  assert.equal(traced.attempts.length, 1);
+  assert.ok(traced.attempts[0].traceId);
+  const dispatched = decodeEvents(replay).find(({ type }) => type === 'task.started');
+  assert.ok(dispatched && dispatched.type === 'task.started');
+  assert.equal(traced.attempts[0].taskId, dispatched.data.taskId);
+  const metrics = llmOperationalMetrics.parse(await (await h.request('/fixture/llm/metrics', operator)).json());
+  assert.deepEqual(metrics.attempts, { reserved: 0, succeeded: 1, failed: 0, cancelled: 0 });
+  assert.equal(metrics.latency.count, 1);
+  assert.equal(metrics.latency.maxMs, traced.attempts[0].durationMs);
 });

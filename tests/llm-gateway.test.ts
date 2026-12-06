@@ -282,3 +282,33 @@ test('gateway rejects invented, stale and repeated evidence references before re
     store.close();
   }
 });
+
+test('Phase 10: an unavailable trace observer leaves a consistent gateway result and a safe receipt', async () => {
+  const store = new SqliteInvocationStore(':memory:');
+  const observerSamples: unknown[] = [];
+  const now = Date.now();
+  try {
+    const gateway = new ModelGateway(mockConfig, store, createMockModelAdapter(() => ({
+      text: '{"draft":"fixture-output-canary"}', usage: { status: 'not_incurred' },
+    })), {
+      now: () => now,
+      observe: async (entry) => {
+        observerSamples.push(entry);
+        throw new Error('fixture-observer-private-canary');
+      },
+    });
+    const result = await gateway.invoke({ ...input(now), input: 'fixture-input-canary' }, new AbortController().signal);
+    assert.equal(result.status, 'succeeded');
+    await delay(0);
+    assert.deepEqual(observerSamples, [{
+      runId: result.runId, taskId: result.taskId, attemptId: result.attemptId, traceId: result.traceId,
+      durationMs: 0, status: 'succeeded', usageStatus: 'not_incurred', failure: null,
+    }]);
+    const [attempt] = store.listAttempts(scope, result.taskId);
+    assert.equal(attempt.traceId, result.traceId);
+    assert.equal(attempt.status, 'succeeded');
+    assert.doesNotMatch(JSON.stringify(observerSamples), /canary/);
+  } finally {
+    store.close();
+  }
+});
