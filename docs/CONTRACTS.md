@@ -86,6 +86,20 @@ The schemas live in [stage-http-contracts.ts](../src/workflow/stage-http-contrac
 | `GET /context`, `POST /context` | Versioned project facts. An update moves dependent finished stages to stale and regenerates nothing. |
 | `GET /runs/:runId`, `GET /activity` | Run steps (no prompts or model text), execution history and recent runs |
 
+### Fixture LLM transport
+
+All routes are under `/api/v1/projects/:id` and use the same bearer scope checks as the workflow HTTP service. The versioned schemas are available from `GET /api/v1/contracts` under `llm`.
+
+| Method and path | Result |
+| --- | --- |
+| `GET /runs/:runId/events` | Server-sent events for a scoped fixture author or reviewer. Resume after a durable `Last-Event-ID` or omit the header for the beginning of the log. |
+| `POST /runs/:runId/instructions` | Scoped fixture authors can submit `{ key, text }`. Returns 202 for a new instruction and 200 for an exact replay. An unused instruction is discarded when the run ends. |
+| `GET /llm/capabilities` | Fixture model mode, event stream availability and whether the project accepts instructions. |
+| `GET /llm/usage` | Project totals for the current UTC day, including billed and reserved millionths of a US dollar and unknown attempts. |
+| `GET /llm/diagnostics` | Scoped operator access to readiness metadata and the health path. |
+
+Each durable event has an SSE `id` matching its sequence. The terminal event identifies the committed document revision or a typed outcome. Text deltas are provisional, carry no SSE `id` and are absent from replay. A stream closes after a terminal event or after 25 seconds. Reconnect with the last durable ID and use `GET /runs/:runId` for the persisted status, including runs created before event capture. Clients should deduplicate durable events by run ID and sequence.
+
 Artifact listing supports `phase`, `kind`, `status=all|active|superseded`, `beforeRevision` and `limit`. Results run newest first. Pass `nextBeforeRevision` unchanged for the next page. Journal and audit support `after` and `limit`. Journal `after` is an exclusive revision cursor. Audit `after` is a zero-based offset into the ordered deny log. Pass `nextAfter` unchanged for the next page. Each list defaults to 25 and permits 1–100. A null cursor ends the result. Artifact response revisions identify the project state used for that response.
 
 Existing research projects support scoped reads. Fixture writes remain synthetic. Repository verification, real-source evidence integration and production approval binding remain open. The artifact lineage endpoint shows persisted workflow links. The local draft graph remains a separate goal-to-action model.

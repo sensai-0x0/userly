@@ -8,9 +8,11 @@ import { contextItem } from '../src/workflow/context.ts';
 import { documentRevision } from '../src/workflow/documents.ts';
 import { executionRecord, stageExecution } from '../src/workflow/execution.ts';
 import type { LifecycleStage } from '../src/workflow/lifecycle.ts';
-import { runRecord } from '../src/workflow/runs.ts';
+import { llmFailureCode } from '../src/workflow/llm-http-contracts.ts';
+import { exceptionCode, mayRetry } from '../src/workflow/exceptions.ts';
+import { runRecord, type RunRecord } from '../src/workflow/runs.ts';
 import { hold } from './errors.ts';
-import { discardClosedRunInstructions, discardRunInstructions, linkCommittedArtifact } from './llm-sqlite-store.ts';
+import { discardClosedRunInstructions, discardRunInstructions, linkCommittedArtifact, writeRunEvent } from './llm-sqlite-store.ts';
 import { stageConflict, type StageBatch, type StageStore, type StoredCommand } from './stage-store.ts';
 
 /** Ordered migrations. Never edit an applied migration; append a new one. */
@@ -173,9 +175,7 @@ export class SqliteStageStore implements StageStore {
         WHERE stage_runs.project_id = excluded.project_id AND stage_runs.status IN ('running', 'waiting')`)
         .run(run.runId, projectId, run.status, JSON.stringify(run));
       if (!written.changes) stageConflict();
-      if (this.#tenantId && run.status !== 'running' && run.status !== 'waiting') {
-        discardRunInstructions(this.#db, { projectId, tenantId: this.#tenantId }, run.runId);
-      }
+      if (this.#tenantId) this.#writeRunEvents(projectId, this.#tenantId, run, batch);
     }
     if (batch.modelTaskId) {
       const document = batch.documents?.[0];
@@ -197,6 +197,35 @@ export class SqliteStageStore implements StageStore {
       const { key, actor, digest, response } = batch.command;
       this.#db.prepare('INSERT INTO stage_commands (project_id, key, actor, digest, response) VALUES (?, ?, ?, ?, ?)')
         .run(projectId, key, actor, digest, JSON.stringify(response));
+    }
+  }
+
+  #writeRunEvents(projectId: string, tenantId: string, run: RunRecord, batch: StageBatch) {
+    const scope = { projectId, tenantId };
+    writeRunEvent(this.#db, scope, run.runId, {
+      type: 'run.started', durability: 'durable', at: run.startedAt, data: { stage: run.stage },
+    }, 'run-started');
+    if (!run.finishedAt || run.status === 'running' || run.status === 'waiting') return;
+    const stamp = { durability: 'durable' as const, at: run.finishedAt };
+    discardRunInstructions(this.#db, scope, run.runId);
+    if (run.status === 'succeeded') {
+      const document = batch.documents?.find(({ runId }) => runId === run.runId);
+      if (!document) throw new Error('A successful run requires a validated document in the transaction.');
+      const data = { stage: document.stage, revision: document.revision };
+      writeRunEvent(this.#db, scope, run.runId, {
+        ...stamp, type: run.checkpointRevision === null ? 'artifact.created' : 'artifact.updated', data,
+      }, 'run-artifact');
+      writeRunEvent(this.#db, scope, run.runId, { ...stamp, type: 'run.completed', data }, 'run-terminal');
+    } else if (run.status === 'cancelled') {
+      writeRunEvent(this.#db, scope, run.runId, {
+        ...stamp, type: 'run.cancelled', data: { checkpointRevision: run.checkpointRevision },
+      }, 'run-terminal');
+    } else {
+      const failure = llmFailureCode.safeParse(run.error?.code);
+      const code = failure.success ? failure.data : run.status === 'superseded' ? 'REVISION_CONFLICT' : 'UNEXPECTED_ERROR';
+      const exception = exceptionCode.safeParse(code);
+      const recoverable = run.status === 'interrupted' ? run.attempts < 3 : exception.success && mayRetry(exception.data, run.attempts);
+      writeRunEvent(this.#db, scope, run.runId, { ...stamp, type: 'run.failed', data: { code, recoverable } }, 'run-terminal');
     }
   }
 

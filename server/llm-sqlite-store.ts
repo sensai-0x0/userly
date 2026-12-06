@@ -99,6 +99,29 @@ type EventInput<Event = LlmEvent> = Event extends LlmEvent ? Omit<Event, 'runId'
 
 const scoped = 'tenant_id = ? AND project_id = ?';
 
+export function writeRunEvent(db: DatabaseSync, scope: InvocationScope, runId: string, event: EventInput, eventKey?: string): LlmEvent {
+  const key = [...scopeKey(scope), parse(runIdSchema, runId)] as const;
+  const durableKey = event.durability === 'durable' ? parse(z.string().min(1).max(120), eventKey) : null;
+  if (durableKey !== null) {
+    const row = db.prepare(`SELECT body FROM llm_events WHERE ${scoped} AND run_id = ? AND event_key = ?`).get(...key, durableKey);
+    if (row) {
+      const existing = read(llmEvent, row.body);
+      if (existing.type !== event.type || hashPayload(existing.data) !== hashPayload(event.data)) {
+        hold('IDEMPOTENCY_CONFLICT', 'The event key was already used for a different event.');
+      }
+      return existing;
+    }
+  }
+  const cursor = db.prepare(`INSERT INTO llm_event_cursors VALUES (?, ?, ?, 1)
+    ON CONFLICT(tenant_id, project_id, run_id) DO UPDATE SET sequence = sequence + 1 RETURNING sequence`).get(...key)!;
+  const envelope = parse(llmEvent, { ...event, runId, sequence: cursor.sequence, schemaVersion: llmEventVersion });
+  if (envelope.durability === 'durable') {
+    db.prepare('INSERT INTO llm_events VALUES (?, ?, ?, ?, ?, ?)')
+      .run(...key, envelope.sequence, durableKey, JSON.stringify(envelope));
+  }
+  return envelope;
+}
+
 export function linkCommittedArtifact(db: DatabaseSync, scope: InvocationScope, taskId: string, artifact: ArtifactRef, runId?: string): void {
   const key = scopeKey(scope);
   const ref = parse(artifactVersionRef, artifact);
@@ -241,6 +264,16 @@ export class SqliteInvocationStore {
         if (!instruction?.body || instruction.status === 'discarded') hold('INSTRUCTION_NOT_AVAILABLE', 'A selected instruction is no longer available.');
         if (instruction.status === 'queued') this.#resolveInstruction([...key, task.owner.id, sequence], taskId);
       }
+      if (stageInstructions) {
+        const snapshot = this.getContext(scope, task.contextDigest);
+        const referenceCount = Object.keys(snapshot?.inputRevisions ?? {}).length + (snapshot?.evidence.length ?? 0);
+        writeRunEvent(this.#db, scope, task.owner.id, {
+          type: 'context.prepared', durability: 'durable', at, data: { referenceCount },
+        }, 'context-' + taskId);
+        writeRunEvent(this.#db, scope, task.owner.id, {
+          type: 'task.started', durability: 'durable', at, data: { taskId },
+        }, 'task-' + taskId);
+      }
       return entry;
     });
   }
@@ -270,6 +303,15 @@ export class SqliteInvocationStore {
     const held = entry.usage.status === 'unknown' ? entry.reservedUsdMicros : 0;
     this.#db.prepare(`UPDATE llm_attempts SET status = ?, billed = ?, held = ?, body = ? WHERE ${scoped} AND attempt_id = ?`)
       .run(entry.status, billed, held, JSON.stringify(entry), ...scope, entry.attemptId);
+    const task = this.getTask(entry.scope, entry.taskId);
+    if (task?.owner.kind === 'stage_run') {
+      const run = this.#db.prepare(`SELECT 1 FROM llm_events WHERE ${scoped} AND run_id = ? AND event_key = ?`);
+      if (run.get(...scope, task.owner.id, 'run-started') && !run.get(...scope, task.owner.id, 'run-terminal')) {
+        writeRunEvent(this.#db, entry.scope, task.owner.id, {
+          type: 'usage.updated', durability: 'durable', at: entry.finishedAt, data: { taskId: entry.taskId, status: entry.usage.status },
+        }, 'usage-' + entry.attemptId);
+      }
+    }
     return entry;
   }
 
@@ -295,28 +337,13 @@ export class SqliteInvocationStore {
   }
 
   appendEvent(scope: InvocationScope, runId: string, event: EventInput, eventKey?: string): LlmEvent {
-    const key = [...scopeKey(scope), parse(runIdSchema, runId)] as const;
-    const durableKey = event.durability === 'durable' ? parse(z.string().min(1).max(120), eventKey) : null;
-    return transaction(this.#db, () => {
-      if (durableKey !== null) {
-        const row = this.#db.prepare(`SELECT body FROM llm_events WHERE ${scoped} AND run_id = ? AND event_key = ?`).get(...key, durableKey);
-        if (row) {
-          const existing = read(llmEvent, row.body);
-          if (existing.type !== event.type || hashPayload(existing.data) !== hashPayload(event.data)) {
-            hold('IDEMPOTENCY_CONFLICT', 'The event key was already used for a different event.');
-          }
-          return existing;
-        }
-      }
-      const cursor = this.#db.prepare(`INSERT INTO llm_event_cursors VALUES (?, ?, ?, 1)
-        ON CONFLICT(tenant_id, project_id, run_id) DO UPDATE SET sequence = sequence + 1 RETURNING sequence`).get(...key)!;
-      const envelope = parse(llmEvent, { ...event, runId, sequence: cursor.sequence, schemaVersion: llmEventVersion });
-      if (envelope.durability === 'durable') {
-        this.#db.prepare('INSERT INTO llm_events VALUES (?, ?, ?, ?, ?, ?)')
-          .run(...key, envelope.sequence, durableKey, JSON.stringify(envelope));
-      }
-      return envelope;
-    });
+    return transaction(this.#db, () => writeRunEvent(this.#db, scope, runId, event, eventKey));
+  }
+
+  lastEventSequence(scope: InvocationScope, runId: string): number {
+    const cursor = this.#db.prepare(`SELECT sequence FROM llm_event_cursors WHERE ${scoped} AND run_id = ?`)
+      .get(...scopeKey(scope), parse(runIdSchema, runId));
+    return Number(cursor?.sequence ?? 0);
   }
 
   listEvents(scope: InvocationScope, runId: string, after: number, limit = 100): DurableLlmEvent[] {

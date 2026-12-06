@@ -5,6 +5,10 @@ import { exceptionCode } from './exceptions.ts';
 import { lifecycleStage } from './lifecycle.ts';
 
 export const llmEventVersion = 'llm-event-1';
+export const readinessResponse = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('ready'), model: z.enum(['disabled', 'available']) }),
+  z.strictObject({ status: z.literal('unavailable'), model: z.literal('adapter_unavailable') }),
+]);
 export const gatewayFailureCode = z.enum([
   'BUDGET_EXHAUSTED', 'CONCURRENCY_LIMIT', 'DATA_POLICY_DENIED', 'UNSUPPORTED_CAPABILITY', 'PROVIDER_REJECTED',
 ]);
@@ -66,17 +70,25 @@ export const llmUsage = z.strictObject({
   reservedUsdMicros: z.int().nonnegative(),
   unknownAttempts: z.int().nonnegative(),
 });
+export const llmDiagnostics = z.strictObject({
+  schemaVersion: z.literal(llmEventVersion), readiness: readinessResponse,
+  statusPath: z.literal('/api/v1/health/ready'),
+});
 
 export function llmHttpContract() {
+  const routes = {
+    'GET /projects/:id/runs/:runId/events': 'Read the authorised run event stream with Last-Event-ID replay.',
+    'POST /projects/:id/runs/:runId/instructions': 'Queue one instruction for an authorised run and key.',
+    'GET /projects/:id/llm/capabilities': 'Read safe capability flags for a scoped project.',
+    'GET /projects/:id/llm/usage': 'Read usage totals for a scoped project.',
+  };
   return {
     version: llmEventVersion,
-    // Phase 08 implements the new routes. Existing stage operations continue to use their contracts.
-    plannedRoutes: {
-      'GET /projects/:id/runs/:runId/events': 'Read the authorised run event stream with Last-Event-ID replay.',
-      'POST /projects/:id/runs/:runId/instructions': 'Queue one instruction for an authorised run and key.',
-      'GET /projects/:id/llm/capabilities': 'Read safe capability flags for a scoped project.',
-      'GET /projects/:id/llm/usage': 'Read usage totals for a scoped project.',
+    routes: {
+      ...routes,
+      'GET /projects/:id/llm/diagnostics': 'Read metadata-only readiness as a scoped operator.',
     },
+    plannedRoutes: routes, // Compatibility with the Phase 02 export. Use routes for active operations.
     existingRoutes: {
       start: 'POST /projects/:id/stages/:stage/start',
       status: 'GET /projects/:id/runs/:runId',
@@ -91,6 +103,7 @@ export function llmHttpContract() {
       queuedInstruction: z.toJSONSchema(queuedInstructionResponse),
       capabilities: z.toJSONSchema(llmCapabilities),
       usage: z.toJSONSchema(llmUsage),
+      diagnostics: z.toJSONSchema(llmDiagnostics),
     },
   };
 }

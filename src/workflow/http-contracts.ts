@@ -5,6 +5,7 @@ import {
   assistanceResponse, suggestionInput, phaseStatus, workflow, registeredEvidence,
 } from './contracts.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
+import { readinessResponse } from './llm-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
 
@@ -21,10 +22,7 @@ export const artifactQuery = z.strictObject({
 
 export const apiError = z.strictObject({ code: z.string(), message: z.string(), missing: z.array(z.string()) });
 export const healthResponse = z.strictObject({ status: z.literal('ok'), policyVersion: z.literal(workflowVersion) });
-export const readinessResponse = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('ready'), model: z.enum(['disabled', 'available']) }),
-  z.strictObject({ status: z.literal('unavailable'), model: z.literal('adapter_unavailable') }),
-]);
+export { readinessResponse };
 export type ReadinessResponse = z.infer<typeof readinessResponse>;
 export const fixtureProjectInput = projectInput.extend({ mode: z.literal('fixture') });
 

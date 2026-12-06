@@ -13,6 +13,7 @@ import type { LlmConfiguration } from './llm-config.ts';
 import { snapshotContext } from './llm-domain.ts';
 import { createMockModelAdapter } from './llm-adapters.ts';
 import type { SqliteInvocationStore } from './llm-sqlite-store.ts';
+import type { RunStreams } from './llm-stream.ts';
 import { modelProfileForTask } from './llm-task-registry.ts';
 import type { TaskKind } from './llm-domain.ts';
 import { ModelGateway } from './model-provider.ts';
@@ -38,10 +39,12 @@ export class StageModel {
   readonly #timeoutMs: number;
   readonly configuration: MockConfiguration;
   readonly store: SqliteInvocationStore;
+  readonly #streams?: RunStreams;
 
-  constructor(configuration: MockConfiguration, store: SqliteInvocationStore, gateway?: ModelGateway) {
+  constructor(configuration: MockConfiguration, store: SqliteInvocationStore, gateway?: ModelGateway, streams?: RunStreams) {
     this.configuration = configuration;
     this.store = store;
+    this.#streams = streams;
     const profiles = Object.values(configuration.profiles);
     this.#timeoutMs = Math.max(...profiles.map(({ timeoutMs }) => timeoutMs));
     this.#gateway = gateway ?? new ModelGateway(configuration, store, createMockModelAdapter((request) => {
@@ -54,7 +57,8 @@ export class StageModel {
         sections: ids.map((id) => ({ id, body: 'Synthetic draft for ' + id.replaceAll('_', ' ') + '.' })),
         assumptions: [], unknowns: [],
       };
-      return { text: JSON.stringify(output), usage: { status: 'reported', inputTokens: 4, outputTokens: 4, billedUsdMicros: 0 } };
+      const text = JSON.stringify(output);
+      return { text, deltas: [text], usage: { status: 'reported', inputTokens: 4, outputTokens: 4, billedUsdMicros: 0 } };
     }));
   }
 
@@ -84,7 +88,10 @@ export class StageModel {
         };
         const sequences = instructions.slice(0, request.includedCorrections).map(({ sequence }) => sequence);
         try {
-          const result = await this.#gateway.invoke(input, signal, undefined, sequences);
+          const profile = this.configuration.profiles[modelProfileForTask(kind)];
+          const streams = profile.capabilities.includes('streaming') ? this.#streams : undefined;
+          const onDelta = streams && ((text: string) => streams.delta(scope, run.runId, input.task.taskId, text));
+          const result = await this.#gateway.invoke(input, signal, onDelta, sequences);
           if (result.status === 'succeeded') {
             taskId = result.taskId;
             return result.output;

@@ -7,6 +7,7 @@ import { createWorkflowServer } from './http.ts';
 import { WorkflowRunner } from './runner.ts';
 import { LlmConfigError, loadLlmConfiguration, modelReadiness } from './llm-config.ts';
 import { SqliteInvocationStore } from './llm-sqlite-store.ts';
+import { RunStreams } from './llm-stream.ts';
 import { StageModel } from './stage-model.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
 import { StageService } from './stage-service.ts';
@@ -15,6 +16,12 @@ import { SqliteStore } from './sqlite-store.ts';
 const configPath = process.env.USERLY_PRINCIPALS;
 if (!configPath) {
   console.error('Set USERLY_PRINCIPALS to the path of a local bearer-principal JSON file.');
+  process.exit(1);
+}
+
+const port = Number(process.env.USERLY_API_PORT || '4176');
+if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+  console.error('Set USERLY_API_PORT to a valid loopback port.');
   process.exit(1);
 }
 
@@ -40,10 +47,11 @@ process.umask(0o077);
 const databasePath = process.env.USERLY_DB || join(homedir(), '.local', 'share', 'userly', 'workflow.sqlite');
 const store = new SqliteStore(databasePath);
 // Free-text Studio input has no external-transfer approval. Only the local model handles it.
-const invocationStore = modelConfiguration.mode === 'mock' ? new SqliteInvocationStore(databasePath) : undefined;
-const model = modelConfiguration.mode === 'mock' && invocationStore ? new StageModel(modelConfiguration, invocationStore) : undefined;
-invocationStore?.recoverExpired(new Date().toISOString());
-const stageStore = new SqliteStageStore(databasePath, model?.configuration.tenantId);
+const invocationStore = new SqliteInvocationStore(databasePath);
+const streams = new RunStreams(invocationStore);
+const model = modelConfiguration.mode === 'mock' ? new StageModel(modelConfiguration, invocationStore, undefined, streams) : undefined;
+invocationStore.recoverExpired(new Date().toISOString());
+const stageStore = new SqliteStageStore(databasePath, modelConfiguration.tenantId);
 const assistance = process.env.USERLY_ASSISTANCE === 'local' ? model?.assistance() ?? localProvider : null;
 const stages = new StageService({ store: stageStore, projects: store, provider: null, model });
 const interrupted = await stages.executor.recoverInterrupted();
@@ -51,15 +59,16 @@ stageStore.reconcileInstructions();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
 const server = createWorkflowServer(
   new WorkflowRunner(store), configuration, assistance, stages, () => modelReadiness(modelConfiguration, model !== undefined),
+  { tenantId: modelConfiguration.tenantId, store: invocationStore, streams },
 );
 
-server.listen(4176, '127.0.0.1', () => {
-  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + ')');
+server.listen(port, '127.0.0.1', () => {
+  console.log('Userly workflow API listening at http://127.0.0.1:' + port + '/api/v1 (documentation: ' + stages.generation.provider + ')');
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => {
     void stages.executor.idle().finally(() => {
-      invocationStore?.close();
+      invocationStore.close();
       return Promise.all([store.close(), stageStore.close()]);
     });
   }));

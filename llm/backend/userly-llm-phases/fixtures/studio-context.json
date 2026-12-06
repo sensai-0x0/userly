@@ -1,0 +1,13 @@
+{
+  "problem": "Fixture teams lose context between studies.",
+  "audience": "Synthetic product researchers",
+  "objectives": "Check how the fixture accounts for missing context.",
+  "journey": "Plan a study in the synthetic workspace",
+  "research_questions": "Where does the synthetic handoff lose context?",
+  "market": "Synthetic mid-size teams",
+  "alternatives": "Example spreadsheet and wiki",
+  "poc_features": "Stage workspace and Markdown export",
+  "accessibility_needs": "Keyboard navigation and readable focus indicators",
+  "release_context": "Private fixture handover",
+  "feedback_channels": "Synthetic in-app feedback form"
+}
