@@ -199,3 +199,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - `validate_spec.py` passed 289 entries and 888 dependency links. `validate_codex.py` passed static checks. `run_evals.py --validate` passed 55 eval contracts. The eval runner's 14 unit tests passed. The archived selection by `RESEARCH_SCHEMA`, `APPROVAL_SCHEMA`, `GATES` and `GRAPH` reported `NOT_PASS`, with 10 cases `NOT_IMPLEMENTED` and the installed-harness case `EV-AGENT-03` `NOT_RUN`. Research readiness and phase promotion remain unevaluated.
 - The next dependency for real evidence is server-authorised repository and collection provenance, alongside production approval scope and consent enforcement. Fixture registrations carry no real participant data.
 - Integration with `develop` at `34beee6` preserved ADR 0004 and assigned ADR 0005 to the research engine boundary. The external API gateway accepts Sensai IDs in workflow findings. Root tests passed 113, API tests passed 86, and the API typecheck and 33-path contract check passed. Strict TypeScript, the workflow contract export and static specification checks passed. Chrome Playwright passed 29 and skipped the opt-in audit capture.
+
+## 2026-12-07 / Claude / v1.1 backend phase 0: baseline
+
+- Scope at `4c0b091` on `feat/2.0-backend`: BE-H01 from `plans/design-v2.0-update.md`. The classification is in `plans/design-2.0/backend/BASELINE.md`, and the phase plan is in `plans/design-2.0/backend/README.md`.
+- Observed on Node 24.7 after frozen installs at the root and in `api/`: root `bun run test` passed 113, `bun run typecheck` passed, and `api/` passed its typecheck and 86 tests. The machine's default Node v23.4 cannot run the suite because it is outside `engines` and lacks type stripping.
+- No code changed.
