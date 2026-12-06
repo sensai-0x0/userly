@@ -5,7 +5,7 @@ import { tokenDigest, type Principal } from '../server/auth.ts';
 import { createWorkflowServer } from '../server/http.ts';
 import { WorkflowRunner } from '../server/runner.ts';
 import { SqliteStore } from '../server/sqlite-store.ts';
-import { assistanceResponse, gateResultSchema, phases } from '../src/workflow/contracts.ts';
+import { assistanceResponse, gateResultSchema, phases, registeredEvidence } from '../src/workflow/contracts.ts';
 import {
   artifactPage, auditPage, commandResponse, healthResponse, journalPage, lineageResponse, phaseDetail, projectSummary, revisionTarget,
 } from '../src/workflow/http-contracts.ts';
@@ -168,4 +168,13 @@ test('fixture HTTP commands preserve revision, scope and role contracts and expo
     assert.equal(JSON.stringify(failure).includes('Potentially sensitive'), false);
   }
   assert.equal(projectSummary.parse(await request(project, author.token, 200)).project.revision, 3);
+  const item = { id: 'E1', kind: 'survey', source: 'survey:fixture:checkout', summary: 'Synthetic results', confidence: 'low' };
+  await request(project + '/evidence/E1', author.token, 404);
+  const registration = { key: 'register-fixture-evidence', expectedRevision: 3, phase: 'survey', action: 'register_evidence', data: item };
+  const registered = await execute(author.token, registration);
+  const evidence = registeredEvidence.parse(await request(project + '/evidence/E1', reviewer.token, 200));
+  assert.deepEqual(evidence.item, item);
+  assert.equal(evidence.revision, registered.entry.revision);
+  await request(project + '/evidence/E1', outsider.token, 403);
+  await request('/projects/research/evidence/E1', author.token, 404);
 });

@@ -48,18 +48,18 @@ describe('workflow gateway', () => {
   });
 
   test('forwards gate commands and reads findings approved at the reviewed digest', async () => {
-    const { artifactId, digest } = await server.seedReport('search-ux');
+    const { artifactId, digest, revision } = await server.seedReport('search-ux');
     const before = await gateway.listFindings(tokenFor('sam'), 'search-ux');
     expect(before.items).toHaveLength(1);
-    expect(before.items[0]).toMatchObject({ id: 'filters-reset', artifactId, artifactDigest: digest, status: 'draft' });
+    expect(before.items[0]).toMatchObject({ id: 'filters-reset', artifactId, artifactDigest: digest, status: 'draft', evidenceRefs: ['E1'] });
 
-    const review = { key: 'review-1', expectedRevision: 1, phase: 'synthesis', action: 'review_ux_report', data: { artifactId, digest, rationale: 'Quotes support it.' } };
+    const review = { key: 'review-1', expectedRevision: revision, phase: 'synthesis', action: 'review_ux_report', data: { artifactId, digest, rationale: 'Quotes support it.' } };
     const denied = await failure(gateway.submitCommand(tokenFor('alice'), 'search-ux', review));
     expect(denied.status).toBe(403);
 
     const result = await gateway.submitCommand(tokenFor('rob'), 'search-ux', review);
     expect(result.replayed).toBe(false);
-    expect(result.project.revision).toBe(2);
+    expect(result.project.revision).toBe(revision + 1);
     expect((await gateway.submitCommand(tokenFor('rob'), 'search-ux', review)).replayed).toBe(true);
     expect((await gateway.listFindings(tokenFor('alice'), 'search-ux')).items[0]?.status).toBe('approved');
   });

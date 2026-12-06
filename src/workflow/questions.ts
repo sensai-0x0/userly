@@ -2,29 +2,39 @@
 // existing artifact, deterministically derivable, decision-critical, and whether work can proceed
 // with an explicit unknown. Only decision-critical, unknown, underivable facts become questions.
 import type { BehaviourProfile } from './behaviour.ts';
-import { contextKeys, isContextKey, labelOf } from './context-keys.ts';
+import { contextKeys, isContextKey, labelOf, type ContextKeyName } from './context-keys.ts';
 import type { ContextItem } from './context.ts';
-import type { Project } from './contracts.ts';
+import type { ArtifactData, Project } from './contracts.ts';
 
 export interface Question { readonly key: string; readonly prompt: string; readonly required: boolean }
 export interface DerivedFact { readonly key: string; readonly value: string; readonly source: string }
 
+function intakeFacts(data: ArtifactData<'research_intent'>, source: string): DerivedFact[] {
+  const fact = (key: ContextKeyName, value: string): DerivedFact => ({ key, value, source });
+  const list = (items: readonly string[]) => items.map((item) => '- ' + item).join('\n');
+  const { audience, research_questions, constraints } = 'context' in data ? data.context : {
+    audience: data.audience, research_questions: data.questions, constraints: data.constraints,
+  };
+  const facts = [
+    fact('problem', data.problem), fact('audience', audience.join('; ')),
+    fact('journey', data.journey), fact('research_questions', list(research_questions)),
+  ];
+  if (constraints.length) facts.push(fact('constraints', list(constraints)));
+  if ('context' in data) {
+    const { context } = data;
+    facts.push(fact('product_name', context.product), fact('research_type', context.research_type),
+      fact('privacy_posture', context.privacy_posture), fact('research_decision', context.decision));
+  }
+  return facts;
+}
+
 /** Facts an existing research artifact already supplies, with the artifact as provenance. */
 export function derivedFacts(project: Project | null): DerivedFact[] {
   if (!project) return [];
-  const active = project.artifacts.filter((artifact) => artifact.supersededBy === undefined);
-  const facts: DerivedFact[] = [{ key: 'product_name', value: project.name, source: 'project:' + project.id }];
-  const intent = active.filter((artifact) => artifact.kind === 'research_intent').at(-1);
-  if (intent) {
-    const data = intent.data as { problem: string; audience: string[]; journey: string; questions: string[]; constraints: string[] };
-    const source = 'artifact:' + intent.id;
-    facts.push(
-      { key: 'problem', value: data.problem, source },
-      { key: 'audience', value: data.audience.join('; '), source },
-      { key: 'journey', value: data.journey, source },
-      { key: 'research_questions', value: data.questions.map((item) => '- ' + item).join('\n'), source },
-    );
-    if (data.constraints.length) facts.push({ key: 'constraints', value: data.constraints.map((item) => '- ' + item).join('\n'), source });
+  const intent = project.artifacts.filter((artifact) => artifact.kind === 'research_intent' && artifact.supersededBy === undefined).at(-1);
+  const facts = intent ? intakeFacts(intent.data as ArtifactData<'research_intent'>, 'artifact:' + intent.id) : [];
+  if (!facts.some(({ key }) => key === 'product_name')) {
+    facts.unshift({ key: 'product_name', value: project.name, source: 'project:' + project.id });
   }
   return facts;
 }

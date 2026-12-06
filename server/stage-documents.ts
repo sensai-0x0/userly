@@ -5,11 +5,10 @@ import { validateDocument } from '../src/workflow/document-render.ts';
 import type { DocumentRevision } from '../src/workflow/documents.ts';
 import { lifecycleStage } from '../src/workflow/lifecycle.ts';
 import { approvalInput, contextUpdateInput, editSectionInput, resolveConflictInput } from '../src/workflow/stage-http-contracts.ts';
-import type { Principal } from './auth.ts';
+import { requireHumanApprover, type Principal } from './auth.ts';
 import { block, hold, notFound, parse, WorkflowError } from './errors.ts';
-import { canonical, nextRevision, pendingConflicts, type StageSnapshot } from './stage-state.ts';
+import { canonical, nextRevision, pendingConflicts, stageContext, type StageSnapshot } from './stage-state.ts';
 import { contextWrites, documentHistory, exportMarkdown, type StageService } from './stage-service.ts';
-import { latestContext } from './stage-store.ts';
 import { invalidationWrites } from './stage-transitions.ts';
 
 function requireAuthor(principal: Principal) {
@@ -100,6 +99,7 @@ export async function resolveConflict(service: StageService, principal: Principa
 /** Independent human approval of a finished document. It changes research readiness only. */
 export async function approve(service: StageService, principal: Principal, id: string, stageId: string, body: unknown) {
   if (principal.role !== 'reviewer') block('ROLE_DENIED', 'Approval requires an independent reviewer.');
+  requireHumanApprover(principal);
   const stage = parse(lifecycleStage, stageId);
   const { documentRevision } = parse(approvalInput, body);
   const snapshot = await service.snapshot(principal, id);
@@ -115,7 +115,7 @@ export async function approve(service: StageService, principal: Principal, id: s
 
 export async function getContext(service: StageService, principal: Principal, id: string) {
   const snapshot = await service.snapshot(principal, id);
-  return { items: [...latestContext(snapshot.context).values()], version: snapshot.context.length };
+  return { items: [...stageContext(snapshot).values()], version: snapshot.context.length };
 }
 
 /** Update user facts. Dependent finished stages become STALE with reasons; nothing regenerates. */
@@ -124,13 +124,13 @@ export async function updateContext(service: StageService, principal: Principal,
   const { items } = parse(contextUpdateInput, body);
   const snapshot = await service.snapshot(principal, id);
   const at = new Date().toISOString();
-  const known = latestContext(snapshot.context);
+  const known = stageContext(snapshot);
   const changed = items.filter(({ key, value }) => known.get(key)?.value !== value);
   const context = contextWrites(snapshot, changed, at);
   const executions = invalidationWrites(snapshot, at, { contextVersions: new Map(context.map((item) => [item.key, item.version])) });
   if (context.length) await service.store.apply(id, { context, executions });
   const after = await service.snapshot(principal, id);
-  return { items: [...latestContext(after.context).values()], version: after.context.length };
+  return { items: [...stageContext(after).values()], version: after.context.length };
 }
 
 export async function getRun(service: StageService, principal: Principal, id: string, runId: string) {

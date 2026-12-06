@@ -51,8 +51,8 @@ export const tokenFor = (name: PrincipalName) => `test-workflow-credential-${nam
 export interface WorkflowServer {
   readonly baseUrl: string;
   readonly store: MemoryStore;
-  /** Seed a fixture project whose synthesis phase holds one drafted ux_report. Returns its id and digest. */
-  seedReport(projectId: string, author?: PrincipalName): Promise<{ artifactId: string; digest: string }>;
+  /** Seed a fixture project whose synthesis phase holds one drafted ux_report. Returns its ID, digest and revision. */
+  seedReport(projectId: string, author?: PrincipalName): Promise<{ artifactId: string; digest: string; revision: number }>;
   close(): Promise<void>;
 }
 
@@ -84,20 +84,43 @@ export async function startWorkflowServer(): Promise<WorkflowServer> {
         decision: 'Decide whether to rebuild search filters.',
         findings: [{
           id: 'filters-reset', observation: 'Filters reset after each search.', interpretation: 'Participants lose work and give up.',
-          confidence: 'medium' as const, evidenceRefs: ['usability-readout-1'],
+          confidence: 'medium' as const, evidenceRefs: ['E1'],
         }],
         limitations: ['Synthetic fixture.'], recommendations: ['Persist filter state between searches.'],
       };
+      const createdAt = '2026-12-06T09:00:00.000Z';
+      const readoutId = 'usability-readout-1';
+      const readoutData = {
+        sourceRef: 'E1', protocolId: 'fixture-protocol', buildId: 'fixture-build', total: 1, valid: 1, completed: 1,
+        consentRefs: ['fixture-consent'], limitations: ['Synthetic fixture.'], findings: [],
+        automatedAccessibility: 'not_run', manualCoverage: [],
+      };
+      const readoutDigest = hashPayload({
+        project: projectId, kind: 'usability_readout', phase: 'usability', data: readoutData, inputs: [], revision: 2,
+      });
+      const readout = {
+        id: readoutId, kind: 'usability_readout', phase: 'usability', revision: 2, author: 'alice',
+        digest: readoutDigest, inputs: [], data: readoutData, createdAt,
+        review: { actor: 'rob', digest: readoutDigest, revision: 3, at: createdAt },
+      };
       const artifactId = 'ux-report-1';
-      const digest = hashPayload({ project: projectId, phase: 'synthesis', kind: 'ux_report', data, inputs: [], revision: 1 });
+      const revision = 4;
+      const inputs = [readoutId];
+      const digest = hashPayload({ project: projectId, phase: 'synthesis', kind: 'ux_report', data, inputs, revision });
       const base = createProject({ id: projectId, name: 'Search UX', mode: 'fixture' });
       await store.createProject({
         ...base,
-        revision: 1,
+        revision,
         phases: { ...base.phases, synthesis: { state: 'report_drafted', artifactIds: [artifactId] } },
-        artifacts: [{ id: artifactId, kind: 'ux_report', phase: 'synthesis', revision: 1, author, digest, inputs: [], data, createdAt: '2026-12-06T09:00:00.000Z' }],
+        evidence: [{
+          item: { id: 'E1', kind: 'observation', source: 'observation:fixture:search', summary: 'Synthetic fixture.', confidence: 'low' },
+          phase: 'usability', author: 'alice', revision: 1, registeredAt: createdAt,
+        }],
+        consents: [{ id: 'fixture-consent', protocolId: 'fixture-protocol', phase: 'usability',
+          authorityRef: 'synthetic-consent', expiresAt: '2027-01-01T00:00:00.000Z' }],
+        artifacts: [readout, { id: artifactId, kind: 'ux_report', phase: 'synthesis', revision, author, digest, inputs, data, createdAt }],
       });
-      return { artifactId, digest };
+      return { artifactId, digest, revision };
     },
     close: () =>
       new Promise<void>((resolve, reject) => {

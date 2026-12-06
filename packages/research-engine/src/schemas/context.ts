@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NonBlank, Slug } from "./common";
+import { NonBlank, Slug } from "./common.ts";
 
 export const RESEARCH_TYPES = [
   "discovery", "generative", "evaluative", "usability", "survey", "diary",

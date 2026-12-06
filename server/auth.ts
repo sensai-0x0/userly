@@ -2,11 +2,11 @@
 // reach configuration or logs. A principal is scoped to explicit project IDs or '*'.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { digest, identifier, principalRoles, type Actor } from '../src/workflow/contracts.ts';
+import { actorSchema, digest, identifier, principalRoles, type Actor } from '../src/workflow/contracts.ts';
 import { block } from './errors.ts';
 
 export const principalConfig = z.strictObject({
-  tokenSha256: digest, id: identifier, role: z.enum(principalRoles),
+  tokenSha256: digest, id: identifier, role: z.enum(principalRoles), kind: actorSchema.shape.kind,
   projects: z.union([z.literal('*'), z.array(identifier).min(1)]),
 });
 export const principalsConfig = z.array(principalConfig).min(1).superRefine((principals, context) => {
@@ -35,7 +35,16 @@ export function authenticate(principals: readonly Principal[], header: string | 
 /** The gate actor for a principal. Operators are service principals and never act in the gate. */
 export function toActor(principal: Principal): Actor {
   if (principal.role === 'operator') block('ROLE_DENIED', 'Operator credentials cannot issue workflow commands.');
-  return { id: principal.id, role: principal.role };
+  return { id: principal.id, role: principal.role, kind: principal.kind };
+}
+
+const reservedAgentIds = new Set(['research-author', 'independent-reviewer']);
+const agentId = /^(?:(?:agent|subagent|hook)(?:[:_-]|$)|claude)/i;
+
+export function requireHumanApprover({ id, kind }: Pick<Actor, 'id' | 'kind'>): void {
+  if (kind === 'agent' || agentId.test(id) || reservedAgentIds.has(id.toLowerCase())) {
+    block('HUMAN_APPROVER_REQUIRED', 'Approval requires a scoped human reviewer.');
+  }
 }
 
 /** What a caller may learn about its own credential: never the token digest. */

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   actorRoles, artifactContracts, artifactKind, artifactSchema, principalRoles, eventInput, gateResultSchema, identifier, journalEntrySchema,
   phaseId, phases, phaseStatuses, projectInput, projectSchema, stages, workflowVersion, gateIds,
-  assistanceResponse, suggestionInput, phaseStatus, workflow,
+  assistanceResponse, suggestionInput, phaseStatus, workflow, registeredEvidence,
 } from './contracts.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
 
@@ -97,6 +97,7 @@ export function httpContract() {
       assistance: z.toJSONSchema(assistanceResponse),
       revisionTarget: z.toJSONSchema(revisionTarget),
       session: z.toJSONSchema(sessionResponse), findings: z.toJSONSchema(findingsResponse),
+      evidence: z.toJSONSchema(registeredEvidence),
     },
     stages: stageHttpContract(),
   };

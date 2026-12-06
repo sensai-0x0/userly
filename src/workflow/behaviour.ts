@@ -6,7 +6,7 @@ import { lifecycleStage } from './lifecycle.ts';
 const line = z.string().trim().min(1).max(600);
 const key = z.string().regex(/^[a-z][a-z0-9_]{1,62}$/);
 
-export const permittedTools = ['template', 'model_generate', 'model_repair', 'engine_methods'] as const;
+export const permittedTools = ['template', 'model_generate', 'model_repair'] as const;
 export const prohibitedActions = [
   'real_collection', 'external_write', 'publication', 'deployment', 'instrumentation',
   'approve_research', 'mutate_state', 'contact_participants',

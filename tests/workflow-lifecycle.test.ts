@@ -64,10 +64,18 @@ test('moves a scoped fixture from ideation through verified deployment and propa
   await approve(instrument, 'approve_collection_protocol');
   await consent(instrument, 'survey-consent');
   const finding = { id: 'fixture-finding', observation: 'Synthetic observation', interpretation: 'Synthetic interpretation', confidence: 'low' };
-  const survey = await write('survey', 'record_survey_readout', {
-    protocolId: instrument.id, studyId: 'survey-study', sourceRef: 'fixture-survey', total: 1, valid: 1, missing: 0,
+  const surveyData = {
+    protocolId: instrument.id, studyId: 'survey-study', sourceRef: 'E1', total: 1, valid: 1, missing: 0,
     consentRefs: ['survey-consent'], limitations: ['Fixture only'], findings: [finding],
+  };
+  const missingSource = await runner.assess(author, projectId, commandAt(view, 'survey', 'record_survey_readout', surveyData));
+  assert.equal(missingSource.status, 'HOLD');
+  assert.deepEqual(missingSource.reasons, ['EVIDENCE_SOURCE_MISSING']);
+  assert.deepEqual(missingSource.missing, ['E1']);
+  await run('survey', 'register_evidence', {
+    id: 'E1', kind: 'survey', source: 'survey:fixture:survey', summary: 'Synthetic survey outcomes', confidence: 'low',
   });
+  const survey = await write('survey', 'record_survey_readout', surveyData);
   await approve(survey, 'review_survey');
   const pmf = await write('pmf', 'record_pmf_readout', {
     hypothesisId: experiment.id, surveyReadoutId: survey.id, observed: 1, denominator: 1,
@@ -87,7 +95,10 @@ test('moves a scoped fixture from ideation through verified deployment and propa
   const handoff = await write('development', 'draft_development_handoff', {
     prototypeId: prototype.id, affectedCode, acceptance: ['Fixture check'], dependencies: [], risks: ['Fixture risk'], retest: 'Rerun fixture',
   });
-  const verification = [{ check: 'Checkout smoke', outcome: 'pass', evidenceRef: 'fixture-check' }];
+  const verification = [{ check: 'Checkout smoke', outcome: 'pass', evidenceRef: 'E2' }];
+  await run('development', 'register_evidence', {
+    id: 'E2', kind: 'doc', source: 'doc:fixture:checkout-test', summary: 'Synthetic test result', confidence: 'high',
+  });
   const build = await write('development', 'record_build', {
     handoffId: handoff.id, commit, environment: 'test', changedPaths: affectedCode.paths, verification,
   });
@@ -99,17 +110,31 @@ test('moves a scoped fixture from ideation through verified deployment and propa
   });
   await approve(protocol, 'approve_session_protocol');
   await consent(protocol, 'usability-consent');
+  await run('usability', 'register_evidence', {
+    id: 'E3', kind: 'observation', source: 'observation:fixture:usability', summary: 'Synthetic usability outcomes', confidence: 'low',
+  });
   const usability = await write('usability', 'record_usability_readout', {
-    protocolId: protocol.id, buildId: build.id, sourceRef: 'fixture-usability', total: 1, valid: 1, completed: 1,
+    protocolId: protocol.id, buildId: build.id, sourceRef: 'E3', total: 1, valid: 1, completed: 1,
     consentRefs: ['usability-consent'], limitations: ['Fixture only'], findings: [finding],
     automatedAccessibility: 'pass', manualCoverage: ['Keyboard'],
   });
   await approve(usability, 'review_usability');
+  await assert.rejects(write('synthesis', 'draft_ux_report', {
+    decision: intentData.decision, findings: [{ ...finding, evidenceRefs: ['E2'] }],
+    limitations: ['Fixture only'], recommendations: ['Retest synthetic checkout'],
+  }), { code: 'PROVENANCE_INVALID' });
   const report = await write('synthesis', 'draft_ux_report', {
-    decision: intentData.decision, findings: [{ ...finding, evidenceRefs: [survey.id, pmf.id, usability.id] }],
+    decision: intentData.decision, findings: [{ ...finding, evidenceRefs: ['E1', pmf.id, 'E3', usability.id] }],
     limitations: ['Fixture only'], recommendations: ['Retest synthetic checkout'],
   });
+  assert.ok(report.inputs.includes(survey.id));
+  assert.ok(report.inputs.includes(usability.id));
   await approve(report, 'review_ux_report');
+  const withdrawal = await runner.assess(reviewer, projectId, commandAt(view, 'survey', 'withdraw_consent', {
+    consentId: 'survey-consent', rationale: 'Withdraw synthetic consent',
+  }));
+  assert.equal(withdrawal.status, 'PASS');
+  assert.ok(withdrawal.impact.supersededArtifactIds.includes(report.id));
   const followup = await write('synthesis', 'draft_followup', {
     reportId: report.id, action: 'Prepare fixture release', affectedCode, acceptance: ['Fixture check'], retest: 'Rerun fixture',
   });
@@ -118,7 +143,13 @@ test('moves a scoped fixture from ideation through verified deployment and propa
     buildId: build.id, handoffId: followup.id, environment: 'test', readinessChecks: ['Checkout smoke'], rollback: 'Restore fixture build',
   });
   await approve(plan, 'approve_deployment_plan');
-  const receiptData = { planId: plan.id, commit, environment: 'test', url: 'https://example.test', observedAt: now, verification };
+  const receiptData = { planId: plan.id, commit, environment: 'test', url: 'https://example.test', observedAt: now,
+    verification: verification.map((check) => ({ ...check, evidenceRef: 'E4' })),
+  };
+  await assert.rejects(write('deployment', 'record_deployment_receipt', { ...receiptData, verification }), { code: 'EVIDENCE_SCOPE_DENIED' });
+  await run('deployment', 'register_evidence', {
+    id: 'E4', kind: 'doc', source: 'doc:fixture:release-test', summary: 'Synthetic deployment check', confidence: 'high',
+  });
   await assert.rejects(runner.execute(author, projectId, commandAt(view, 'deployment', 'record_deployment_receipt', {
     ...receiptData, commit: 'b'.repeat(40),
   })), { code: 'DEPLOYMENT_MISMATCH' });

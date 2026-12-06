@@ -13,7 +13,7 @@ import type { RunRecord } from '../src/workflow/runs.ts';
 import { WorkflowError } from './errors.ts';
 import { classifyFailure, type GenerationProvider } from './generation.ts';
 import { produceSections } from './stage-sections.ts';
-import { canonical, loadSnapshot, nextRevision, stageQuestions, upstreamDocuments, type StageSnapshot } from './stage-state.ts';
+import { canonical, loadSnapshot, nextRevision, stageContext, stageQuestions, upstreamDocuments, type StageSnapshot } from './stage-state.ts';
 import { latestContext, type StageStore } from './stage-store.ts';
 import { invalidationWrites, transitionWrite } from './stage-transitions.ts';
 
@@ -92,13 +92,16 @@ export class StageExecutor {
   }
 
   async #materialiseDerived(project: Project, snapshot: StageSnapshot): Promise<StageSnapshot> {
-    const known = latestContext(snapshot.context);
+    const known = stageContext(snapshot);
+    const history = latestContext(snapshot.context);
+    const at = this.#deps.now();
     const items: ContextItem[] = derivedFacts(project).filter(({ key }) => !known.has(key)).map(({ key, value, source }) => ({
-      key, projectId: project.id, value: value.slice(0, 4_000), source, version: 1, classification: 'user_fact',
-      evidenceStatus: 'none', validation: 'validated', stage: null, dependencies: [], updatedAt: this.#deps.now(),
+      key, projectId: project.id, value: value.slice(0, 4_000), source, version: (history.get(key)?.version ?? 0) + 1,
+      classification: 'user_fact', evidenceStatus: 'none', validation: 'validated', stage: null, dependencies: [], updatedAt: at,
     }));
     if (!items.length) return snapshot;
-    await this.#deps.store.apply(project.id, { context: items });
+    const stale = invalidationWrites(snapshot, at, { contextVersions: new Map(items.map(({ key, version }) => [key, version])) });
+    await this.#deps.store.apply(project.id, { context: items, executions: stale });
     return this.#snapshot(project);
   }
 
@@ -134,7 +137,7 @@ export class StageExecutor {
       : definition.sections.filter(({ id }) => existing?.sections.find((section) => section.id === id)?.origin !== 'user').map(({ id }) => id);
     const outcome = await produceSections({
       definition, profile, targets, existing, operation: run.operation === 'regenerate_section' ? 'regenerate_section' : 'generate_document',
-      context: latestContext(snapshot.context), upstream: upstreamDocuments(snapshot, run.stage),
+      context: stageContext(snapshot), upstream: upstreamDocuments(snapshot, run.stage),
     }, {
       provider: this.#deps.provider, random: this.#deps.random ?? Math.random, sleep: this.#deps.sleep ?? abortableSleep,
       onRetry: () => { run = this.#stamp(run, 'retry_wait', 'complete', Date.now()); },

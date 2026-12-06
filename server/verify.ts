@@ -1,9 +1,11 @@
 // Domain checks for workflow commands: provenance, review binding, consent and evidence counts.
 // Read-only over the project; callers own any state change.
-import type { Artifact, ArtifactData, ArtifactKind, PhaseId, Project } from '../src/workflow/contracts.ts';
-import { hold } from './errors.ts';
+import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts';
+import { researchIntentInput, type Artifact, type ArtifactData, type ArtifactKind, type PhaseId, type Project } from '../src/workflow/contracts.ts';
+import { block, hold } from './errors.ts';
+import { verifyEvidenceSource } from './evidence.ts';
 
-export function evidenceRefs(artifact: Artifact): string[] {
+export function consentRefs(artifact: Artifact): string[] {
   if (artifact.kind === 'survey_readout') return (artifact.data as ArtifactData<'survey_readout'>).consentRefs;
   if (artifact.kind === 'usability_readout') return (artifact.data as ArtifactData<'usability_readout'>).consentRefs;
   return [];
@@ -13,7 +15,7 @@ export function usable(project: Project, artifact: Artifact, now: string, seen =
   if (seen.has(artifact.id)) return;
   seen.add(artifact.id);
   if (artifact.supersededBy !== undefined) hold('STALE_PROVENANCE', 'An upstream artifact has been superseded.');
-  for (const id of evidenceRefs(artifact)) {
+  for (const id of consentRefs(artifact)) {
     const record = project.consents.find((item) => item.id === id);
     if (!record || record.revoked || Date.parse(record.expiresAt) <= Date.parse(now)) {
       hold('CONSENT_REQUIRED', 'A current consent record is required for each evidence reference.');
@@ -45,10 +47,29 @@ function internalLink(project: Project, kind: ArtifactKind, id: string, inputs: 
   inputs.add(id);
 }
 
+function evidenceArtifact(project: Project, id: string): Artifact | undefined {
+  if (!EvidenceId.safeParse(id).success) return project.artifacts.find((item) => item.id === id);
+  const readout = project.artifacts.findLast((artifact) => artifact.supersededBy === undefined &&
+    (artifact.kind === 'survey_readout' || artifact.kind === 'usability_readout') &&
+    (artifact.data as ArtifactData<'survey_readout' | 'usability_readout'>).sourceRef === id);
+  if (readout) verifyEvidenceSource(project, id, readout.phase);
+  return readout;
+}
+
 export function verifyData(
   project: Project, kind: ArtifactKind, data: unknown, inputs: Set<string>, phase: PhaseId, now: string,
 ) {
   switch (kind) {
+    case 'research_intent': {
+      const intent = data as ArtifactData<'research_intent'>;
+      if ('context' in intent) {
+        if (intent.context.project !== project.id) block('INTAKE_SCOPE_DENIED', 'The intake project must match this project.');
+      } else if (project.mode === 'research' || project.artifacts.some((artifact) =>
+        artifact.kind === 'research_intent' && researchIntentInput.safeParse(artifact.data).success)) {
+        hold('RESEARCH_CONTEXT_REQUIRED', 'Provide the validated research context, problem and journey.');
+      }
+      break;
+    }
     case 'survey_instrument': {
       const input = data as ArtifactData<'survey_instrument'>;
       if (Date.parse(input.retentionUntil) <= Date.parse(now)) hold('RETENTION_EXPIRED', 'The consent and retention plan must be current.');
@@ -61,6 +82,7 @@ export function verifyData(
     case 'survey_readout':
     case 'usability_readout': {
       const input = data as ArtifactData<'survey_readout'> | ArtifactData<'usability_readout'>;
+      verifyEvidenceSource(project, input.sourceRef, phase);
       const protocolKind = kind === 'survey_readout' ? 'survey_instrument' : 'usability_protocol';
       internalLink(project, protocolKind, input.protocolId, inputs);
       const approved = reviewed(project, protocolKind, now);
@@ -109,9 +131,12 @@ export function verifyData(
       internalLink(project, 'snapshot', input.affectedCode.contextId, inputs);
       break;
     }
-    case 'build_receipt':
-      internalLink(project, 'development_handoff', (data as ArtifactData<'build_receipt'>).handoffId, inputs);
+    case 'build_receipt': {
+      const input = data as ArtifactData<'build_receipt'>;
+      internalLink(project, 'development_handoff', input.handoffId, inputs);
+      for (const { evidenceRef } of input.verification) verifyEvidenceSource(project, evidenceRef, phase);
       break;
+    }
     case 'usability_protocol': {
       const input = data as ArtifactData<'usability_protocol'>;
       internalLink(project, 'build_receipt', input.buildId, inputs);
@@ -121,13 +146,13 @@ export function verifyData(
     case 'ux_report': {
       for (const finding of (data as ArtifactData<'ux_report'>).findings) {
         for (const id of finding.evidenceRefs) {
-          const artifact = project.artifacts.find((item) => item.id === id);
+          const artifact = evidenceArtifact(project, id);
           if (!artifact || !['survey_readout','pmf_readout','usability_readout'].includes(artifact.kind) ||
               !artifact.review || artifact.review.digest !== artifact.digest) {
             hold('PROVENANCE_INVALID', 'Each finding needs reviewed research evidence from this project.');
           }
           usable(project, artifact, now);
-          inputs.add(id);
+          inputs.add(artifact.id);
         }
       }
       break;
@@ -149,6 +174,7 @@ export function verifyData(
     }
     case 'deployment_receipt': {
       const input = data as ArtifactData<'deployment_receipt'>;
+      for (const { evidenceRef } of input.verification) verifyEvidenceSource(project, evidenceRef, phase);
       const planArtifact = reviewed(project, 'deployment_plan', now);
       const plan = planArtifact.data as ArtifactData<'deployment_plan'>;
       const build = reviewed(project, 'build_receipt', now).data as ArtifactData<'build_receipt'>;

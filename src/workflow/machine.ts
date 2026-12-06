@@ -2,6 +2,7 @@
 // Gate semantics: .archive/active-plan/spec/hook-gates.md. Artifact payloads: ./artifacts.ts.
 import { z } from 'zod';
 import { artifactKinds, type ArtifactKind } from './artifacts.ts';
+import { evidencePhases } from './evidence.ts';
 
 export const workflowVersion = 'workflow-3';
 
@@ -183,6 +184,7 @@ export const phaseCommands = {
   revise_artifact: { stage: 'draft', roles: ['author'], phases, effect: 'Replace an active artifact at its current digest, reopen review, and invalidate dependent work.' },
   record_consent: { stage: 'execute', roles: ['reviewer'], phases: ['survey', 'usability'], effect: 'Add a consent reference bound to the reviewed protocol.' },
   withdraw_consent: { stage: 'execute', roles: ['reviewer'], phases: ['survey', 'usability'], effect: 'Revoke consent; supersede evidence that used it.' },
+  register_evidence: { stage: 'execute', roles: ['author'], phases: evidencePhases, effect: 'Register an immutable synthetic evidence item for this project and phase.' },
 } as const satisfies Record<string, {
   stage: Stage; roles: readonly ActorRole[]; phases: readonly PhaseId[]; effect: string;
 }>;

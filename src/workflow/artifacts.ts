@@ -1,5 +1,8 @@
 // Artifact payload contracts. Each kind is the data an author writes for one workflow transition.
 import { z } from 'zod';
+import { missingCriticalFields } from '../../packages/research-engine/src/intake/missing-fields.ts';
+import { ResearchContext } from '../../packages/research-engine/src/schemas/context.ts';
+import { EvidenceId } from '../../packages/research-engine/src/schemas/evidence.ts';
 
 export const identifier = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,62}$/);
 export const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -9,6 +12,7 @@ const count = z.number().int().min(0).max(1_000_000);
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
 export const items = z.array(text).min(1).max(25);
 const references = z.array(identifier).min(1).max(100);
+const evidenceReference = z.union([EvidenceId, identifier]);
 const https = z.url({ protocol: /^https$/ }).max(1000);
 const deploymentEnvironment = z.enum(['local', 'test', 'staging', 'production']);
 const path = z.string().regex(/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[a-zA-Z0-9_./@+ -]{1,240}$/);
@@ -21,16 +25,27 @@ const finding = z.strictObject({
   id: identifier, observation: text, interpretation: text, confidence: z.enum(['low', 'medium', 'high']),
 });
 const evidence = {
-  protocolId: identifier, sourceRef: identifier, total: count, valid: count,
+  protocolId: identifier, sourceRef: evidenceReference, total: count, valid: count,
   consentRefs: z.array(identifier).max(100), limitations: items,
   findings: z.array(finding).max(25),
 };
 const trace = z.strictObject({ contextId: identifier, paths: z.array(path).min(1).max(25) });
+const verification = z.array(z.strictObject({
+  check: label, outcome: z.enum(['pass', 'fail', 'not_run']), evidenceRef: evidenceReference,
+})).min(1).max(25);
+
+export const researchIntentInput = z.strictObject({ problem: text, journey: label, context: ResearchContext })
+  .superRefine(({ context }, issues) => {
+    for (const field of missingCriticalFields(context)) {
+      issues.addIssue({ code: 'custom', path: ['context', field], message: 'Required for completed research intake' });
+    }
+  });
+const legacyResearchIntent = z.strictObject({
+  problem: text, decision: text, audience: items, journey: label, questions: items, constraints: z.array(text).max(25),
+});
 
 export const artifactContracts = {
-  research_intent: z.strictObject({
-    problem: text, decision: text, audience: items, journey: label, questions: items, constraints: z.array(text).max(25),
-  }),
+  research_intent: z.union([researchIntentInput, legacyResearchIntent]),
   snapshot: z.strictObject({
     repository: z.string().regex(/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9_.-]{0,99}$/),
     commit: sha, journey: label, objective: text.nullable(), scopeRef: identifier,
@@ -66,9 +81,7 @@ export const artifactContracts = {
   }),
   build_receipt: z.strictObject({
     handoffId: identifier, commit: sha, environment: z.enum(['local', 'test', 'staging']),
-    changedPaths: z.array(path).min(1).max(25), verification: z.array(z.strictObject({
-      check: label, outcome: z.enum(['pass', 'fail', 'not_run']), evidenceRef: identifier,
-    })).min(1).max(25),
+    changedPaths: z.array(path).min(1).max(25), verification,
   }),
   usability_protocol: z.strictObject({
     buildId: identifier, decision: text, hypothesis: text, journey: label, tasks: items,
@@ -80,7 +93,7 @@ export const artifactContracts = {
   }),
   ux_report: z.strictObject({
     decision: text, findings: z.array(z.strictObject({
-      ...finding.shape, evidenceRefs: references,
+      ...finding.shape, evidenceRefs: z.array(evidenceReference).min(1).max(100),
     })).min(1).max(25), limitations: items, recommendations: items,
   }),
   followup_draft: z.strictObject({
@@ -92,9 +105,7 @@ export const artifactContracts = {
   }),
   deployment_receipt: z.strictObject({
     planId: identifier, commit: sha, environment: deploymentEnvironment, url: https,
-    observedAt: z.iso.datetime(), verification: z.array(z.strictObject({
-      check: label, outcome: z.enum(['pass', 'fail', 'not_run']), evidenceRef: identifier,
-    })).min(1).max(25),
+    observedAt: z.iso.datetime(), verification,
   }),
   live_plan: z.strictObject({
     reportId: identifier, purpose: text, eventNames: references, allowedProperties: z.array(identifier).max(25),

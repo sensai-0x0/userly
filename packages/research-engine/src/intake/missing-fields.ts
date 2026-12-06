@@ -1,7 +1,7 @@
 import {
   CRITICAL_FIELDS, ResearchContext, ResearchContextDraft, type CriticalField, type ResearchContextDraft as Draft,
-} from "../schemas/context";
-import type { RESEARCH_TYPES } from "../schemas/context";
+  type RESEARCH_TYPES,
+} from "../schemas/context.ts";
 
 type ResearchTypeName = (typeof RESEARCH_TYPES)[number];
 

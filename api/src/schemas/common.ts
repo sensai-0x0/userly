@@ -117,7 +117,7 @@ export const FindingSchema = z
     observation: z.string(),
     interpretation: z.string(),
     confidence: z.enum(['low', 'medium', 'high']),
-    evidence_ids: z.array(z.string()).min(1).openapi({ description: 'Reviewed readout artifact IDs the finding cites.' }),
+    evidence_ids: z.array(z.string()).min(1).openapi({ description: 'Reviewed readout artifact IDs or scoped Sensai evidence IDs the finding cites.' }),
     status: z.enum(['draft', 'approved', 'blocked']),
   })
   .openapi('Finding');

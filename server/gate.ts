@@ -7,11 +7,17 @@ import {
   type Actor, type Artifact, type ArtifactData, type Command, type GateResult, type JournalEntry, type PhaseId,
   type PhaseState, type Project, type ProjectInput, type Stage,
 } from '../src/workflow/contracts.ts';
+import { requireHumanApprover } from './auth.ts';
 import { hashPayload } from './digest.ts';
 import { block, hold, parse, WorkflowError } from './errors.ts';
-import { evidenceRefs, latest, reviewed, usable, verifyData, verifyReview } from './verify.ts';
+import { registerFixtureEvidence } from './evidence.ts';
+import { consentRefs, latest, reviewed, usable, verifyData, verifyReview } from './verify.ts';
 
 export interface Applied { project: Project; entry: JournalEntry }
+
+const invalidPayloadReasons = new Set([
+  'INSTRUMENT_INVALID', 'EVIDENCE_COUNTS_INVALID', 'DEPLOYMENT_CHECKS_INVALID', 'DEPLOYMENT_MISMATCH',
+]);
 
 export function createProject(input: ProjectInput): Project {
   const status = Object.fromEntries<PhaseState>(phases.map((phase) => [
@@ -72,12 +78,17 @@ function applyPhaseCommand(draft: Project, command: Command, actor: Actor, now: 
     return;
   }
   if (action === 'revise_artifact') return reviseArtifact(draft, command, actor, now, revision);
+  if (action === 'register_evidence') {
+    const record = registerFixtureEvidence(draft, phase, command.data, actor.id, revision, now);
+    draft.evidence = [...(draft.evidence ?? []), record];
+    return;
+  }
   if (action === 'withdraw_consent') {
     const input = parse(withdrawalInput, command.data);
     const record = draft.consents.find((item) => item.id === input.consentId && item.phase === phase);
     if (!record || record.revoked) hold('CONSENT_REQUIRED', 'Provide an active in-scope consent record.', [input.consentId]);
     draft.consents = draft.consents.map((item) => (item === record ? { ...item, revoked: true as const } : item));
-    const affected = draft.artifacts.filter((item) => item.supersededBy === undefined && evidenceRefs(item).includes(record.id));
+    const affected = draft.artifacts.filter((item) => item.supersededBy === undefined && consentRefs(item).includes(record.id));
     invalidate(draft, affected.map(({ id }) => id), revision);
     return;
   }
@@ -123,13 +134,32 @@ function applyTransition(draft: Project, command: Command, actor: Actor, now: st
   if (!kind) return block('INVALID_TRANSITION', 'The action has no artifact contract.');
 
   if (transition.role === 'reviewer') {
+    requireHumanApprover(actor);
     const input = parse(reviewInput, command.data);
     const artifact = latest(draft, kind);
     if (!artifact || artifact.id !== input.artifactId || artifact.digest !== input.digest || artifact.phase !== phase) {
       hold('REVIEW_STALE', 'Review must bind to the active artifact and its exact digest.');
     }
     if (artifact.author === actor.id) block('SELF_REVIEW', 'A different scoped reviewer must review this artifact.');
+    const payload = artifactContracts[kind].safeParse(artifact.data);
+    const { data, inputs, revision: artifactRevision } = artifact;
+    const digest = hashPayload({ project: draft.id, phase, kind, data, inputs, revision: artifactRevision });
+    if (!payload.success || digest !== artifact.digest) {
+      block('APPROVAL_OF_INVALID', 'Approval requires a valid artifact payload and its exact digest.');
+    }
     verifyReview(draft, artifact, now);
+    const validatedInputs = new Set(inputs);
+    try {
+      verifyData(draft, kind, payload.data, validatedInputs, phase, now);
+    } catch (error) {
+      if (error instanceof WorkflowError && invalidPayloadReasons.has(error.code)) {
+        block('APPROVAL_OF_INVALID', error.message);
+      }
+      throw error;
+    }
+    if (validatedInputs.size !== inputs.length) {
+      block('APPROVAL_OF_INVALID', 'Approval requires complete artifact lineage.');
+    }
     const approved = { ...artifact, review: { actor: actor.id, digest: artifact.digest, revision, at: now } };
     draft.artifacts = draft.artifacts.map((item) => (item.id === artifact.id ? approved : item));
     const status = phaseStatus(phase, transition.to);
@@ -196,7 +226,7 @@ export function assessGate(project: Project, command: Command, actor: Actor, now
   const current = project.phases[phase].state;
   const base = {
     gateId: workflow[phase].gate, phase, action, stage: stageOf(phase, current, action), policyVersion: workflowVersion,
-    inputDigest: hashPayload({ project: project.id, revision: project.revision, role: actor.role, command: commandDigest(command) }),
+    inputDigest: hashPayload({ project: project.id, revision: project.revision, actor, command: commandDigest(command) }),
   } as const;
   try {
     const { project: next, entry } = evaluateGate(project, command, actor, now);

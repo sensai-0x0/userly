@@ -2,6 +2,7 @@
 // the response at this boundary and maps workflow errors onto this API's error model without
 // passing upstream bodies through.
 import { z } from 'zod';
+import { EvidenceId } from '../../../packages/research-engine/src/schemas/evidence.ts';
 import { ApiError, unauthorized, unavailable } from '../lib/errors.ts';
 import type { FetchLike } from '../lib/http-client.ts';
 import { roles, type WorkflowGateway, type WorkflowProject } from './gateway.ts';
@@ -39,7 +40,7 @@ const FindingsBody = z.object({
       observation: z.string(),
       interpretation: z.string(),
       confidence: z.enum(['low', 'medium', 'high']),
-      evidenceRefs: z.array(Identifier),
+      evidenceRefs: z.array(z.union([Identifier, EvidenceId])),
       artifactId: Identifier,
       artifactDigest: z.string().regex(/^[a-f0-9]{64}$/),
       artifactRevision: z.number().int().min(0),

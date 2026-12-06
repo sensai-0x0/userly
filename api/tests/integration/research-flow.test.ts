@@ -41,7 +41,7 @@ afterEach(() => h.close());
 
 describe('research workflow', () => {
   test('runs from consent to publication with review owned by the workflow gate', async () => {
-    const { artifactId, digest } = await h.workflow.seedReport(PROJECT);
+    const { artifactId, digest, revision } = await h.workflow.seedReport(PROJECT);
     const consentId = await recordConsent(PROJECT, ['contact', 'interview', 'transcription', 'ai_analysis']);
 
     const upsert = await h.request('POST', `/v1/projects/${PROJECT}/participants`, {
@@ -106,10 +106,10 @@ describe('research workflow', () => {
 
     const review = await h.request('POST', `/v1/projects/${PROJECT}/workflow-commands`, {
       token: reviewer,
-      body: { key: 'review-1', expected_revision: 1, phase: 'synthesis', action: 'review_ux_report', data: { artifactId, digest, rationale: 'Two quotes support it.' } },
+      body: { key: 'review-1', expected_revision: revision, phase: 'synthesis', action: 'review_ux_report', data: { artifactId, digest, rationale: 'Two quotes support it.' } },
     });
     expect(review.status).toBe(200);
-    expect((await review.json()) as object).toMatchObject({ project: { revision: 2 }, entry: { action: 'review_ux_report', actor: 'rob' }, replayed: false });
+    expect((await review.json()) as object).toMatchObject({ project: { revision: revision + 1 }, entry: { action: 'review_ux_report', actor: 'rob' }, replayed: false });
 
     const approved = (await (await h.request('GET', `/v1/projects/${PROJECT}/findings`, { token: author })).json()) as { status: string }[];
     expect(approved[0]?.status).toBe('approved');
@@ -124,7 +124,7 @@ describe('research workflow', () => {
     expect(h.calls['notion.publishPage']?.[0]?.[0]).toMatchObject({
       dataSourceId: 'ds_1',
       title: expect.stringContaining('Search UX'),
-      findings: [{ claim: expect.stringContaining('Filters reset'), evidenceIds: ['usability-readout-1'] }],
+      findings: [{ claim: expect.stringContaining('Filters reset'), evidenceIds: ['E1'] }],
     });
 
     const graph = (await (await h.request('GET', `/v1/projects/${PROJECT}/dependency-graph`, { token: author })).json()) as {
@@ -136,8 +136,8 @@ describe('research workflow', () => {
   });
 
   test('the workflow gate enforces independent review; this API has no review of its own', async () => {
-    const { artifactId, digest } = await h.workflow.seedReport(PROJECT, 'rob');
-    const command = { key: 'review-x', expected_revision: 1, phase: 'synthesis', action: 'review_ux_report', data: { artifactId, digest, rationale: 'ok' } };
+    const { artifactId, digest, revision } = await h.workflow.seedReport(PROJECT, 'rob');
+    const command = { key: 'review-x', expected_revision: revision, phase: 'synthesis', action: 'review_ux_report', data: { artifactId, digest, rationale: 'ok' } };
 
     const self = await h.request('POST', `/v1/projects/${PROJECT}/workflow-commands`, { token: reviewer, body: command });
     expect(self.status).toBe(403);

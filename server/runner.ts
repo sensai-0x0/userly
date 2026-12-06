@@ -4,7 +4,7 @@ import {
   availableActions, eventInput, phaseCommands, phaseStatus, phases, projectInput, transitionsOf,
   type Command, type GateResult, type JournalEntry, type PhaseId, type Project,
 } from '../src/workflow/contracts.ts';
-import { requireProjectScope, toActor, type Principal } from './auth.ts';
+import { requireHumanApprover, requireProjectScope, toActor, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
 import { assessGate, commandDigest, createProject, evaluateGate } from './gate.ts';
 import { listFindings } from './read-model.ts';
@@ -129,6 +129,7 @@ export class WorkflowRunner {
     if (principal.id !== prior.actor || !roles.includes(principal.role) || prior.payloadDigest !== commandDigest(command)) {
       keyConflict(command.key);
     }
+    if (!special && principal.role === 'reviewer') requireHumanApprover(principal);
     const current = prior.revision > project.revision ? await this.#load(principal, project.id) : project;
     return { ...viewOf(current), entry: prior, replayed: true };
   }

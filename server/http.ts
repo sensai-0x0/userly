@@ -1,9 +1,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts';
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
 import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery } from '../src/workflow/http-contracts.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
+import { findEvidence } from './evidence.ts';
 import {
   inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize,
 } from './read-model.ts';
@@ -117,6 +119,12 @@ export function createWorkflowServer(
             ? queryArtifacts(view.project, parse(artifactQuery, queryOf(url.searchParams)))
             : inspectLineage(view.project, parse(identifier, subresource));
           return send(response, 200, result);
+        }
+        if (resource === 'evidence' && subresource !== undefined) {
+          const evidenceId = parse(EvidenceId, subresource);
+          const record = findEvidence(view.project, evidenceId)
+            ?? notFound('EVIDENCE_NOT_FOUND', 'This project has no evidence with that ID.');
+          return send(response, 200, record);
         }
         if (resource === 'revision-targets' && subresource !== undefined) {
           if (view.project.mode !== 'fixture' || principal.role !== 'author') {

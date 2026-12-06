@@ -68,8 +68,15 @@ export function upstreamDocuments(snapshot: StageSnapshot, stage: LifecycleStage
   }));
 }
 
+/** Keep historic projections in storage while only reading facts from their current source. */
+export function stageContext(snapshot: StageSnapshot) {
+  const sources = new Map(derivedFacts(snapshot.project).map(({ key, source }) => [key, source]));
+  return latestContext(snapshot.context.filter(({ key, source }) =>
+    !(source.startsWith('artifact:') || source.startsWith('project:')) || sources.get(key) === source));
+}
+
 export function stageQuestions(snapshot: StageSnapshot, stage: LifecycleStage) {
-  const known = latestContext(snapshot.context);
+  const known = stageContext(snapshot);
   const derivable = new Set(derivedFacts(snapshot.project).map(({ key }) => key));
   return questionsFor({ profile: profileFor(stage), known, derivable });
 }

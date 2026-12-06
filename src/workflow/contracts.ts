@@ -2,11 +2,12 @@
 // and gate result is validated against the state model in ./machine.ts.
 import { z } from 'zod';
 import { documentContractVersion } from './documents.ts';
+import { registeredEvidence, registerEvidenceInput } from './evidence.ts';
 import { executionStates, legalReasons, primaryTransitions } from './execution.ts';
 import { exceptionCatalogue } from './exceptions.ts';
 import { lifecycleStages, stageDefinitions } from './lifecycle.ts';
 import {
-  artifactContracts, artifactKind, checkpoint, digest, identifier, items, label, text,
+  artifactContracts, artifactKind, checkpoint, digest, identifier, items, label, researchIntentInput, text,
 } from './artifacts.ts';
 import {
   actorRoles, describeWorkflow, gateIds, phaseCommands, phaseId, phases, phaseStatuses, stages, workflow, workflowVersion,
@@ -18,6 +19,7 @@ export * from './machine.ts';
 export * from './lifecycle.ts';
 export * from './execution.ts';
 export * from './exceptions.ts';
+export * from './evidence.ts';
 
 const timestamp = z.iso.datetime();
 const revision = z.number().int().min(0);
@@ -53,7 +55,9 @@ export const assistanceResponse = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('failed'), trace: assistanceTrace, code: z.enum(['PROVIDER_FAILED', 'INVALID_OUTPUT']) }),
 ]);
 
-export const actorSchema = z.strictObject({ id: identifier, role: z.enum(actorRoles) });
+export const actorSchema = z.strictObject({
+  id: identifier, role: z.enum(actorRoles), kind: z.enum(['human', 'agent']).optional(),
+});
 
 /** Per-phase state record. The state must be one the phase machine declares. */
 const phaseStateSchema = (phase: PhaseId) => z.strictObject({
@@ -83,6 +87,7 @@ export const projectSchema = projectInput.extend({
     [P in PhaseId]: ReturnType<typeof phaseStateSchema> }),
   artifacts: z.array(artifactSchema),
   consents: z.array(consentSchema),
+  evidence: z.array(registeredEvidence).optional(),
 });
 
 const legacyProjectSchema = projectSchema.extend({
@@ -156,6 +161,8 @@ export function apiContract() {
       consent: z.toJSONSchema(consentInput), withdrawal: z.toJSONSchema(withdrawalInput),
       reviseArtifact: z.toJSONSchema(reviseArtifactInput),
       revision: z.toJSONSchema(revisionInput), suggestion: z.toJSONSchema(suggestionInput),
+      researchIntent: z.toJSONSchema(researchIntentInput),
+      registerEvidence: z.toJSONSchema(registerEvidenceInput),
     },
     responses: {
       gate: z.toJSONSchema(gateResultSchema), journal: z.toJSONSchema(journalEntrySchema),

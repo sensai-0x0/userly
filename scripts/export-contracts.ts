@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { Checkpoint } from 'sensai-uiux/src/schemas/checkpoint';
-import { ResearchContext, ResearchContextDraft } from 'sensai-uiux/src/schemas/context';
-import { EvidenceRegister } from 'sensai-uiux/src/schemas/evidence';
+import { ResearchContext, ResearchContextDraft } from '../packages/research-engine/src/schemas/context.ts';
+import { EvidenceRegister } from '../packages/research-engine/src/schemas/evidence.ts';
 import { FeedbackEvent } from 'sensai-uiux/src/schemas/feedback';
 import { ReviewRecord } from 'sensai-uiux/src/schemas/review';
 import { httpContract } from '../src/workflow/http-contracts.ts';
@@ -16,6 +16,8 @@ const contract = {
     contextDraft: z.toJSONSchema(ResearchContextDraft),
     context: z.toJSONSchema(ResearchContext),
     evidenceRegister: z.toJSONSchema(EvidenceRegister),
+  },
+  inheritedReference: {
     review: z.toJSONSchema(ReviewRecord),
     checkpoint: z.toJSONSchema(Checkpoint),
     feedbackEvent: z.toJSONSchema(FeedbackEvent),
