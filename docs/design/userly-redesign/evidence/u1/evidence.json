@@ -1,0 +1,557 @@
+[
+  {
+    "route": "overview",
+    "viewport": "desktop-empty",
+    "finalHash": "#home",
+    "heading": "Make better product decisions.",
+    "firstHeadingMs": 34,
+    "domNodes": 321,
+    "chromeControls": 9,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "overview",
+    "viewport": "desktop",
+    "finalHash": "#home",
+    "heading": "Storefront",
+    "firstHeadingMs": 38,
+    "domNodes": 334,
+    "chromeControls": 10,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/intake",
+    "viewport": "desktop",
+    "finalHash": "#studio/frame",
+    "heading": "Research intake",
+    "firstHeadingMs": 833,
+    "domNodes": 363,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/repository",
+    "viewport": "desktop",
+    "finalHash": "#studio/codebase",
+    "heading": "Repository snapshot",
+    "firstHeadingMs": 842,
+    "domNodes": 392,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/graph",
+    "viewport": "desktop",
+    "finalHash": "#knowledge/evidence",
+    "heading": "Evidence graph",
+    "firstHeadingMs": 825,
+    "domNodes": 351,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".topbar-next > span:nth-child(2)"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "project/drafts",
+    "viewport": "desktop",
+    "finalHash": "#studio/artifacts",
+    "heading": "Research drafts",
+    "firstHeadingMs": 832,
+    "domNodes": 391,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/validate",
+    "viewport": "desktop",
+    "finalHash": "#knowledge/checks",
+    "heading": "Evidence checks",
+    "firstHeadingMs": 336,
+    "domNodes": 322,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/propagate",
+    "viewport": "desktop",
+    "finalHash": "#impact",
+    "heading": "Change propagation",
+    "firstHeadingMs": 826,
+    "domNodes": 360,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "map",
+    "viewport": "desktop",
+    "finalHash": "#knowledge",
+    "heading": "Intelligence map",
+    "firstHeadingMs": 837,
+    "domNodes": 471,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "studio",
+    "viewport": "desktop",
+    "finalHash": "#studio",
+    "heading": "Studio",
+    "firstHeadingMs": 36,
+    "domNodes": 373,
+    "chromeControls": 10,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "runtime",
+    "viewport": "desktop",
+    "finalHash": "#settings/workflow",
+    "heading": "Workflow API",
+    "firstHeadingMs": 328,
+    "domNodes": 309,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".topbar-next > span:nth-child(2)"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "G01",
+    "viewport": "desktop",
+    "finalHash": "#library/G01",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 828,
+    "domNodes": 568,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "G05",
+    "viewport": "desktop",
+    "finalHash": "#library/G05",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 831,
+    "domNodes": 568,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "methodology",
+    "viewport": "desktop",
+    "finalHash": "#library/methodology",
+    "heading": "Sensai reference",
+    "firstHeadingMs": 341,
+    "domNodes": 524,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "plan",
+    "viewport": "desktop",
+    "finalHash": "#settings/plan",
+    "heading": "Dual-harness plan",
+    "firstHeadingMs": 334,
+    "domNodes": 340,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "evaluations",
+    "viewport": "desktop",
+    "finalHash": "#settings/evaluations",
+    "heading": "Evaluations",
+    "firstHeadingMs": 829,
+    "domNodes": 475,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "studio/frame",
+    "viewport": "desktop",
+    "finalHash": "#studio/frame",
+    "heading": "Research intake",
+    "firstHeadingMs": 830,
+    "domNodes": 363,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "knowledge/activities",
+    "viewport": "desktop",
+    "finalHash": "#knowledge/activities",
+    "heading": "Research activities",
+    "firstHeadingMs": 36,
+    "domNodes": 356,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "library",
+    "viewport": "desktop",
+    "finalHash": "#library",
+    "heading": "Library",
+    "firstHeadingMs": 25,
+    "domNodes": 305,
+    "chromeControls": 11,
+    "horizontalOverflow": false,
+    "axe": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 1,
+        "targets": [
+          ".topbar-next > span:nth-child(2)"
+        ]
+      }
+    ]
+  },
+  {
+    "route": "settings",
+    "viewport": "desktop",
+    "finalHash": "#settings",
+    "heading": "Settings",
+    "firstHeadingMs": 39,
+    "domNodes": 325,
+    "chromeControls": 11,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "settings/integrations",
+    "viewport": "desktop",
+    "finalHash": "#settings/integrations",
+    "heading": "Research integrations",
+    "firstHeadingMs": 35,
+    "domNodes": 426,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "research/intake",
+    "viewport": "desktop",
+    "finalHash": "#studio/frame",
+    "heading": "Research intake",
+    "firstHeadingMs": 320,
+    "domNodes": 363,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "library/plan",
+    "viewport": "desktop",
+    "finalHash": "#settings/plan",
+    "heading": "Dual-harness plan",
+    "firstHeadingMs": 336,
+    "domNodes": 340,
+    "chromeControls": 12,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "nowhere",
+    "viewport": "desktop",
+    "finalHash": "#nowhere",
+    "heading": "Page not found",
+    "firstHeadingMs": 34,
+    "domNodes": 289,
+    "chromeControls": 11,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "overview",
+    "viewport": "phone-empty",
+    "finalHash": "#home",
+    "heading": "Make better product decisions.",
+    "firstHeadingMs": 31,
+    "domNodes": 321,
+    "chromeControls": 4,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "overview",
+    "viewport": "phone",
+    "finalHash": "#home",
+    "heading": "Storefront",
+    "firstHeadingMs": 50,
+    "domNodes": 334,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/intake",
+    "viewport": "phone",
+    "finalHash": "#studio/frame",
+    "heading": "Research intake",
+    "firstHeadingMs": 824,
+    "domNodes": 363,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/repository",
+    "viewport": "phone",
+    "finalHash": "#studio/codebase",
+    "heading": "Repository snapshot",
+    "firstHeadingMs": 823,
+    "domNodes": 392,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/graph",
+    "viewport": "phone",
+    "finalHash": "#knowledge/evidence",
+    "heading": "Evidence graph",
+    "firstHeadingMs": 335,
+    "domNodes": 351,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/drafts",
+    "viewport": "phone",
+    "finalHash": "#studio/artifacts",
+    "heading": "Research drafts",
+    "firstHeadingMs": 830,
+    "domNodes": 391,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/validate",
+    "viewport": "phone",
+    "finalHash": "#knowledge/checks",
+    "heading": "Evidence checks",
+    "firstHeadingMs": 825,
+    "domNodes": 322,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "project/propagate",
+    "viewport": "phone",
+    "finalHash": "#impact",
+    "heading": "Change propagation",
+    "firstHeadingMs": 329,
+    "domNodes": 360,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "map",
+    "viewport": "phone",
+    "finalHash": "#knowledge",
+    "heading": "Intelligence map",
+    "firstHeadingMs": 829,
+    "domNodes": 471,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "studio",
+    "viewport": "phone",
+    "finalHash": "#studio",
+    "heading": "Studio",
+    "firstHeadingMs": 36,
+    "domNodes": 373,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "runtime",
+    "viewport": "phone",
+    "finalHash": "#settings/workflow",
+    "heading": "Workflow API",
+    "firstHeadingMs": 337,
+    "domNodes": 309,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "G01",
+    "viewport": "phone",
+    "finalHash": "#library/G01",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 828,
+    "domNodes": 568,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "G05",
+    "viewport": "phone",
+    "finalHash": "#library/G05",
+    "heading": "Research phase guide",
+    "firstHeadingMs": 833,
+    "domNodes": 568,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "methodology",
+    "viewport": "phone",
+    "finalHash": "#library/methodology",
+    "heading": "Sensai reference",
+    "firstHeadingMs": 340,
+    "domNodes": 524,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "plan",
+    "viewport": "phone",
+    "finalHash": "#settings/plan",
+    "heading": "Dual-harness plan",
+    "firstHeadingMs": 837,
+    "domNodes": 340,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "evaluations",
+    "viewport": "phone",
+    "finalHash": "#settings/evaluations",
+    "heading": "Evaluations",
+    "firstHeadingMs": 825,
+    "domNodes": 475,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "studio/frame",
+    "viewport": "phone",
+    "finalHash": "#studio/frame",
+    "heading": "Research intake",
+    "firstHeadingMs": 849,
+    "domNodes": 363,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "knowledge/activities",
+    "viewport": "phone",
+    "finalHash": "#knowledge/activities",
+    "heading": "Research activities",
+    "firstHeadingMs": 40,
+    "domNodes": 356,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "library",
+    "viewport": "phone",
+    "finalHash": "#library",
+    "heading": "Library",
+    "firstHeadingMs": 36,
+    "domNodes": 305,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "settings",
+    "viewport": "phone",
+    "finalHash": "#settings",
+    "heading": "Settings",
+    "firstHeadingMs": 33,
+    "domNodes": 325,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "settings/integrations",
+    "viewport": "phone",
+    "finalHash": "#settings/integrations",
+    "heading": "Research integrations",
+    "firstHeadingMs": 35,
+    "domNodes": 426,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "research/intake",
+    "viewport": "phone",
+    "finalHash": "#studio/frame",
+    "heading": "Research intake",
+    "firstHeadingMs": 830,
+    "domNodes": 363,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "library/plan",
+    "viewport": "phone",
+    "finalHash": "#settings/plan",
+    "heading": "Dual-harness plan",
+    "firstHeadingMs": 341,
+    "domNodes": 340,
+    "chromeControls": 6,
+    "horizontalOverflow": false,
+    "axe": []
+  },
+  {
+    "route": "nowhere",
+    "viewport": "phone",
+    "finalHash": "#nowhere",
+    "heading": "Page not found",
+    "firstHeadingMs": 36,
+    "domNodes": 289,
+    "chromeControls": 5,
+    "horizontalOverflow": false,
+    "axe": []
+  }
+]

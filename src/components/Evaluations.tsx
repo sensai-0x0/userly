@@ -9,13 +9,13 @@ export function Evaluations({ suiteId }: { suiteId: string }) {
   return (
     <div className="evaluation-page">
       <div className="page-heading">
-        <h1>Evaluations</h1>
+        <div><h1>Evaluations</h1><p className="page-lede">Automated checks that the workspace and research workflows behave as specified.</p></div>
       </div>
 
       <div className="evaluation-intro">
         <h2>Verify the workspace and research workflows</h2>
         <p>Browse pass criteria, linked contracts, and what each case needs to run. Workspace browser checks cover the local app. Research execution and approval have separate gates.</p>
-        <p><a href="#plan/evals">Read the evaluation loop</a> · <a href="#plan/tooling">View evaluation tooling</a></p>
+        <p><a href="#settings/plan/evals">Read the evaluation loop</a> · <a href="#settings/plan/tooling">View evaluation tooling</a></p>
         {suite.id === 'ADDON' && <p>These cases come from the v0.4 Eval add-on. Use the selected case or phase with the active runner.</p>}
         <p className="evaluation-command">
           Run the workspace suite from the terminal

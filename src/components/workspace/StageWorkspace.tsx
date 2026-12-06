@@ -83,7 +83,7 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
 
   if (!workspace.data) {
     return workspace.error
-      ? <p className="work-error" role="alert">{workspace.error}</p>
+      ? <ConnectionStatus workspace={workspace} />
       : <p className="work-note" role="status">Loading the research lifecycle…</p>;
   }
 
@@ -94,7 +94,7 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
         <button type="button" className="studio-link" onClick={onDisconnect}>Disconnect</button>
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{workspace.announcement}</p>
-      {workspace.error && <p className="work-error" role="status">{workspace.error}</p>}
+      {workspace.error && <ConnectionStatus workspace={workspace} />}
       <LifecycleNav stages={workspace.data.stages} selected={stage} />
       {view && (
         <div className="studio-grid">
@@ -141,10 +141,25 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
   );
 }
 
+/** Background connection problems: what happened, what is safe, and when the next attempt is. */
+function ConnectionStatus({ workspace }: { workspace: ReturnType<typeof useWorkspace> }) {
+  const seconds = workspace.retryInMs === null ? null : Math.round(workspace.retryInMs / 1000);
+  return (
+    <div className="connection-status" role="status">
+      <p>
+        <strong>Lost contact with the workflow service.</strong> Saved work is safe.{' '}
+        {workspace.pending ? 'Trying again now…' : seconds !== null && `Userly will try again in about ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, or as soon as this device is back online.`}
+      </p>
+      <p className="connection-detail">{workspace.error}</p>
+      <button type="button" className="studio-link" disabled={workspace.pending} onClick={workspace.refresh}>Try now</button>
+    </div>
+  );
+}
+
 /** The research studio: lifecycle, document, collaborator and inspector over authoritative state. */
-export function StageWorkspace({ session, onSession, section, onNotice }: {
+export function StageWorkspace({ session, onSession, section, onNotice, studyId }: {
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void;
-  section?: string; onNotice: (text: string) => void;
+  section?: string; onNotice: (text: string) => void; studyId?: string;
 }) {
   const parsed = lifecycleStage.safeParse(section);
   const stage: LifecycleStage = parsed.success ? parsed.data : 'ideation';
@@ -152,13 +167,24 @@ export function StageWorkspace({ session, onSession, section, onNotice }: {
     <div className="project-page studio-page">
       <header className="view-heading">
         <span className="view-icon"><Icon name="spark" size={25} /></span>
-        <div><h1>Research studio</h1>
+        <div><h1>Documentation stages</h1>
           <p>Prepare research documentation stage by stage. Documentation is a plan, not research evidence.</p></div>
       </header>
       {session
         ? <ConnectedStudio key={session.projectId} session={session} stage={stage} onNotice={onNotice}
           onDisconnect={() => onSession(null)} />
-        : <StudioConnect onConnect={onSession} />}
+        : (
+          <section className="empty-panel" aria-labelledby="docs-offline-heading">
+            <h2 id="docs-offline-heading">Documentation needs the workflow service</h2>
+            <p>Each stage drafts long-form documentation with a stage collaborator and keeps its revisions in the workflow service.
+              Your brief, snapshot and drafts keep working in this browser without it.</p>
+            <a className="button-quiet" href="#studio">Back to the Studio workspace</a>
+            <details className="work-details docs-connect">
+              <summary>Connect with a credential</summary>
+              <StudioConnect onConnect={onSession} studyId={studyId} />
+            </details>
+          </section>
+        )}
     </div>
   );
 }

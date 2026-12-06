@@ -6,7 +6,8 @@ const token = 'studio-e2e-credential-0001';
 
 async function connect(page: Page, project: string, create: boolean) {
   await page.goto('/#studio/ideation');
-  await page.getByLabel('Project ID').fill(project);
+  await page.getByText('Connect with a credential', { exact: true }).click();
+  await page.getByLabel('Study ID').fill(project);
   await page.getByLabel('Bearer credential').fill(token);
   if (create) {
     await page.getByLabel('Create a synthetic fixture').check();
@@ -78,4 +79,22 @@ test('test_studio_02: Ideation goes from INACTIVE to FINISHED and survives a rel
   await connect(page, project, false);
   await expect(page.getByText('Finished', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Product vision and intent' })).toBeVisible();
+});
+
+test('U4: a lost connection is reported calmly and recovers without losing work', async ({ page }) => {
+  await connect(page, 'studio-reconnect-' + Date.now().toString(36), true);
+  await expect(page.getByText('Ready when you are')).toBeVisible();
+
+  // The workflow service stops answering workspace reads; the run itself still starts.
+  await page.route('**/workspace', (route) => route.request().method() === 'GET' ? route.abort() : route.continue());
+  await page.getByRole('button', { name: 'Start documentation' }).click();
+  const status = page.locator('.connection-status');
+  await expect(status).toContainText('Lost contact with the workflow service. Saved work is safe.');
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(status).toContainText(/try again in about \d+ seconds?/);
+
+  await page.unroute('**/workspace');
+  await status.getByRole('button', { name: 'Try now' }).click();
+  await expect(status).toHaveCount(0);
+  await expect(page.getByText('Questions that affect this document')).toBeVisible();
 });

@@ -108,6 +108,9 @@ export default defineConfig({
     alias: {
       '@src': fileURLToPath(new URL('./', import.meta.url)),
     },
+    // The research engine is installed as a copied package and may carry its own zod.
+    // One copy keeps schemas compatible and the main bundle small.
+    dedupe: ['zod', 'react', 'react-dom'],
   },
   preview: { proxy: workflowProxy },
   server: {

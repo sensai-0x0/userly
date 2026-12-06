@@ -6,6 +6,18 @@ import type { StageView } from '../../workflow/stage-http-contracts.ts';
 
 export const pollIntervalMs = 1_000;
 
+/** Longest wait between reconnection attempts. */
+export const maxReconnectDelayMs = 30_000;
+
+/**
+ * Delay before reconnection attempt `attempt` (0-based): 1 s, 2 s, 4 s … capped at 30 s.
+ * Deterministic, so the UI can say when the next attempt happens without inventing progress.
+ */
+export function reconnectDelayMs(attempt: number): number {
+  const safe = Number.isFinite(attempt) && attempt > 0 ? Math.floor(attempt) : 0;
+  return Math.min(maxReconnectDelayMs, 1_000 * 2 ** Math.min(safe, 15));
+}
+
 export type Badge = 'available' | 'incomplete' | 'blocked' | 'stale' | 'completed' | 'attention';
 export type ActionId = 'start' | 'continue' | 'complete' | 'cancel' | 'retry' | 'reset' | 'reopen' | 'export' | 'approve';
 export type Tone = 'neutral' | 'progress' | 'success' | 'error';

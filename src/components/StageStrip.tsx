@@ -5,7 +5,7 @@ import { Tooltip } from './ui/Tooltip';
 const sectionStages: Record<string, readonly string[]> = {
   intake: ['intake'],
   repository: ['repository', 'journey'],
-  drafts: ['survey', 'pmf', 'usability', 'decision', 'development'],
+  // Research drafts list every artifact with its status in the library, so no strip is repeated there.
 };
 
 /** Shows where the steps handled in this view stand, so progress is visible where the work happens. */

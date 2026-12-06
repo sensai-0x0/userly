@@ -1,13 +1,21 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { WorkspaceNavigation, WorkspaceSearch, projectViews } from '@src/components/WorkspaceNavigation';
+import { WorkspaceNavigation } from '@src/components/WorkspaceNavigation';
+import { WorkspaceSearch } from '@src/components/WorkspaceSearch';
+import { AreaTabs, IntegrationsSettings, LibraryIndex, NotFound, ResearchActivities, SettingsIndex } from '@src/components/AreaPages';
 import { WorkspaceOverview } from '@src/components/WorkspaceOverview';
 import { ShellHeader } from '@src/components/ShellHeader';
 import { Toast, type Notice } from '@src/components/ui/Toast';
+import { ViewBoundary } from '@src/components/ui/ViewBoundary';
 import { phaseFromHash } from '@src/planning';
-import { projectProgress, visibleTools } from '@src/research/progress';
+import { projectProgress, visibleTools, type ProjectProgress, type ToolId } from '@src/research/progress';
+import { areaLabels, resolveRoute, routeTitle, type Route } from '@src/routes';
 import { loadWorkspace, saveWorkspace, type Workspace } from '@src/research/workspace';
 import type { RuntimeSession } from '@src/research/runtime-client';
 
+const StudyWorkspace = lazy(() => import('@src/components/StudyWorkspace')
+  .then(({ StudyWorkspace }) => ({ default: StudyWorkspace })));
+const ImpactTrace = lazy(() => import('@src/components/ImpactTrace')
+  .then(({ ImpactTrace }) => ({ default: ImpactTrace })));
 const PhaseGuide = lazy(() => import('@src/components/PhaseGuide')
   .then(({ PhaseGuide }) => ({ default: PhaseGuide })));
 const ProjectWorkspace = lazy(() => import('@src/components/ProjectWorkspace')
@@ -38,30 +46,17 @@ export type ApplyChange = (change: (state: Workspace) => Workspace, success: str
 
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
-  const [page, section, detail] = hash.slice(1).split('/');
+  const route = useMemo(() => resolveRoute(hash), [hash]);
   const [state, setState] = useState(() => loadWorkspace(localStorage));
   const workspace = useRef(state);
   const [session, setSession] = useState<RuntimeSession | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
-  const lastHash = useRef(hash);
+  const lastHash = useRef(route.hash);
   const progress = useMemo(() => projectProgress(state), [state]);
   const tools = useMemo(() => visibleTools(state), [state]);
-  const overview = page === '' || page === 'overview';
-  const projectView = projectViews.find(({ id }) => id === section) ?? projectViews[0];
-  const phase = phaseFromHash(hash);
-  const labels: Record<string, [string, string]> = {
-    overview: ['Overview', '#overview'],
-    project: [projectView.label, '#project/' + projectView.id],
-    map: ['Project map', '#map'],
-    evaluations: ['Evaluations', '#evaluations'],
-    methodology: ['Methodology', '#methodology'],
-    plan: ['Plan', '#plan'],
-    runtime: ['Workflow API', '#runtime'],
-    studio: ['Research studio', '#studio'],
-  };
-  const [title, active] = labels[overview ? 'overview' : page] ?? [phase.name, '#G01'];
+  const title = routeTitle(route);
 
   const apply: ApplyChange = (change, success) => {
     try {
@@ -70,22 +65,30 @@ export function App() {
       workspace.current = saved;
       setState(saved);
       const next = projectProgress(saved).next;
-      const action = next && next.href !== window.location.hash ? { href: next.href, label: 'Next: ' + next.title } : undefined;
+      const here = resolveRoute(window.location.hash);
+      // Home and the Studio workspace already lead with the next step; the toast would repeat it.
+      const leadsWithNext = here.area === 'home' || (here.area === 'studio' && here.view === 'workspace');
+      const action = next && !leadsWithNext && next.href !== '#' + here.hash ? { href: next.href, label: 'Next: ' + next.title } : undefined;
       setNotice({ text: success, error: false, action });
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : 'Could not save the project to this browser.', error: true });
     }
   };
 
+  // Old bookmarks keep working: a legacy hash is replaced in place, without a new history entry.
+  useEffect(() => {
+    if (route.legacy) window.history.replaceState(window.history.state, '', '#' + route.hash);
+  }, [route]);
+
   useEffect(() => {
     document.title = title + ' · Userly';
-    if (lastHash.current !== hash) {
-      lastHash.current = hash;
+    if (lastHash.current !== route.hash) {
+      lastHash.current = route.hash;
       setNotice(null);
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     }
-  }, [hash, title]);
+  }, [route.hash, title]);
 
   useEffect(() => {
     function search(event: KeyboardEvent) {
@@ -104,6 +107,7 @@ export function App() {
     if (focused instanceof HTMLElement && focused.closest('.app-toast')) main.current?.focus({ preventScroll: true });
   }
 
+  const onNotice = (text: string, error = false) => setNotice({ text, error });
   return (
     <>
       <a href="#workspace-content" className="skip-link" onClick={(event) => {
@@ -112,32 +116,65 @@ export function App() {
         main.current?.scrollIntoView({ block: 'start' });
       }}>Skip to workspace</a>
       <div className="app-shell" data-stage={progress.started ? 'project' : 'new'}>
-        <WorkspaceNavigation active={active} state={state} progress={progress} tools={tools} />
+        <WorkspaceNavigation area={route.area} state={state} progress={progress} session={session} />
         <div className="shell-content">
-          <ShellHeader title={title} hash={hash} state={state} progress={progress} onSearch={() => setSearchOpen(true)} />
+          <ShellHeader route={route} progress={progress} onSearch={() => setSearchOpen(true)} />
           <main ref={main} tabIndex={-1} className="shell-main" id="workspace-content" aria-label={title}>
-            <div className="view-enter" key={page === 'project' ? page + '/' + projectView.id : page || 'overview'}>
-              <Suspense fallback={<div className="view-loading" role="status">Loading {title.toLowerCase()}…</div>}>
-                {overview ? <WorkspaceOverview state={state} progress={progress} /> :
-                  page === 'project' ? <ProjectWorkspace section={projectView.id} draftKind={detail} state={state} progress={progress} apply={apply}
-                    onNotice={(text, error = false) => setNotice({ text, error })} /> :
-                  page === 'map' ? <ProjectMap progress={progress} /> :
-                  page === 'evaluations' ? <Evaluations key={section} suiteId={section ?? 'WORKSPACE'} /> :
-                  page === 'methodology' ? <Methodology section={section ?? 'WORKSPACE'} /> :
-                  page === 'plan' ? <PlanReference section={section ?? 'WORKSPACE'} contractId={detail} /> :
-                  page === 'studio' ? <StageWorkspace session={session} onSession={setSession} section={section}
-                    onNotice={(text) => setNotice({ text, error: false })} /> :
-                  page === 'runtime' ? <RuntimeWorkspace session={session} onSession={setSession} section={section} onNotice={(text) => setNotice({ text, error: false })} /> :
-                  <PhaseGuide phase={phase} />}
-              </Suspense>
+            <AreaTabs area={route.area} view={route.view} tools={tools} label={areaLabels[route.area]} />
+            <div className="view-enter" key={route.area + '/' + route.view}>
+              <ViewBoundary title={title}>
+                <Suspense fallback={<div className="view-loading" role="status">Loading {title.toLowerCase()}…</div>}>
+                  <RouteView route={route} hash={hash} state={state} progress={progress} apply={apply}
+                    session={session} onSession={setSession} onNotice={onNotice} />
+                </Suspense>
+              </ViewBoundary>
             </div>
           </main>
         </div>
       </div>
-      <WorkspaceSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <WorkspaceSearch open={searchOpen} onClose={() => setSearchOpen(false)} state={state} progress={progress} />
       <div className="sr-only" aria-live="polite" aria-atomic="true">{notice && !notice.error ? notice.text : ''}</div>
       <div className="sr-only" aria-live="assertive" aria-atomic="true">{notice?.error ? notice.text : ''}</div>
       {notice && <Toast key={notice.text + String(notice.error)} notice={notice} onDismiss={dismiss} />}
     </>
   );
+}
+
+interface RouteViewProps {
+  route: Route; hash: string; state: Workspace; progress: ProjectProgress; apply: ApplyChange;
+  session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void; onNotice: (text: string, error?: boolean) => void;
+}
+
+/** One view per route. Views are the inherited workbench components, placed in their new areas. */
+function RouteView({ route, hash, state, progress, apply, session, onSession, onNotice }: RouteViewProps) {
+  const project = (section: ToolId, draftKind?: string) => (
+    <ProjectWorkspace section={section} draftKind={draftKind} state={state} progress={progress} apply={apply} onNotice={onNotice} />
+  );
+  switch (route.area) {
+    case 'home': return <WorkspaceOverview state={state} progress={progress} />;
+    case 'studio':
+      if (route.view === 'stage') return <StageWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'frame') return project('intake');
+      if (route.view === 'codebase') return project('repository');
+      if (route.view === 'artifacts') return project('drafts', route.section);
+      return <StudyWorkspace state={state} progress={progress} apply={apply} />;
+    case 'knowledge':
+      if (route.view === 'evidence') return project('graph');
+      if (route.view === 'checks') return project('validate');
+      if (route.view === 'activities') return <ResearchActivities />;
+      return <ProjectMap progress={progress} state={state} />;
+    case 'impact': return route.view === 'propagate' ? project('propagate') : <ImpactTrace state={state} />;
+    case 'library':
+      if (route.view === 'guide') return <PhaseGuide phase={phaseFromHash('#' + route.section)} />;
+      if (route.view === 'methodology') return <Methodology />;
+      return <LibraryIndex />;
+    case 'settings':
+      if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'integrations') return <IntegrationsSettings />;
+      if (route.view === 'engine') return <Methodology developer section={route.section} />;
+      if (route.view === 'plan') return <PlanReference section={route.section ?? 'WORKSPACE'} contractId={route.detail} />;
+      if (route.view === 'evaluations') return <Evaluations key={route.section} suiteId={route.section ?? 'WORKSPACE'} />;
+      return <SettingsIndex />;
+    default: return <NotFound hash={hash} />;
+  }
 }

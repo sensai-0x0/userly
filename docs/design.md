@@ -3,6 +3,7 @@ id: USERLY-DESIGN-GUIDE
 title: Userly product design guide
 status: current
 updated: 2026-12-07
+redesign: docs/design/userly-unified/README.md
 audience: design and code-generation tools, agents and human contributors
 source_of_truth:
   tokens: src/styles/tokens.css
@@ -69,7 +70,7 @@ These principles decide trade-offs. They are listed in priority order.
 
 ### 3.1 Character
 
-The look is editorial, quiet and trustworthy. A serif display face sits over a neutral sans body on warm off-white paper, with a single deep lagoon-teal accent. Think of a well-kept research notebook rather than a dashboard. There are no gradients on surfaces (except the dot-grid graph canvas), no glassmorphism beyond the translucent sticky header, no illustration, no emoji in UI chrome and no decorative colour.
+The look is editorial, quiet and trustworthy. A serif display face sits over a neutral sans body on a complementary grey canvas, with near-white artifact surfaces and a single restrained dark turquoise accent. Think of a well-kept research notebook rather than a dashboard. There are no gradients on surfaces (except the dot-grid graph canvas), no glassmorphism beyond the translucent sticky header, no illustration, no emoji in UI chrome and no decorative colour.
 
 ### 3.2 Colour tokens
 
@@ -79,33 +80,36 @@ All colour MUST come from these custom properties in `src/styles/tokens.css`. Do
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--canvas` | `#f6f6f3` | Page background, sunk insets inside cards, notes |
-| `--rail` | `#edede8` | Sidebar background |
-| `--surface` | `#ffffff` | Cards, inputs, dialogs, toasts |
-| `--surface-sunk` | `#f1f1ec` | Quiet hover fills, blocked nodes, mini map |
-| `--ink` | `#1e1f1d` | Primary text, headings |
-| `--ink-2` | `#3b3c38` | Secondary body text, labels |
-| `--muted` | `#64665f` | Captions, metadata, inactive nav icons |
-| `--line` | `#e2e2dc` | Default borders and dividers |
-| `--line-strong` | `#c6c6be` | Input borders, hover borders, map edges |
+| `--canvas` | `#e7ebea` | Page background, sunk insets inside cards, notes |
+| `--rail` | `#dde3e1` | Sidebar background |
+| `--surface` | `#f9faf9` | Artifacts: cards, inputs, dialogs, toasts |
+| `--surface-sunk` | `#eef1f0` | Quiet hover fills, blocked nodes, neutral badges, tab rails |
+| `--ink` | `#18201f` | Primary text, headings |
+| `--ink-2` | `#323d3c` | Secondary body text, labels |
+| `--muted` | `#4c5856` | Captions, metadata, inactive nav icons |
+| `--line` | `#d3dad8` | Default borders and dividers |
+| `--line-strong` | `#bcc5c3` | Hover borders, map edges |
+| `--line-input` | `#76827f` | Input and control boundaries (3.81:1 on `--surface`) |
 
-**Accent (lagoon teal).** This carries every primary action and the "current" state. Nothing else uses it.
+**Accent (dark turquoise).** This carries every primary action and the "current" state. Nothing else uses it.
 
 | Token | Value | Use |
 | --- | --- | --- |
 | `--accent` | `#0f5a58` | Primary buttons, links, focus ring, current indicators, progress fill |
 | `--accent-strong` | `#0a3f3e` | Primary hover, current-nav text, phase hero background |
-| `--accent-soft` | `#e3edeb` | Selected or current backgrounds, "next" chips, focus halo |
-| `--accent-tint` | `#c9dfda` | Drafted state fill, selection, soft borders |
+| `--accent-soft` | `#d6e8e5` | Selected or current backgrounds, "next" chips, focus halo |
+| `--accent-tint` | `#b9d9d4` | Drafted state fill, selection, soft borders |
 | `--accent-ink` | `#f2f8f7` | Text and icons on `--accent` and `--accent-strong` |
 
 **Semantic colours**
 
 | Token pair | Values | Meaning, used only for this |
 | --- | --- | --- |
-| `--hold` / `--hold-soft` | `#8a5a0e` / `#f5ecd9` | **HOLD, waiting, stale, review-pending.** Amber is never decorative. |
-| `--danger` / `--danger-soft` | `#a3332b` / `#f8e6e3` | Errors, failed steps and BLOCK outcomes |
-| `--ok` / `--ok-soft` | `#1f6b4e` / `#e1f0e8` | Validated or completed outcomes where teal would read as "current" |
+| `--hold` / `--hold-soft` | `#7d510b` / `#f3e8d1` | **HOLD, waiting, stale, review-pending.** Amber is never decorative. |
+| `--danger` / `--danger-soft` | `#9b2f28` / `#f6e2de` | Errors, failed steps and BLOCK outcomes |
+| `--ok` / `--ok-soft` | `#1c6247` / `#dcece3` | Validated or completed outcomes where teal would read as "current" |
+
+`--danger-line`, `--ok-line` and `--hold-line` are the matching soft borders. Tooltips use `--tip-bg` / `--tip-ink`.
 
 **Rules**
 
@@ -118,18 +122,17 @@ All colour MUST come from these custom properties in `src/styles/tokens.css`. Do
 
 | Pair | Ratio | Passes |
 | --- | --- | --- |
-| `--ink` on `--canvas` | 15.28 | AAA |
-| `--ink-2` on `--surface` | 11.11 | AAA |
-| `--muted` on `--surface` / `--canvas` / `--rail` | 5.82 / 5.38 / 4.96 | AA body text |
-| `--accent` on `--surface` | 8.00 | AAA |
-| `--accent` on `--accent-soft` | 6.70 | AA |
-| `--accent-strong` on `--accent-soft` | 9.80 | AAA |
+| `--ink` on `--canvas` | 13.81 | AAA |
+| `--ink-2` on `--surface` | 10.74 | AAA |
+| `--muted` on `--surface` / `--canvas` / `--rail` | 7.07 / 6.16 / 5.69 | AA body text |
+| `--accent` on `--surface` / `--canvas` / `--rail` | 7.65 / 6.66 / 6.16 | AA |
+| `--accent` on `--accent-soft` | 6.30 | AA |
+| `--accent-strong` on `--accent-soft` | 9.22 | AAA |
 | `--accent-ink` on `--accent` | 7.45 | AAA |
-| `--hold` on `--hold-soft` | 5.04 | AA |
-| `--danger` on `--danger-soft` | 5.68 | AA |
-| `--ok` on `--ok-soft` | 5.45 | AA |
-| Tooltip text on tooltip background | 13.61 | AAA |
-| `--line-strong` on `--surface` | 1.72 | **Fails** the 3:1 non-text contrast requirement (1.4.11) for input borders. See [Known drift](#13-known-drift-and-open-items). |
+| `--hold` on `--hold-soft` | 5.66 | AA |
+| `--danger` on `--danger-soft` | 5.95 | AA |
+| `--ok` on `--ok-soft` | 5.94 | AA |
+| `--line-input` on `--surface` | 3.81 | Passes 1.4.11 for control boundaries |
 
 MUST NOT lighten text below `--muted`, and MUST NOT fade controls with opacity to make them look secondary. axe rejected a hover-only fade on section actions. Disabled controls (`opacity: .55`) are the one exception, because WCAG exempts disabled controls.
 
@@ -143,20 +146,19 @@ MUST NOT lighten text below `--muted`, and MUST NOT fade controls with opacity t
 
 All of these are system fonts, so no web fonts are loaded. Keep it that way unless there is a licensing and performance review.
 
-**Type scale.** The base is `font-size: 100%` with `line-height: 1.55`. Sizes are in rem.
+**Type scale.** Seven steps, defined in `tokens.css`. `tests/design-tokens.test.ts` fails on any other `font-size`.
 
-| Role | Size | Weight | Notes |
-| --- | --- | --- | --- |
-| Welcome hero `h1` | `clamp(2.5rem, 5.4vw, 4.1rem)` | 500 | `line-height 1.04`, `letter-spacing -.028em` |
-| Project greeting `h1` | `clamp(2rem, 4vw, 2.9rem)` | 500 | `letter-spacing -.022em` |
-| View and page `h1` | `clamp(1.7rem, 3.4vw, 2.3rem)` | 500 | `line-height ~1.13` |
-| Focus card `h2` | `clamp(1.5rem, 2.6vw, 2rem)` | 500 | |
-| Section `h2` | `1.1–1.3rem` | 600 | Display face |
-| Card heading `h2` (`.work-heading`) | `1.18rem` | 600 | |
-| `h3` / `h4` | `.88–.98rem` | 650 | Body face |
-| Body | `.9–.92rem` in cards, `1rem` in prose | 400 | |
-| Labels and nav | `.84–.875rem` | 500–650 | |
-| Captions, metadata, badges | `.72–.82rem` | 550–700 | Minimum `.72rem`, and `.75rem` for origin labels (review M6) |
+| Token | Size | Use |
+| --- | --- | --- |
+| `--text-xs` | 12px | Tags, badges, metadata, legends |
+| `--text-sm` | 13px | Secondary text, nav, labels, table cells |
+| `--text-md` | 15px | Body (the `body` default) |
+| `--text-lg` | 18px | Card titles, section headings (`h2` default) |
+| `--text-xl` | 24px | Focus-card headings |
+| `--text-2xl` | 28–36px fluid | Page `h1` (the `h1` default) |
+| `--text-hero` | 40–56px fluid | Welcome hero only |
+
+Three weights only: **400**, **500** and **600**. Page titles are display face at 500, headings at 600.
 
 **Rules**
 
@@ -169,12 +171,14 @@ All of these are system fonts, so no web fonts are loaded. Keep it that way unle
 
 | Token | Value | Use |
 | --- | --- | --- |
+| `--r-xs` | `4px` | Badges, keyboard hints, gate chips |
 | `--r-sm` | `6px` | Buttons, inputs, notes, nav items, tooltips |
 | `--r-md` | `10px` | Cards, list containers, toasts, map nodes |
 | `--r-lg` | `16px` | Focus cards, map board, dialogs, phase guide |
-| `999px` | Pill | Stage strip chips, "Next" chip in the header |
+| `--r-pill` | `999px` | Stage strip chips, "Next" chip in the header |
 | `--shadow-float` | `0 14px 34px -14px rgb(30 31 29 / .32), 0 2px 6px rgb(30 31 29 / .06)` | Only on floating layers: tooltips, toasts, skip link |
 
+- Layers use `--z-raised`, `--z-sticky`, `--z-tooltip`, `--z-toast` and `--z-skip`.
 - Cards are flat (a `1px solid var(--line)` border on `--surface`) and have no shadow. Elevation is reserved for things that float above the page.
 - Dialogs use a stronger one-off shadow and a blurred `rgb(30 31 29 / .38)` backdrop.
 - Spacing uses a 2px-based scale. Common steps are 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28 and 32. Card padding is `16px clamp(16px, 3vw, 24px)`. Page padding is `28px clamp(20px, 3.6vw, 48px) 80px`.
@@ -203,45 +207,44 @@ All of these are system fonts, so no web fonts are loaded. Keep it that way unle
 
 ```
 ┌──────────────┬──────────────────────────────────────────────────┐
-│ Sidebar      │ Top bar (sticky, translucent)                     │
-│ 252px        │ Breadcrumb ·········· [Next: …] [Map] [Find ⌘K]  │
-│ --rail       ├──────────────────────────────────────────────────┤
-│              │ Main (focus target, max 1240px, centred)         │
-│ Brand        │                                                   │
-│ Project card │   View heading (icon tile + h1 + description)     │
-│ Project nav  │   Stage strip (where relevant)                    │
-│ Library nav  │   Work cards…                                     │
-│ Service link │                                                   │
+│ Brand        │ Top bar: Home › Area › View ····· [Next: …] [Search ⌘K] │
+│ Project ▾    ├──────────────────────────────────────────────────┤
+│ (switcher)   │ Area tabs (views inside the area)                 │
+│              │ Page heading (title + one-line description)       │
+│ Home         │ Content…                                          │
+│ Studio       │                                                   │
+│ Knowledge    │                                                   │
+│ Product      │                                                   │
+│  impact      │                                                   │
+│ ──────────   │                                                   │
+│ Library      │                                                   │
+│ Settings     │                                                   │
 └──────────────┴──────────────────────────────────────────────────┘
-                                         Toast (fixed, bottom-right)
 ```
 
-- The sidebar (`.shell-sidebar`) is sticky and full height. Its groups are **Get started** or **Project**, then **Library**, then a separated **Workflow API** service link.
-- The project summary card (`.nav-project`) appears only once a project exists. It shows the project name, "N of M steps", a 4px progress track, an "Up next" link and a project map link.
-- The top bar shows a breadcrumb (project name › view), a "Next: …" pill (only when a project exists, the next step is elsewhere and you aren't on the overview), a map icon and the search button with its shortcut hint.
-- `.shell-main` receives focus (`tabIndex=-1`) on every route change. The window scrolls to the top and any toast is cleared.
-- A skip link ("Skip to workspace") is the first focusable element.
+- **Four work areas** (Home, Studio, Knowledge, Product impact), then **Library** and **Settings** below a divider. An area with the next step shows a `next` glyph.
+- The **project switcher** is always visible, at every width. It lists the browser draft and the authoritative workflow project separately and never merges them.
+- The top-bar "Next" pill is hidden where the page already leads with the next step (Home and the Studio workspace).
+- `.shell-main` receives focus on every route change. A skip link comes first.
 
 ### 4.2 Routing and views
 
-Routing is hash based (`#page/section/detail`) and every view is lazy-loaded with a "Loading {view}…" status fallback.
+Routing is hash based and resolved by the pure `resolveRoute()` in `src/routes.ts`. Legacy hashes are replaced in place with `history.replaceState`. Unknown hashes show *Page not found*. Every view sits inside `ViewBoundary`, so a failed lazy chunk shows a recoverable message instead of a blank page.
 
-| Hash | View | Purpose |
-| --- | --- | --- |
-| `#overview` or empty | Overview | Welcome (no project) or project home |
-| `#project/intake` | Research intake | Decision, audience, methods |
-| `#project/repository` | Repository snapshot | Pin a commit and link the journey file |
-| `#project/graph` | Evidence graph | Product goal → evidence trace |
-| `#project/drafts[/kind]` | Research drafts | Survey, PMF experiment, usability protocol, decision memo, delivery issue |
-| `#project/validate` | Evidence checks | Local brief and citation check |
-| `#project/propagate` | Change propagation | Plan a revision backward and forward through dependants |
-| `#map` | Project map | All lanes and steps with dependency edges |
-| `#studio[/stage]` | Research studio | Six-stage, state-aware documentation workspace |
-| `#runtime[/section]` | Workflow API | Authenticated view of authoritative backend state |
-| `#G01`…`#G05` | Phase guide | Methodology reference per gate |
-| `#methodology`, `#plan`, `#evaluations` | Library | Reference material |
+| Hash | View |
+| --- | --- |
+| `#home` | Welcome (no project) or project home |
+| `#studio` | Studio workspace: the lifecycle and the next action |
+| `#studio/frame`, `#studio/codebase`, `#studio/artifacts[/kind]` | Research intake, repository snapshot, research drafts |
+| `#studio/<stage>` | Documentation stages (ideation … deployment) |
+| `#knowledge` | Intelligence map |
+| `#knowledge/evidence`, `#knowledge/checks`, `#knowledge/activities` | Evidence graph, evidence checks, research activities by purpose |
+| `#impact` | Change propagation |
+| `#library`, `#library/G01`…`G05`, `#library/methodology` | Library index, phase guides, research methods |
+| `#settings`, `#settings/workflow[/section]`, `#settings/integrations` | Settings, workflow service, research integrations |
+| `#settings/plan`, `#settings/evaluations`, `#settings/engine` | Developer reference (collapsed under Settings) |
 
-Document titles follow `{View title} · Userly`.
+The full legacy mapping is in `docs/design/userly-unified/README.md` §2. Document titles follow `{View title} · Userly`.
 
 ### 4.3 Progressive reveal of tools
 
@@ -322,7 +325,7 @@ The reason text is canonical. Reuse it verbatim from `reasonText` in `view-model
 | `FAILED` | The run stopped. Saved work is safe. |
 | `INTERRUPTED` | The run was interrupted. Saved work is safe. |
 
-**Badge colours (semantic intent).** `completed` uses ok green, `stale` uses hold amber, `attention` uses danger red, and `blocked`, `available` and `incomplete` are neutral. See [Known drift](#13-known-drift-and-open-items) for the current hex values.
+**Badge colours (semantic intent).** `completed` uses ok green, `stale` uses hold amber, `attention` uses danger red, and `blocked`, `available` and `incomplete` are neutral. The colours come from the semantic token pairs.
 
 ### 5.3 Gate outcomes
 
@@ -416,11 +419,12 @@ This is the main container for a unit of work.
 - Toasts are visual only. Announcements go through two dedicated live regions in `App`: polite for success and assertive for errors. Dismissing a focused toast returns focus to `main`.
 - One toast at a time. A route change clears it.
 
-### 6.8 Workflow search (command palette)
+### 6.8 Search (command palette)
 
 - Opens with ⌘K or Ctrl+K, or from the "Find a workflow" button. It is a native `<dialog>` opened with `showModal()`.
-- Title "Switch workflow" and an input with placeholder "Search workflows…". Matching is case-insensitive, with all terms against label plus hash.
-- The result count is announced politely ("N workflows found"). Empty state: "No workflows match your search."
+- Title "Search", field label "Search Userly". It covers pages, project steps, saved drafts, studio documentation stages and phase guides, and each result names its kind. Matching is case-insensitive, with every term against label, kind, keywords and destination.
+- The result count is announced politely. Empty state: "Nothing matches your search. Try a page name, a step or a draft type."
+- The first Escape closes the dialog, even with text in the field.
 - Closes on Escape, backdrop click, the close button or selection.
 
 ### 6.9 Overview
@@ -529,7 +533,7 @@ The philosophy, from `motion.css`, is that motion answers state changes and noth
 
 - `--ease-out: cubic-bezier(.2, .7, .2, 1)` is the only easing curve.
 - MUST honour `prefers-reduced-motion: reduce`, which reduces all animations and transitions to about 0.
-- MUST NOT add looping, attention-seeking or decorative motion. The one exception is the studio busy pulse, which is always paired with text status (see Known drift).
+- MUST NOT add looping, attention-seeking or decorative motion. Persistent chrome (the project card, the Next pill) moves in with `slide-in`, which never fades text.
 - MUST NOT simulate work with animated progress bars, typing effects or fake step tickers.
 
 ---
@@ -643,14 +647,15 @@ These are recorded differences between this guide and the current code. Tools ge
 
 | # | Area | Current behaviour | Intended |
 | --- | --- | --- | --- |
-| D1 | `studio.css` palette | Uses legacy indigo and slate hex values from an earlier branch: `#f1f3fa`, `#eef0f6`, `#3e4b68`, `#f1f0ff`, `#413d99`, a `#4d49cf` focus outline, and custom badge greens, ambers and reds (about 20 raw hex values outside `tokens.css`). | Map badges to tokens: `completed` → `--ok`/`--ok-soft`, `stale` → `--hold`/`--hold-soft`, `attention` → `--danger`/`--danger-soft`, neutral → `--surface-sunk`/`--muted`. Use the teal focus ring. |
-| D2 | Change propagation chips | Origin `#f1f0ff` (indigo) and backward `#fff8ec` / `#e5c48c` | Origin uses `--accent-soft`/`--accent`, and backward uses `--hold-soft`/`--hold`. |
-| D3 | Studio busy pulse | `.studio-pulse` loops infinitely, which contradicts "nothing loops". Review M7 accepted it because text status sits beside it and reduced motion stops it. | Keep it, or replace it with a static dot. Don't copy the pattern elsewhere. |
-| D4 | Reduced-motion rule | Duplicated in `studio.css` and `motion.css` | Keep the single rule in `motion.css`. |
-| D5 | Input border contrast | `--line-strong` on white is 1.72:1, below the 3:1 required by WCAG 1.4.11 for input boundaries | Darken input borders, for example with a new `--line-input` token at 3:1 or higher. |
+| D1 (resolved, U1) | `studio.css` palette | Uses legacy indigo and slate hex values from an earlier branch: `#f1f3fa`, `#eef0f6`, `#3e4b68`, `#f1f0ff`, `#413d99`, a `#4d49cf` focus outline, and custom badge greens, ambers and reds (about 20 raw hex values outside `tokens.css`). | Map badges to tokens: `completed` → `--ok`/`--ok-soft`, `stale` → `--hold`/`--hold-soft`, `attention` → `--danger`/`--danger-soft`, neutral → `--surface-sunk`/`--muted`. Use the teal focus ring. |
+| D2 (resolved, U1) | Change propagation chips | Origin `#f1f0ff` (indigo) and backward `#fff8ec` / `#e5c48c` | Origin uses `--accent-soft`/`--accent`, and backward uses `--hold-soft`/`--hold`. |
+| D3 (resolved, U1) | Studio busy pulse | `.studio-pulse` looped infinitely, which contradicted "nothing loops". | Replaced with a static dot beside the text status. |
+| D4 (resolved, U1) | Reduced-motion rule | Duplicated in `studio.css` and `motion.css` | Keep the single rule in `motion.css`. |
+| D5 (resolved, U1) | Input border contrast | `--line-strong` on white is 1.72:1, below the 3:1 required by WCAG 1.4.11 for input boundaries | Darken input borders, for example with a new `--line-input` token at 3:1 or higher. |
 | D6 | Review polish L11–L15 | Open | See `plans/state-management/phases-0612/reviews.md`. |
 | D7 | Dark mode | Not implemented, and tokens are light only | Not planned for the first milestone. Don't generate dark variants. |
-| D8 | Tooltip colours | Hard-coded `#262724` and `#f3f4f1` | Promote to `--tip-bg` and `--tip-ink`. |
+| D8 (resolved, U1) | Tooltip colours | Hard-coded `#262724` and `#f3f4f1` | Promoted to `--tip-bg` and `--tip-ink`. |
+| D9 (resolved, U2) | Type, weights, radii | About 20 font sizes, six weights and raw `4px`/`5px`/`9px` radii | Seven-step type scale, three weights and radius and layer tokens, enforced by `tests/design-tokens.test.ts` |
 
 ---
 

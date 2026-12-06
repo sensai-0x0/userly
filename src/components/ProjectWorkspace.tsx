@@ -8,11 +8,10 @@ import type { ProjectProgress } from '@src/research/progress';
 import { EvidenceCheck } from './EvidenceCheck';
 import { ChangePropagation } from './ChangePropagation';
 import { IntakePanel } from './IntakePanel';
-import { downloadText, renderDraft } from '@src/research/drafts';
+import { ArtifactsView } from './ArtifactsView';
 import { githubFileUrl, isRouteCandidate } from '@src/research/repository';
 import {
-  captureSnapshot, currentSnapshot, draftKey, draftTypes, evaluateGate, linkJourney, loadFixture,
-  saveDraft, updateBrief, type DraftKind, type Workspace,
+  captureSnapshot, currentSnapshot, linkJourney, loadFixture, updateBrief, type Workspace,
 } from '@src/research/workspace';
 
 const DependencyGraph = lazy(() => import('./DependencyGraph')
@@ -42,7 +41,7 @@ export function ProjectWorkspace({ section, draftKind, state, progress, apply, o
           <DependencyGraph state={state} />
         </Suspense>
       )}
-      {section === 'drafts' && <DraftPanel key={draftKind} initialKind={draftKind} state={state} apply={apply} />}
+      {section === 'drafts' && <ArtifactsView key={draftKind} initialKind={draftKind} state={state} apply={apply} />}
       {section === 'validate' && <EvidenceCheck />}
       {section === 'propagate' && <ChangePropagation onNotice={onNotice} />}
     </div>
@@ -145,51 +144,6 @@ function RepositoryPanel({ state, apply }: { state: Workspace; apply: ApplyChang
             {item.id === state.activeSnapshotId ? 'Current' : 'Previous'} · {item.source === 'fixture' ? 'Synthetic fixture' : 'Pinned metadata'} · {item.files.length} files
           </span></li>
         ))}</ul>
-      </section>}
-    </>
-  );
-}
-
-function DraftPanel({ state, apply, initialKind }: { state: Workspace; apply: ApplyChange; initialKind?: string }) {
-  const [kind, setKind] = useState<DraftKind>(() => (
-    initialKind && Object.hasOwn(draftTypes, initialKind) ? initialKind as DraftKind : 'survey'
-  ));
-  const descriptor = draftTypes[kind];
-  const blocked = evaluateGate(state, descriptor.gate, 'execute');
-  const draft = renderDraft(state, kind);
-
-  return (
-    <>
-      <section className="work-card" aria-labelledby="draft-heading">
-        <div className="work-heading"><div><h2 id="draft-heading">Draft builder</h2><p>Prepare local artifacts from the saved intake and pinned project inputs.</p></div><span className="work-badge">Draft for review</span></div>
-        <div className="work-content">
-          <label className="work-field">Draft type<select value={kind} onChange={(event) => {
-            const next = Object.keys(draftTypes).find((key) => key === event.target.value) as DraftKind | undefined;
-            if (next) setKind(next);
-          }}>{Object.entries(draftTypes).map(([id, item]) => <option key={id} value={id}>{item.title}</option>)}</select></label>
-          <pre className="text-preview" tabIndex={0}>{draft}</pre>
-          <div className="work-note">
-            <h3>{descriptor.gate} execution · {blocked.status}</h3>
-            <ul>{blocked.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-          </div>
-          <div className="work-actions">
-            <button className="work-primary" onClick={() => apply((previous) => saveDraft(previous, kind, draft), 'Draft saved.')}>Save draft</button>
-            <button onClick={() => downloadText(`${kind}-draft.md`, draft, 'text/markdown')}>Download Markdown</button>
-          </div>
-        </div>
-      </section>
-
-      {state.drafts.length > 0 && <section className="work-card" aria-labelledby="draft-history-heading">
-        <div className="work-heading"><h2 id="draft-history-heading">Saved drafts</h2></div>
-        <div className="work-content">
-          {[...state.drafts].reverse().map((item) => (
-            <details key={item.id} className="work-details">
-              <summary>{draftTypes[item.kind].title} · {item.key === draftKey(state, item.kind) ? 'Current inputs' : 'Stale inputs'}</summary>
-              <pre className="text-preview" tabIndex={0}>{item.content}</pre>
-              <button onClick={() => downloadText(`${item.kind}-draft.md`, item.content, 'text/markdown')}>Download saved draft</button>
-            </details>
-          ))}
-        </div>
       </section>}
     </>
   );

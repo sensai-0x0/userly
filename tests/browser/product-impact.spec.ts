@@ -1,0 +1,37 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+// U7 gate: a decision traces through evidence, engineering and outcome, and every
+// link Userly cannot support is marked instead of filled in.
+test('product impact traces intent to outcome and marks unsupported links', async ({ page }) => {
+  await page.goto('/#studio/frame');
+  await page.getByLabel('Product', { exact: true }).fill('Storefront');
+  await page.getByLabel('Decision to inform').fill('Decide whether to simplify checkout');
+  await page.getByLabel('Web journey').fill('Checkout');
+  await page.getByRole('button', { name: 'Save research intake' }).click();
+  for (const kind of ['survey', 'issue']) {
+    await page.goto('/#studio/artifacts/' + kind);
+    await page.getByRole('button', { name: 'Save draft' }).click();
+  }
+
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Product impact' }).click();
+  const trace = page.getByRole('list', { name: 'Trace from intent to outcome' });
+  const link = (name: string) => trace.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expect(link('Product intent')).toContainText('Supported');
+  await expect(link('Research plan')).toContainText('Proposed, not evidence');
+  await expect(link('Evidence')).toContainText('Unsupported: no source');
+  await expect(link('Engineering change')).toContainText('Delivery issue drafted');
+  await expect(link('Measured outcome')).toContainText('Not recorded');
+  await expect(link('Measured outcome')).toContainText('only a controlled comparison shows cause');
+
+  const delivery = page.getByRole('region', { name: 'Engineering delivery' });
+  await expect(delivery.getByRole('listitem').first()).toContainText('Reached');
+  await expect(delivery.getByText('Not recorded', { exact: true })).toHaveCount(4);
+
+  await page.getByRole('link', { name: 'Plan what to revisit' }).click();
+  await expect(page.getByRole('heading', { name: 'Change propagation', exact: true })).toBeVisible();
+  await page.goBack();
+  const results = await new AxeBuilder({ page }).include('#workspace-content').analyze();
+  expect(results.violations.map(({ id }) => id)).toEqual([]);
+});

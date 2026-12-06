@@ -18,11 +18,11 @@ const documents = {
 };
 
 const documentLinks = new Map(
-  Object.entries(documents).map(([id, document]) => [document.filename, `#plan/${id}`]),
+  Object.entries(documents).map(([id, document]) => [document.filename, `#settings/plan/${id}`]),
 );
 
 function contractLink(id: string) {
-  return `#plan/contracts/${id}`;
+  return `#settings/plan/contracts/${id}`;
 }
 
 export function PlanReference({ section, contractId }: { section: string; contractId?: string }) {
@@ -34,15 +34,15 @@ export function PlanReference({ section, contractId }: { section: string; contra
   return (
     <div className="project-page">
       <div className="page-heading">
-        <h1>Dual-harness plan</h1>
+        <div><h1>Engineering plan</h1><p className="page-lede">How Userly is being built: order, gates, decisions and source files.</p></div>
         <span className="plan-version">Plan v{planVersion(manifest.version)}</span>
       </div>
       <nav className="work-nav" aria-label="Plan reference">
         {Object.entries(documents).map(([id, item]) => (
-          <a key={id} href={`#plan/${id}`} aria-current={page === id ? 'page' : undefined}>{item.title}</a>
+          <a key={id} href={`#settings/plan/${id}`} aria-current={page === id ? 'page' : undefined}>{item.title}</a>
         ))}
-        <a href="#plan/contracts" aria-current={page === 'contracts' ? 'page' : undefined}>Dependencies</a>
-        <a href="#plan/files" aria-current={page === 'files' ? 'page' : undefined}>Project files</a>
+        <a href="#settings/plan/contracts" aria-current={page === 'contracts' ? 'page' : undefined}>Dependencies</a>
+        <a href="#settings/plan/files" aria-current={page === 'files' ? 'page' : undefined}>Project files</a>
       </nav>
       {document ? (
         <article className="work-card">
@@ -50,7 +50,7 @@ export function PlanReference({ section, contractId }: { section: string; contra
             <h2>{document.title}</h2>
             <button onClick={() => downloadText(document.filename, document.content, 'text/markdown')}>Download source</button>
           </div>
-          <div className="work-content reference-markdown">
+          <div className="work-content reference-markdown" tabIndex={0} role="region" aria-label="Document text">
             <Markdown remarkPlugins={[remarkGfm]} components={{
               a: ({ href, children }) => {
                 const route = href && documentLinks.get(href.split('#')[0].split('/').at(-1) || '');

@@ -125,3 +125,49 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: brought `feat/state-aware-workspace` (already fast-forwarded), `worktree-api` (external research API) and `worktree-uiux` (state-driven shell and Bun migration) together on `develop`. The uncommitted work on the API and UI/UX worktrees was committed on its own branch first.
 - Resolutions: the uiux shell and the `ui/` primitives were kept. The `propagate` tool and the `#studio` link were added to the navigation and search, and `propagate` was added to `ToolId` and to `visibleTools` once a study is framed. The `cycle` glyph moved to `ui/Icon.tsx`. The studio and propagation styles moved to `src/styles/studio.css`. Playwright keeps both web servers and builds with Bun. `package-lock.json` was removed and `bun.lock` was regenerated to include `@axe-core/playwright`.
 - Observed results: `bun run typecheck` and `bun run build` passed. Under Node 24.7, `bun run test` passed 68 tests. With `PLAYWRIGHT_CHANNEL=chrome`, Playwright passed 18 of 18 cases. `bun run contracts` passed. In `api/`, the typecheck passed, `bun test` passed 57 tests, and `contract:check` matched 33 paths. No live providers or participant data were used.
+
+## 2026-12-07 / Claude Code / Redesign phase 0: audit and baseline
+
+- Scope: inventoried every route, capability, journey, state system and reusable component against `docs/design/userly-redesign/`. Recorded the capability map, gaps, decisions and migration plan in `docs/design/userly-redesign/audit.md`. No application code changed.
+- Added `tests/browser/audit-capture.spec.ts`. It is skipped unless `USERLY_CAPTURE_DIR` is set, and records a screenshot, axe violations, cold-load time, DOM size and chrome control count for every legacy route at 1280px and 390px.
+- Observed results (Node 24.7): `bun run test` passed 70. `bun run build` passed. `bun install` restored the missing `@axe-core/playwright`, after which `PLAYWRIGHT_CHANNEL=chrome bunx playwright test` passed 18 of 18. The capture recorded serious axe findings on every route (`color-contrast` on sidebar captions, `label-content-name-mismatch` on phase links and map nodes) and no horizontal overflow at 390px.
+
+## 2026-12-07 / Claude Code / Redesign U1: application shell and navigation
+
+- Scope: merged `docs/design/userly-redesign/` and `docs/design/userly-ai-native/` into `docs/design/userly-unified/README.md` (nine phases, U0–U8) and implemented U1. Four work areas (Home, Studio, Knowledge, Product impact) plus Library and Settings; `src/routes.ts` redirects every legacy hash in place; persistent project switcher; unified search; developer reference (engineering plan, evaluations, engine notes) under Settings; the Frame → Learn lifecycle replaces the duplicated phase models. Defects found by walking the running app on `localhost:5173` and by `docs/claude-design.md` are listed in `docs/design/userly-unified/u1-shell.md`.
+- Evidence: `docs/design/userly-redesign/evidence/u1/` (48 captures: all legacy, interim and new routes at 1280px and 390px). Every legacy route resolved, nothing overflowed at 390px, and axe reported no serious findings apart from a top-bar pill measured mid-entrance, which did not reproduce on the running app at 300 ms or 1500 ms.
+
+## 2026-12-07 / Claude Code / Redesign U2: visual and interaction language
+
+- Scope: seven-step type scale, three weights, `--r-xs`/`--r-pill` radii and `--z-*` layer tokens applied across every stylesheet and enforced by `tests/design-tokens.test.ts`. Neutral badges, one page-heading pattern with a one-line description, underlined secondary tabs, transform-only entrances for persistent chrome, and matching titles ("Workflow service", "Documentation stages"). `docs/design.md` updated to the unified tokens, shell and routes.
+- Observed results (Node 24.7): `bun run test` passed 85. `bun run build` passed. Playwright passed 18 of 18. The capture in `docs/design/userly-redesign/evidence/u2/` (48 route and viewport pairs) reported no axe violations and no horizontal overflow at 390px.
+
+## 2026-12-07 / Claude Code / Redesign U3: intelligent Studio and intake
+
+- Scope: the Studio workspace is now the study brief (`src/research/study-brief.ts`, `src/components/StudyWorkspace.tsx`): objective, next action with at most three decision-critical questions, known facts and relevant unknowns, a selection-aware inspector with in-place editing, and hypotheses shown as untested assumptions. The two duplicate connect forms became one (`StudioConnect`), named *Study ID* and prefilled from the brief; documentation stages without a session explain the need and keep the form behind a disclosure. Evidence capture was stopped at the user's request.
+- Observed results (Node 24.7): `bun run test` passed 89. `bun run build` passed. Playwright passed 19 of 19, including the new `studio-workspace.spec.ts` (no axe violations, no service calls on open or edit).
+
+## 2026-12-07 / Claude Code / Redesign U4: lifecycle and motion
+
+- Scope: `src/research/step-state.ts` gives browser steps the studio's state vocabulary; Studio lifecycle steps expand in place with state, prerequisites, output and action. The studio workspace hook reconnects with a 1–30 s backoff and on `online`, shown as a calm status with *Try now*. Motion is limited to real changes (panel expansion, fact emergence, inspector entrance) and is removed under reduced motion. The code was committed by the project owner in `77f6f5e`.
+- Observed results (Node 24.7): `bun run test` passed 95. `bun run build` passed. Playwright passed 22 of 22, including recovery from aborted workspace reads, lifecycle expansion and reduced motion.
+
+## 2026-12-07 / Claude Code / Redesign U5: living artifacts and research operations
+
+- Scope: research drafts became an artifact library with append-only versions, changed-input provenance from each version's input key, search, and four depths (glance, explore, inspect, technical). Plans are marked as interpretation and evidence is shown apart. Consent and the research activity that would run each artifact (not connected) appear where relevant. The duplicated step strip on the drafts view was removed.
+- Observed results (Node 24.7): `bun run test` passed 99. Typecheck passed. Playwright passed 23 of 23.
+
+## 2026-12-07 / Claude Code / Redesign U6: intelligence map
+
+- Scope: the Knowledge map gained impact for the focused step, a Map/Outline switch (non-graph alternative), and an understanding rail of gaps, contradictions, assumptions versus evidence, and a change timeline, all derived from saved state in `src/research/intelligence.ts`. The frontend redesign work moved from `feat/llm` to `feat/redesign-frontend` at the project owner's request.
+- Observed results (Node 24.7): `bun run test` passed 104. Typecheck passed. Playwright passed 24 of 24. A layout shift in the map toolbar that swallowed clicks was found in the running app and fixed.
+
+## 2026-12-07 / Claude Code / Redesign U7: insights and engineering feedback loop
+
+- Scope: Product impact's default view traces one decision from intent to measured outcome (`src/research/trace.ts`, `ImpactTrace`). Each link is supported, proposed, missing, unsupported or not recorded, in text and shape. Delivery stages beyond *Proposed* are marked *Not recorded* with the missing system named, the outcome link separates association from causation, and *Close the loop* returns to change propagation and the brief. `#project/propagate` now resolves to `#impact/propagate`.
+- Observed results (Node 24.7): `bun run test` passed 107. `bun run build` passed. Playwright passed 25 of 25.
+
+## 2026-12-07 / Claude Code / Redesign U8: evaluate and release
+
+- Scope: release journeys for founder, researcher, engineer and phone width (`tests/browser/journeys.spec.ts`); transform-only route and panel motion; `resolve.dedupe` for zod, React and React DOM in Vite; lazy loading for the Studio and Product impact views; removal of dead welcome-lane and sidebar-hint styles; release notes in `docs/design/userly-unified/release-notes.md`.
+- Observed results (Node 24.7): `bun run test` passed 107. Typecheck and `bun run build` passed; the main chunk is 372.71 kB (114.64 kB gzip) against the 353 kB (109 kB gzip) baseline. Playwright passed 29 with 1 skipped, and the journeys passed 16 of 16 when repeated four times.

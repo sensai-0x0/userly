@@ -106,7 +106,7 @@ export function planVersion(version: string) {
 }
 
 export function planFileLink(path: string) {
-  return `#plan/files/${encodeURIComponent(path)}`;
+  return `#settings/plan/files/${encodeURIComponent(path)}`;
 }
 
 export function phaseFromHash(hash: string): Phase {

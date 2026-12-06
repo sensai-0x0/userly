@@ -1,40 +1,75 @@
 /*
- * Userly tokens. Lagoon teal carries every primary action and the "current"
- * state; neutral greys carry everything else. Amber is reserved for HOLD
- * and waiting states, never decoration.
+ * Userly tokens (unified plan §4). Complementary grey neutrals with one restrained dark turquoise accent that
+ * carries every primary action and the "current" state. Amber is reserved for
+ * HOLD and waiting states, never decoration. Contrast ratios are recorded in
+ * docs/design.md §3.2.
  */
 :root {
-  --canvas: #f6f6f3;
-  --rail: #edede8;
-  --surface: #ffffff;
-  --surface-sunk: #f1f1ec;
-  --ink: #1e1f1d;
-  --ink-2: #3b3c38;
-  --muted: #64665f;
-  --line: #e2e2dc;
-  --line-strong: #c6c6be;
+  --canvas: #e7ebea;
+  --rail: #dde3e1;
+  --surface: #f9faf9;
+  --surface-sunk: #eef1f0;
+  --ink: #18201f;
+  --ink-2: #323d3c;
+  --muted: #4c5856;
+  --line: #d3dad8;
+  --line-strong: #bcc5c3;
+  /* Input and control boundaries: 3.8:1 on --surface (WCAG 1.4.11). */
+  --line-input: #76827f;
 
   --accent: #0f5a58;
   --accent-strong: #0a3f3e;
-  --accent-soft: #e3edeb;
-  --accent-tint: #c9dfda;
+  --accent-soft: #d6e8e5;
+  --accent-tint: #b9d9d4;
   --accent-ink: #f2f8f7;
 
-  --hold: #8a5a0e;
-  --hold-soft: #f5ecd9;
-  --danger: #a3332b;
-  --danger-soft: #f8e6e3;
-  --ok: #1f6b4e;
-  --ok-soft: #e1f0e8;
+  --hold: #7d510b;
+  --hold-soft: #f3e8d1;
+  --danger: #9b2f28;
+  --danger-soft: #f6e2de;
+  --ok: #1c6247;
+  --ok-soft: #dcece3;
+  --danger-line: #e9c6c1;
+  --ok-line: #b9dcc6;
+  --hold-line: #ead7a8;
+
+  /* Tooltips are the one dark surface. */
+  --tip-bg: #1b2322;
+  --tip-ink: #f1f5f4;
+  --hero-ink: #ffffff;
+  --hero-soft: #d3e6e3;
+  --scrim: rgb(26 33 32 / .38);
+  --topbar: rgb(231 235 234 / .9);
+  --hover-fill: rgb(26 33 32 / .05);
 
   --font-display: Charter, "Iowan Old Style", "Source Serif Pro", "Palatino Linotype", Georgia, serif;
   --font-body: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
+  /* Type scale: seven steps (design review §4.2). Body is --text-md. */
+  --text-xs: .75rem;
+  --text-sm: .8125rem;
+  --text-md: .9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(1.75rem, 3.2vw, 2.25rem);
+  --text-hero: clamp(2.5rem, 5.4vw, 3.5rem);
+  /* Three weights only: 400 regular, 500 medium, 600 semibold. */
+
+  --r-xs: 4px;
   --r-sm: 6px;
   --r-md: 10px;
   --r-lg: 16px;
-  --shadow-float: 0 14px 34px -14px rgb(30 31 29 / .32), 0 2px 6px rgb(30 31 29 / .06);
+  --r-pill: 999px;
+
+  /* Overlay layers, lowest to highest. */
+  --z-raised: 2;
+  --z-sticky: 4;
+  --z-tooltip: 6;
+  --z-toast: 8;
+  --z-skip: 9;
+  --shadow-float: 0 14px 34px -14px rgb(26 33 32 / .32), 0 2px 6px rgb(26 33 32 / .06);
+  --shadow-dialog: 0 30px 80px -20px rgb(26 33 32 / .45);
 
   --ease-out: cubic-bezier(.2, .7, .2, 1);
   --shell-width: 252px;

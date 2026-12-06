@@ -9,8 +9,8 @@ test('switches workflows with a keyboard and keeps view focus and browser histor
   await expect(page.getByRole('main')).toBeFocused();
 
   await page.keyboard.press('Control+k');
-  const search = page.getByRole('dialog', { name: 'Switch workflow' });
-  const input = search.getByRole('searchbox', { name: 'Find a workflow' });
+  const search = page.getByRole('dialog', { name: 'Search' });
+  const input = search.getByRole('searchbox', { name: 'Search Userly' });
   await expect(input).toBeFocused();
   await input.fill('evidence checks');
   await page.keyboard.press('Tab');
@@ -19,6 +19,7 @@ test('switches workflows with a keyboard and keeps view focus and browser histor
   await expect(search).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Evidence checks', exact: true })).toBeVisible();
   await expect(page.getByRole('main')).toBeFocused();
+  await expect(page).toHaveURL(/#knowledge\/checks$/);
 
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Make better product decisions.' })).toBeVisible();
@@ -35,8 +36,9 @@ test('mobile navigation is dismissible and a saved intake announces a persistent
   await page.goto('/');
   await page.getByRole('button', { name: 'Open navigation' }).click();
   const nav = page.getByRole('navigation', { name: 'Workspace', exact: true });
-  await nav.getByRole('link', { name: 'Research intake' }).click();
+  await nav.getByRole('link', { name: 'Studio' }).click();
   await expect(nav).toBeHidden();
+  await page.getByRole('navigation', { name: 'Studio views' }).getByRole('link', { name: 'Research intake' }).click();
   await page.getByLabel('Decision to inform').fill('Choose a checkout flow');
   await page.getByLabel('Web journey').fill('Checkout');
   await page.getByRole('button', { name: 'Save research intake' }).click();

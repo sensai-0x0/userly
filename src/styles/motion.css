@@ -4,12 +4,19 @@
  */
 .view-enter { animation: view-in .24s var(--ease-out) both; }
 
-@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+/* Views and panels move into place without fading, so text is never shown below AA contrast. */
+@keyframes view-in { from { transform: translateY(6px); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(4px); } }
+/* Persistent chrome moves in without fading, so its text never drops below AA mid-entrance. */
+@keyframes slide-in { from { transform: translateY(4px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes tip-in { from { opacity: 0; scale: .97; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+/* Contextual expansion: an opened panel unfolds from its trigger. */
+@keyframes expand-in { from { transform: translateY(-4px); } }
+/* Artifact emergence: a fact that just became known settles into place once. */
+@keyframes emerge { 0% { transform: scale(.97); box-shadow: 0 0 0 0 var(--accent-tint); } 60% { box-shadow: 0 0 0 6px var(--accent-soft); } 100% { transform: none; } }
 @keyframes dot-wake { from { opacity: 0; transform: scale(.4); } }
 @keyframes next-glow {
   0% { box-shadow: 0 0 0 0 var(--accent-tint); }

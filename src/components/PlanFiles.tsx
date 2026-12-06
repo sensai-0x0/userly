@@ -95,7 +95,7 @@ export function PlanFiles({ route }: { route?: string }) {
             <h3 id="selected-plan-file"><code>{selected.path}</code></h3>
             <p>{fileCategory(selected.path)} · {selected.inherited ? 'v0.4 complete project' : 'Workspace addition'}</p>
             {contract && <dl>
-              <dt>Contract</dt><dd><a href={`#plan/contracts/${contract.id}`}>{contract.id}</a></dd>
+              <dt>Contract</dt><dd><a href={`#settings/plan/contracts/${contract.id}`}>{contract.id}</a></dd>
               <dt>Purpose</dt><dd>{contract.description}</dd>
               {contract.target_path && <><dt>Target</dt><dd><code>{contract.target_path}</code></dd></>}
               <dt>Acceptance</dt><dd>{contract.acceptance}</dd>

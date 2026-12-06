@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  actionsOf, announcementOf, badgeOf, canEditSections, canRegenerateSections, changeAnnouncement, displayStage, reasonText, readinessNotes, recoveryOf, shouldPoll,
+  actionsOf, announcementOf, badgeOf, canEditSections, canRegenerateSections, changeAnnouncement, displayStage, reasonText, readinessNotes, reconnectDelayMs, recoveryOf, shouldPoll,
 } from '../src/components/workspace/view-model.ts';
 import { legalReasons, executionStates, type ExecutionState, type StatusReason } from '../src/workflow/execution.ts';
 import type { StageView } from '../src/workflow/stage-http-contracts.ts';
@@ -122,4 +122,11 @@ test('EV-SM-10: readiness never presents documentation as research evidence', ()
   const notes = readinessNotes(view('FINISHED', 'VALIDATED'));
   assert.ok(notes.includes('Research not yet performed: documentation is a plan, not evidence.'));
   assert.ok(notes.includes('No observed evidence recorded.'));
+});
+
+test('reconnection backs off from 1 s to a 30 s ceiling and never returns nonsense', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(reconnectDelayMs), [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000]);
+  assert.equal(reconnectDelayMs(-1), 1_000);
+  assert.equal(reconnectDelayMs(Number.NaN), 1_000);
+  assert.equal(reconnectDelayMs(10_000), 30_000);
 });
