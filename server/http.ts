@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts';
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
-import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery } from '../src/workflow/http-contracts.ts';
+import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery, type ReadinessResponse } from '../src/workflow/http-contracts.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
@@ -55,6 +55,7 @@ function send(response: ServerResponse, status: number, body: unknown) {
 
 export function createWorkflowServer(
   runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
+  readiness: () => ReadinessResponse = () => ({ status: 'ready', model: 'disabled' }),
 ) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
@@ -62,6 +63,10 @@ export function createWorkflowServer(
       const method = request.method;
       if (method === 'GET' && url.pathname === apiPrefix + '/health') {
         return send(response, 200, { status: 'ok', policyVersion: workflowVersion });
+      }
+      if (method === 'GET' && url.pathname === apiPrefix + '/health/ready') {
+        const result = readiness();
+        return send(response, result.status === 'ready' ? 200 : 503, result);
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts') {
         return send(response, 200, { ...httpContract(), workflow: apiContract() });

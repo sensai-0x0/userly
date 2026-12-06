@@ -167,3 +167,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added the forward-only invocation migration and SQLite task, context, attempt, artifact pointer, event, instruction and reservation store. Existing stage and workflow tables retain their ownership.
 - Six storage tests and strict TypeScript passed. The root suite passed 113 tests. Checks included backup/restore, competing worker reservations, restart recovery, replay, tenant isolation and retention. No real data was used. BE-04 is dependency-ready.
+
+## 2026-12-07 / Codex / LLM-04 configuration and secrets
+
+- Added typed environment configuration, model profiles and metadata-only readiness to the workflow process. Disabled mode needs no credentials, test defaults to mock, and production rejects mock. The environment template documents server-only injection.
+- Strict backend TypeScript, four configuration tests, all 117 root tests and the app build passed. Two synthetic credentials were absent from the built client files. Live invocation and deployment approval remain separate.
