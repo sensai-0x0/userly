@@ -1,6 +1,10 @@
 // Wire and storage contracts for the research workflow. Every persisted project, journal entry
 // and gate result is validated against the state model in ./machine.ts.
 import { z } from 'zod';
+import { documentContractVersion } from './documents.ts';
+import { executionStates, legalReasons, primaryTransitions } from './execution.ts';
+import { exceptionCatalogue } from './exceptions.ts';
+import { lifecycleStages, stageDefinitions } from './lifecycle.ts';
 import {
   artifactContracts, artifactKind, checkpoint, digest, identifier, items, label, text,
 } from './artifacts.ts';
@@ -11,6 +15,9 @@ import {
 
 export * from './artifacts.ts';
 export * from './machine.ts';
+export * from './lifecycle.ts';
+export * from './execution.ts';
+export * from './exceptions.ts';
 
 const timestamp = z.iso.datetime();
 const revision = z.number().int().min(0);
@@ -130,6 +137,7 @@ export function lifecycleContract() {
     phaseOrder: phases, phaseStatuses, actionStages: stages, roles: actorRoles,
     completionPhase: 'deployment', postDeploymentPhase: 'live',
     phases: describeWorkflow(),
+    documentation: documentationContract(),
     change: {
       action: 'revise_artifact', target: 'active artifact ID and digest',
       concurrency: 'expected project revision', impact: z.toJSONSchema(impactSchema),
@@ -155,4 +163,17 @@ export function apiContract() {
     },
     artifacts: Object.fromEntries(Object.entries(artifactContracts).map(([kind, schema]) => [kind, z.toJSONSchema(schema)])),
   };
+}
+
+/** The user-facing documentation lifecycle layered over the research phases (ADR 0003). */
+export function documentationContract() {
+  return {
+    version: documentContractVersion,
+    stageOrder: lifecycleStages,
+    stages: stageDefinitions,
+    executionStates,
+    legalReasons,
+    primaryTransitions,
+    exceptions: exceptionCatalogue,
+  } as const;
 }

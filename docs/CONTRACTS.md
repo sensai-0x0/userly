@@ -13,6 +13,10 @@ TypeScript and Zod define the runnable contracts. Run `npm run --silent contract
 | Runtime commands and durable history | [Runner](../server/runner.ts), [store port](../server/store.ts), [SQLite implementation](../server/sqlite-store.ts) | `assess` returns `PASS`, `HOLD` or `BLOCK` for a command. `execute` applies the gate before committing. Each successful write compares the expected revision and appends a journal entry atomically. A per-project key is reserved for retries. Audit records capture denial metadata. |
 | Identity and scope | [Principal schema and scope checks](../server/auth.ts) | Local scaffolding maps bearer token hashes to author or reviewer principals and explicit project scopes. The runner consumes a trusted principal. The HTTP transport authenticates the caller before passing the principal to the runner. |
 | Workbench drafts and optional assistance | [Browser store](../src/research/workspace.ts), [assistance port](../server/assistance.ts) | Browser drafts use their own v1 local format. Assistance uses phase-state metadata, marks suggestions as untrusted and has no mutation capability. |
+| Documentation lifecycle and execution state | [Lifecycle](../src/workflow/lifecycle.ts), [execution](../src/workflow/execution.ts), [reducer](../src/workflow/execution-reducer.ts), [ADR 0003](adr/0003-execution-state-dimension.md) | There are six stages, each grouping research phases. Each stage has four primary states (`INACTIVE`, `ACTIVE`, `FINISHED`, `ERROR`), and a legal-reason table refines them. Eight primary transitions are allowed and every other pair is rejected. The research contract `workflow-3` is unchanged. |
+| Behaviour profiles and documents | [Profile schema](../src/workflow/behaviour.ts), [stage registry](../src/workflow/stages/index.ts), [documents](../src/workflow/documents.ts), [render and validate](../src/workflow/document-render.ts) | Each stage has one profile and one document template. Document revisions are append-only, sections record their `origin` and `inputRevisions`, and only deterministic validation can finish a stage. |
+| Context, readiness and invalidation | [Context](../src/workflow/context.ts), [questions](../src/workflow/questions.ts), [readiness](../src/workflow/readiness.ts), [staleness](../src/workflow/staleness.ts) | Context items are versioned and carry provenance and classification. Readiness separates documentation from research, evidence, approval and publication. Changing an input moves only the dependent `FINISHED` stages to `INACTIVE/STALE`. |
+| Documentation runs and storage | [Service](../server/stage-service.ts), [executor](../server/stage-executor.ts), [store port](../server/stage-store.ts), [SQLite](../server/stage-sqlite-store.ts), [exceptions](../src/workflow/exceptions.ts) | One dispatcher handles idempotent, revision-checked commands, bounded retries, a single repair attempt, cancellation through `AbortSignal` and recovery of interrupted runs. Tables are versioned by `schema_version` (`documents` component) with forward-only migrations. |
 
 ## Integration gaps that affect correctness
 
@@ -40,6 +44,24 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | `GET /projects/:id/audit` | Redacted denied-attempt metadata for a scoped reviewer |
 | `POST /projects/:id/assess` | Evaluate a fixture command against its expected revision without writing |
 | `POST /projects/:id/commands` | Execute through the runner for a fixture project. Identical retries from the same authorized actor return the original journal outcome and the current summary. |
+
+### Stage documentation routes
+
+The schemas live in [stage-http-contracts.ts](../src/workflow/stage-http-contracts.ts), and `GET /contracts` includes them under `stages`. Commands take `{ key, expectedRevision }`. A replay with the same key, actor and body returns `replayed: true`, and any other reuse of a key returns `IDEMPOTENCY_CONFLICT`. Authors issue commands and reviewers approve. An author cannot approve their own revision.
+
+| Method and path under `/api/v1/projects/:id` | Result |
+| --- | --- |
+| `GET /workspace`, `GET /stages/:stage` | Stage views with execution, readiness, prerequisites, collaborator role, document header and questions. No model call. |
+| `POST /stages/:stage/start` (202) | Start a documentation run. `MISSING_CONTEXT` (409) is returned until each required stage has a validated document. |
+| `POST /stages/:stage/input` | Answer decision-critical questions and resume the waiting run |
+| `POST /stages/:stage/cancel`, `retry` (202), `reset`, `reopen`, `complete` | Execution controls from the transition table |
+| `POST /stages/:stage/approve` | Independent reviewer approval of the current finished revision. This changes `humanApproval` only. |
+| `GET /stages/:stage/document[/:revision]`, `GET /stages/:stage/export` | A document revision with its history, or a Markdown export |
+| `PUT /stages/:stage/sections/:section` | Edit one section. Requires `expectedDocumentRevision`, and a stale revision is kept as a `conflict_copy`. |
+| `POST /stages/:stage/sections/:section/regenerate` (202) | Regenerate one section. User-authored sections are kept. |
+| `POST /stages/:stage/conflicts/resolve` | Keep one of two conflicting revisions |
+| `GET /context`, `POST /context` | Versioned project facts. An update moves dependent finished stages to stale and regenerates nothing. |
+| `GET /runs/:runId`, `GET /activity` | Run steps (no prompts or model text), execution history and recent runs |
 
 Artifact listing supports `phase`, `kind`, `status=all|active|superseded`, `beforeRevision` and `limit`. Results run newest first. Pass `nextBeforeRevision` unchanged for the next page. Journal and audit support `after` and `limit`. Journal `after` is an exclusive revision cursor. Audit `after` is a zero-based offset into the ordered deny log. Pass `nextAfter` unchanged for the next page. Each list defaults to 25 and permits 1–100. A null cursor ends the result. Artifact response revisions identify the project state used for that response.
 

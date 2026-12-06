@@ -15,6 +15,8 @@ const Methodology = lazy(() => import('@src/components/Methodology')
   .then(({ Methodology }) => ({ default: Methodology })));
 const PlanReference = lazy(() => import('@src/components/PlanReference')
   .then(({ PlanReference }) => ({ default: PlanReference })));
+const StageWorkspace = lazy(() => import('@src/components/workspace/StageWorkspace')
+  .then(({ StageWorkspace }) => ({ default: StageWorkspace })));
 const RuntimeWorkspace = lazy(() => import('@src/components/RuntimeWorkspace')
   .then(({ RuntimeWorkspace }) => ({ default: RuntimeWorkspace })));
 
@@ -49,6 +51,7 @@ export function App() {
     methodology: ['Methodology', '#methodology'],
     plan: ['Plan', '#plan'],
     runtime: ['Workflow API', '#runtime'],
+    studio: ['Research studio', '#studio'],
   };
   const [title, active] = labels[overview ? 'overview' : page] ?? [phase.name, '#G01'];
 
@@ -109,6 +112,8 @@ export function App() {
                 page === 'evaluations' ? <Evaluations key={section} suiteId={section ?? 'WORKSPACE'} /> :
                 page === 'methodology' ? <Methodology section={section ?? 'WORKSPACE'} /> :
                 page === 'plan' ? <PlanReference section={section ?? 'WORKSPACE'} contractId={detail} /> :
+                page === 'studio' ? <StageWorkspace session={session} onSession={setSession} section={section}
+                  onNotice={(text) => setNotice({ text, error: false })} /> :
                 page === 'runtime' ? <RuntimeWorkspace session={session} onSession={setSession} section={section} onNotice={(text) => setNotice({ text, error: false })} /> :
                 <PhaseGuide phase={phase} />}
             </Suspense>

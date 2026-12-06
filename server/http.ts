@@ -6,6 +6,8 @@ import { authenticate, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
 import { inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize } from './read-model.ts';
 import { WorkflowRunner } from './runner.ts';
+import { routeStages } from './stage-http.ts';
+import type { StageService } from './stage-service.ts';
 
 const maxBodyBytes = 512 * 1024;
 
@@ -47,7 +49,9 @@ function send(response: ServerResponse, status: number, body: unknown) {
   response.end(JSON.stringify(body));
 }
 
-export function createWorkflowServer(runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null) {
+export function createWorkflowServer(
+  runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
+) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
       const url = new URL(request.url ?? '/', 'http://localhost');
@@ -80,6 +84,7 @@ export function createWorkflowServer(runner: WorkflowRunner, principals: readonl
       const parts = url.pathname.slice((apiPrefix + '/projects/').length).split('/');
       const id = parse(identifier, parts[0]);
       const [, resource, subresource] = parts;
+      if (stages && method && await routeStages(stages, { method, parts, principal, request, response }, send, readJson)) return;
       if (parts.length > 3) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
 
       if (method === 'GET' && (resource === 'journal' || resource === 'audit') && subresource === undefined) {

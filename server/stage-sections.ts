@@ -1,0 +1,118 @@
+// Section production for a run: deterministic templates first, optional model synthesis for
+// `model` sections, with bounded transient retries and one targeted repair (base.md §9, §13).
+import type { BehaviourProfile } from '../src/workflow/behaviour.ts';
+import type { ContextItem } from '../src/workflow/context.ts';
+import { renderSection, type StageTemplate } from '../src/workflow/document-render.ts';
+import type { DocumentRevision, DocumentSection } from '../src/workflow/documents.ts';
+import { backoffMs, exceptionCatalogue, mayRetry, ResearchException } from '../src/workflow/exceptions.ts';
+import { composeInstructions, modelDocumentOutput, type ModelDocumentOutput, type Operation } from '../src/workflow/instructions.ts';
+import { classifyFailure, type GenerationProvider } from './generation.ts';
+
+export interface SectionPlan {
+  readonly definition: StageTemplate;
+  readonly profile: BehaviourProfile;
+  readonly targets: readonly string[];
+  readonly existing: DocumentRevision | null;
+  readonly context: ReadonlyMap<string, ContextItem>;
+  readonly upstream: ReadonlyMap<string, DocumentRevision>;
+  readonly operation: Operation;
+}
+
+export interface SectionOutcome {
+  readonly sections: DocumentSection[];
+  readonly unknowns: string[];
+  readonly assumptions: string[];
+  readonly modelCalls: number;
+  readonly repaired: boolean;
+  readonly source: 'deterministic' | 'model';
+}
+
+export interface ModelRuntime {
+  readonly provider: GenerationProvider | null;
+  readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+  readonly random: () => number;
+  readonly onRetry: (attempt: number) => void;
+}
+
+function render(plan: SectionPlan) {
+  const inputs = { context: plan.context, documents: plan.upstream };
+  return plan.definition.sections.map((definition) => ({ definition, ...renderSection(definition, inputs) }));
+}
+
+async function callWithRetry(runtime: ModelRuntime, plan: SectionPlan, request: Parameters<GenerationProvider['generate']>[0], signal: AbortSignal) {
+  let attempt = 0;
+  for (;;) {
+    attempt += 1;
+    try {
+      return await runtime.provider!.generate(request, signal);
+    } catch (error) {
+      const code = classifyFailure(error, signal);
+      const budget = Math.min(plan.profile.recoveryPolicy.maxTransientRetries + 1, 3);
+      const transient = exceptionCatalogue[code].kind === 'transient';
+      if (!transient || !mayRetry(code, attempt) || attempt >= budget) throw error instanceof ResearchException ? error : new ResearchException(code);
+      runtime.onRetry(attempt);
+      await runtime.sleep(backoffMs(attempt, runtime.random), signal);
+    }
+  }
+}
+
+function checkOutput(raw: unknown, ids: readonly string[]): { output?: ModelDocumentOutput; findings: string[] } {
+  const parsed = modelDocumentOutput.safeParse(raw);
+  if (!parsed.success) return { findings: ['The reply did not match the output contract.'] };
+  const returned = new Set(parsed.data.sections.map(({ id }) => id));
+  const findings = [
+    ...ids.filter((id) => !returned.has(id)).map((id) => 'Section ' + id + ' is missing.'),
+    ...[...returned].filter((id) => !ids.includes(id)).map((id) => 'Section ' + id + ' was not requested.'),
+  ];
+  return findings.length ? { findings } : { output: parsed.data, findings };
+}
+
+async function synthesise(runtime: ModelRuntime, plan: SectionPlan, ids: string[], signal: AbortSignal) {
+  const budget = plan.profile.modelCallBudget.maxCallsPerRun;
+  let calls = 0;
+  let findings: string[] = [];
+  for (let repair = 0; repair <= plan.profile.recoveryPolicy.maxRepairAttempts; repair += 1) {
+    if (calls >= budget) break;
+    const instructions = composeInstructions({
+      profile: plan.profile, document: plan.definition, operation: repair ? 'repair' : plan.operation, sectionIds: ids,
+      context: [...plan.context.values()], upstream: [...plan.upstream.values()], existing: plan.existing, corrections: [], findings,
+    });
+    calls += 1;
+    let raw: unknown;
+    try {
+      raw = await callWithRetry(runtime, plan, { system: instructions.system, user: instructions.user, maxOutputTokens: 4_000 }, signal);
+    } catch (error) {
+      if (!(error instanceof ResearchException) || error.code !== 'INVALID_MODEL_OUTPUT') throw error;
+      findings = [error.message];
+      continue;
+    }
+    const checked = checkOutput(raw, ids);
+    if (checked.output) return { output: checked.output, calls, repaired: repair > 0 };
+    findings = checked.findings;
+  }
+  throw new ResearchException('INVALID_MODEL_OUTPUT', 'The generated draft did not match the document structure after repair.');
+}
+
+/** Produce the sections for one run. User-authored sections are never replaced unless targeted. */
+export async function produceSections(plan: SectionPlan, runtime: ModelRuntime, signal: AbortSignal): Promise<SectionOutcome> {
+  const rendered = render(plan);
+  const previous = new Map(plan.existing?.sections.map((section) => [section.id, section]) ?? []);
+  const targets = new Set(plan.targets);
+  const modelIds = runtime.provider
+    ? rendered.filter(({ definition }) => definition.source === 'model' && targets.has(definition.id)).map(({ definition }) => definition.id) : [];
+  const synthesis = modelIds.length ? await synthesise(runtime, plan, modelIds, signal) : null;
+  const generated = new Map(synthesis?.output.sections.map((section) => [section.id, section.body]) ?? []);
+  const sections = rendered.map(({ definition, section }) => {
+    const kept = previous.get(definition.id);
+    if (!targets.has(definition.id) && kept) return kept;
+    const body = generated.get(definition.id);
+    return body ? { ...section, body, origin: 'model' as const } : section;
+  });
+  const unknowns = rendered.filter(({ definition }) => targets.has(definition.id)).flatMap(({ unknowns }) => unknowns);
+  return {
+    sections, modelCalls: synthesis?.calls ?? 0, repaired: synthesis?.repaired ?? false,
+    unknowns: [...new Set([...unknowns, ...(synthesis?.output.unknowns ?? [])])],
+    assumptions: synthesis?.output.assumptions ?? plan.existing?.assumptions ?? [],
+    source: synthesis ? 'model' : 'deterministic',
+  };
+}

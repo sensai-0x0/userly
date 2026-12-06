@@ -5,6 +5,9 @@ import { principalsConfig } from './auth.ts';
 import { localProvider } from './assistance.ts';
 import { createWorkflowServer } from './http.ts';
 import { WorkflowRunner } from './runner.ts';
+import { providerFromEnvironment } from './model-provider.ts';
+import { SqliteStageStore } from './stage-sqlite-store.ts';
+import { StageService } from './stage-service.ts';
 import { SqliteStore } from './sqlite-store.ts';
 
 const configPath = process.env.USERLY_PRINCIPALS;
@@ -23,13 +26,21 @@ const configuration = (() => {
 })();
 
 process.umask(0o077);
-const store = new SqliteStore(process.env.USERLY_DB || join(homedir(), '.local', 'share', 'userly', 'workflow.sqlite'));
+const databasePath = process.env.USERLY_DB || join(homedir(), '.local', 'share', 'userly', 'workflow.sqlite');
+const store = new SqliteStore(databasePath);
+const stageStore = new SqliteStageStore(databasePath);
 const assistance = process.env.USERLY_ASSISTANCE === 'local' ? localProvider : null;
-const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance);
+const provider = providerFromEnvironment(process.env);
+const stages = new StageService({ store: stageStore, projects: store, provider });
+const interrupted = await stages.executor.recoverInterrupted();
+if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
+const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages);
 
 server.listen(4176, '127.0.0.1', () => {
-  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1');
+  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + ')');
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => server.close(() => void store.close()));
+  process.once(signal, () => server.close(() => {
+    void stages.executor.idle().finally(() => Promise.all([store.close(), stageStore.close()]));
+  }));
 }

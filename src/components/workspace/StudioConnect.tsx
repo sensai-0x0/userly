@@ -1,0 +1,70 @@
+import { useId, useState, type FormEvent } from 'react';
+import { projectPath, type RuntimeSession } from '@src/research/runtime-client';
+import { errorMessage, requestApi } from '@src/research/stage-client';
+import { identifier } from '@src/workflow/contracts';
+import { projectSummary } from '@src/workflow/http-contracts';
+
+/** Connect the studio to a local project. The credential stays in memory for this tab only. */
+export function StudioConnect({ onConnect }: { onConnect: (session: RuntimeSession) => void }) {
+  const [create, setCreate] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const errorId = useId();
+
+  async function connect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const projectId = String(values.get('project') ?? '').trim();
+    const token = String(values.get('token') ?? '').trim();
+    if (!identifier.safeParse(projectId).success) {
+      setError('Use a project ID with up to 63 lowercase letters, digits, hyphens, or underscores.');
+      return;
+    }
+    const session = { token, projectId };
+    setPending(true);
+    setError('');
+    try {
+      if (create) {
+        await requestApi('/projects', projectSummary, {
+          token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
+        });
+      } else {
+        await requestApi(projectPath(session), projectSummary, { token });
+      }
+      onConnect(session);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const described = error ? errorId : undefined;
+  return (
+    <section className="work-card" aria-labelledby="studio-connect-heading">
+      <div className="work-heading">
+        <div>
+          <h2 id="studio-connect-heading">Connect a local project</h2>
+          <p>Your API credential is held in memory for this tab and is never stored.</p>
+        </div>
+      </div>
+      <form className="work-form" onSubmit={connect} aria-describedby={described}>
+        <fieldset className="fields form-fields" disabled={pending}>
+          <label>Project ID<input name="project" required maxLength={63} autoCapitalize="none" spellCheck={false}
+            placeholder="study-fixture" aria-describedby={described} /></label>
+          <label>Bearer credential<input type="password" name="token" required minLength={16} maxLength={512}
+            autoComplete="off" aria-describedby={described} /></label>
+          <label className="check wide"><input type="checkbox" checked={create}
+            onChange={(event) => setCreate(event.target.checked)} />Create a synthetic fixture</label>
+          {create && <label className="wide">Fixture name<input name="name" required maxLength={180} /></label>}
+        </fieldset>
+        <div className="work-actions">
+          <button type="submit" className="work-primary" disabled={pending}>
+            {pending ? 'Connecting…' : create ? 'Create & connect' : 'Connect'}
+          </button>
+        </div>
+        {error && <p className="work-error" id={errorId} role="alert">{error}</p>}
+      </form>
+    </section>
+  );
+}

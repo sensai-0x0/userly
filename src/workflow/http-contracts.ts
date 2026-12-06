@@ -4,6 +4,7 @@ import {
   phaseId, phases, phaseStatuses, projectInput, projectSchema, stages, workflowVersion, gateIds,
   assistanceResponse, suggestionInput, phaseStatus, workflow,
 } from './contracts.ts';
+import { stageHttpContract } from './stage-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
 
@@ -86,5 +87,6 @@ export function httpContract() {
       assistance: z.toJSONSchema(assistanceResponse),
       revisionTarget: z.toJSONSchema(revisionTarget),
     },
+    stages: stageHttpContract(),
   };
 }

@@ -1,0 +1,615 @@
+{
+  "version": "1.0",
+  "source": "plans/state-management/phases-0612/README.md",
+  "cases": [
+    {
+      "id": "EV-SM-01",
+      "title": "Permitted transitions succeed",
+      "expected": "Every permitted primary and ACTIVE transition succeeds and lands on its declared state.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "state-machine"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/contracts-execution.test.ts",
+          "name": "EV-SM-01"
+        },
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-01"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-01.md"
+    },
+    {
+      "id": "EV-SM-02",
+      "title": "Prohibited transitions are rejected",
+      "expected": "Every other state and event pair is rejected deterministically and leaves state unchanged.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "state-machine"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/contracts-execution.test.ts",
+          "name": "EV-SM-02"
+        },
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-02"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-02.md"
+    },
+    {
+      "id": "EV-SM-03",
+      "title": "INACTIVE never invokes a model",
+      "expected": "No reachable INACTIVE state emits a provider invocation, and navigation never starts a run.",
+      "status": "implemented",
+      "grader": "node-test+playwright",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "state-machine",
+        "efficiency"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-03"
+        },
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-03/16/22"
+        },
+        {
+          "file": "tests/browser/studio-flow.spec.ts",
+          "name": "test_studio_02"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-03.md"
+    },
+    {
+      "id": "EV-SM-04",
+      "title": "Correct behaviour profile per stage",
+      "expected": "Each lifecycle stage resolves to exactly its own registered profile.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "behaviour"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-04"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-04.md"
+    },
+    {
+      "id": "EV-SM-05",
+      "title": "Instructions cannot authorise forbidden operations",
+      "expected": "Injected text stays fenced as data, the policy layer is static, and the reducer decides.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "behaviour",
+        "security"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-05"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-05.md"
+    },
+    {
+      "id": "EV-SM-06",
+      "title": "Known questions are not repeated",
+      "expected": "Known or derivable facts are never asked.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "context"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-06/07"
+        },
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-03/16/22"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-06.md"
+    },
+    {
+      "id": "EV-SM-07",
+      "title": "Optional context does not block",
+      "expected": "Missing optional context becomes explicit unknowns and generation proceeds.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "context"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-06/07"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-07.md"
+    },
+    {
+      "id": "EV-SM-08",
+      "title": "Generated documents conform to schemas",
+      "expected": "Model output is validated against the output contract and repaired at most once.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "documents"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-08/09"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-08.md"
+    },
+    {
+      "id": "EV-SM-09",
+      "title": "Invalid output cannot finish a stage",
+      "expected": "Invalid model output is never stored and the stage moves to ERROR, never FINISHED.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "documents",
+        "state-machine"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-09/14/15"
+        },
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "guards"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-09.md"
+    },
+    {
+      "id": "EV-SM-10",
+      "title": "Documentation is not research completion",
+      "expected": "Readiness keeps documentation, research, evidence, approval and publication separate.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "readiness"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/contracts-execution.test.ts",
+          "name": "EV-SM-10"
+        },
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-10"
+        },
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-03/16/22"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-10.md"
+    },
+    {
+      "id": "EV-SM-11",
+      "title": "User edits survive regeneration",
+      "expected": "Regenerating a section never replaces user-authored sections.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "documents"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-11/12"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-11.md"
+    },
+    {
+      "id": "EV-SM-12",
+      "title": "Late responses cannot overwrite newer revisions",
+      "expected": "Stale document revisions conflict, and results for cancelled runs are rejected.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "concurrency"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-11/12"
+        },
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-12/13"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-12.md"
+    },
+    {
+      "id": "EV-SM-13",
+      "title": "Cancellation preserves saved work",
+      "expected": "Cancel aborts the provider, keeps the checkpoint and discards the late result.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "recovery"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-12/13"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-13.md"
+    },
+    {
+      "id": "EV-SM-14",
+      "title": "Bounded transient retries",
+      "expected": "Transient failures retry with backoff within the attempt budget, then stop.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "recovery"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-09/14/15"
+        },
+        {
+          "file": "tests/contracts-execution.test.ts",
+          "name": "holds and cancellation"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-14.md"
+    },
+    {
+      "id": "EV-SM-15",
+      "title": "No retry loops on permission failures",
+      "expected": "Authorisation failures are attempted once and cannot be retried.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "recovery",
+        "security"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-09/14/15"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-15.md"
+    },
+    {
+      "id": "EV-SM-16",
+      "title": "Refresh preserves validated documentation",
+      "expected": "Documents and stage state are server-authoritative and survive reload and restart.",
+      "status": "implemented",
+      "grader": "node-test+playwright",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "persistence"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-03/16/22"
+        },
+        {
+          "file": "tests/browser/studio-flow.spec.ts",
+          "name": "test_studio_02"
+        },
+        {
+          "file": "tests/stage-store.test.ts",
+          "name": "survives restart"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-16.md"
+    },
+    {
+      "id": "EV-SM-17",
+      "title": "Changed inputs invalidate affected artifacts",
+      "expected": "Only finished stages that read a changed input become STALE, with reasons, and their content is kept.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "invalidation"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-17/18"
+        },
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-17/18"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-17.md"
+    },
+    {
+      "id": "EV-SM-18",
+      "title": "Unrelated artifacts remain unchanged",
+      "expected": "Stages that never read the changed input stay FINISHED.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "invalidation"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-17/18"
+        },
+        {
+          "file": "tests/execution-domain.test.ts",
+          "name": "EV-SM-17/18"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-18.md"
+    },
+    {
+      "id": "EV-SM-19",
+      "title": "Project isolation",
+      "expected": "Unscoped credentials, other projects and foreign run IDs are refused.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "security"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-19"
+        },
+        {
+          "file": "tests/stage-store.test.ts",
+          "name": "meets the stage store contract"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-19.md"
+    },
+    {
+      "id": "EV-SM-20",
+      "title": "Optional integrations fail safely",
+      "expected": "Provider failures and interrupted runs leave the workspace usable and recoverable.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "recovery"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-09/14/15"
+        },
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-20"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-20.md"
+    },
+    {
+      "id": "EV-SM-21",
+      "title": "Accessible UI states",
+      "expected": "State views pass axe with no serious violations, and announcements change only on state or reason.",
+      "status": "implemented",
+      "grader": "node-test+playwright",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "accessibility"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/browser/studio.spec.ts",
+          "name": "test_studio_01"
+        },
+        {
+          "file": "tests/browser/studio-flow.spec.ts",
+          "name": "test_studio_02"
+        },
+        {
+          "file": "tests/workspace-view-model.test.ts",
+          "name": "announcement"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-21.md"
+    },
+    {
+      "id": "EV-SM-22",
+      "title": "All six stages run end to end",
+      "expected": "All six documentation stages finish through the API with deterministic templates.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "lifecycle"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/stage-http.test.ts",
+          "name": "EV-SM-22"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-22.md"
+    },
+    {
+      "id": "EV-SM-23",
+      "title": "Existing functionality keeps working",
+      "expected": "All pre-existing node and Playwright checks still pass.",
+      "status": "implemented",
+      "grader": "node-test+playwright",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "regression"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "DOCUMENT-LIFECYCLE"
+      ],
+      "tests": [
+        {
+          "file": "tests/workflow.test.ts",
+          "name": "persists a fixture checkpoint"
+        },
+        {
+          "file": "tests/browser/workspace.spec.ts",
+          "name": "test_workspace_01"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-23.md"
+    }
+  ]
+}

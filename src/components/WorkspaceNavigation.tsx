@@ -42,6 +42,7 @@ export const projectViews = [
 
 const primaryLinks = [
   { href: '#overview', label: 'Overview', icon: 'home' },
+  { href: '#studio', label: 'Research studio', icon: 'spark' },
   ...projectViews.map(({ id, label, icon }) => ({ href: '#project/' + id, label, icon })),
 ] as const;
 
