@@ -25,6 +25,6 @@ python3 .archive/active-plan/scripts/run_evals.py --run --phase WORKSPACE
 python3 .archive/active-plan/scripts/run_evals.py --run --case EV-WORKSPACE-03
 ```
 
-Install Node dependencies with `npm ci` and prepare Chromium once with `npx playwright install chromium`. To use an existing Chrome installation set `PLAYWRIGHT_CHANNEL=chrome`. Browser checks run against a local preview of the production build. Use `npm run test:browser` to run all browser cases in one preview session and get assertion-level diagnostics.
+Install dependencies with `bun install --frozen-lockfile` and prepare Chromium once with `bunx playwright install chromium`. To use an existing Chrome installation set `PLAYWRIGHT_CHANNEL=chrome`. Browser checks run against a local preview of the production build. Use `bun run test:browser` to run all browser cases in one preview session and get assertion-level diagnostics.
 
 Select a case, phase or spec explicitly for execution. Use repeatable `--phase` flags to include G00 in a research milestone selection. The runner writes a JSON result to stdout, with engineering status scoped to the selected automated checks. Research readiness and approval are outside this runner. Use the [eval loop](loop.md), [tooling decision](tooling.md) and [implementation rules](../.agents/rules/INDEX.md) to plan new cases or repairs.

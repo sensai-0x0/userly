@@ -1,66 +1,127 @@
-import { currentSnapshot, type Workspace } from '@src/research/workspace';
-import { HelpTip, Icon, PhaseLinks, projectViews } from './WorkspaceNavigation';
+import type { CSSProperties } from 'react';
+import { lanes, projectName, type ProjectProgress } from '@src/research/progress';
+import { draftKey, draftTypes, type Workspace } from '@src/research/workspace';
+import { Icon } from './ui/Icon';
+import { StatusGlyph, statusLabels } from './ui/StatusGlyph';
+import { HelpTip } from './ui/Tooltip';
+import { PhaseLinks } from './WorkspaceNavigation';
 
-export function WorkspaceOverview({ state }: { state: Workspace }) {
-  const snapshot = currentSnapshot(state);
-  const hasIntake = Boolean(state.brief.decision && state.journey);
-  const next = !hasIntake ? projectViews[0] : (!snapshot || !state.linkedPath) ? projectViews[1] : projectViews[3];
-  const status = [
-    { label: 'Research intake', value: hasIntake ? 'Decision & journey saved' : 'Decision & journey needed', done: hasIntake },
-    { label: 'Repository', value: snapshot ? snapshot.source === 'fixture' ? 'Synthetic fixture' : snapshot.repository : 'Snapshot needed', done: Boolean(snapshot) },
-    { label: 'Saved drafts', value: state.drafts.length ? String(state.drafts.length) : 'No drafts yet', done: state.drafts.length > 0 },
-  ];
+const draftsTip = 'Local drafts stay in this browser and are separate from authoritative workflow records.';
+
+/** The home canvas shows only what the current project state makes relevant. */
+export function WorkspaceOverview({ state, progress }: { state: Workspace; progress: ProjectProgress }) {
+  return progress.started ? <ProjectHome state={state} progress={progress} /> : <Welcome />;
+}
+
+function Welcome() {
   return (
-    <div className="overview">
+    <div className="overview overview-new">
       <section className="overview-hero" aria-labelledby="overview-title">
         <div className="hero-copy">
-          <span className="hero-kicker"><Icon name="spark" size={15} /> Product research workspace</span>
-          <h1 id="overview-title">Make better<br />product decisions.</h1>
-          <p>Connect research questions, pinned code, and evidence in one workspace.</p>
+          <h1 id="overview-title">Make better product decisions.</h1>
+          <p>Frame one decision, pin the code behind it, and draft research that traces back to evidence.</p>
           <div className="hero-actions">
-            <a className="hero-primary" href={'#project/' + next.id}>{hasIntake ? 'Continue research' : 'Start research'}<Icon name="arrow" size={18} /></a>
-            <a href="#G01">Explore the workflow</a>
+            <a className="button-primary" href="#project/intake">Start research</a>
+            <a className="button-quiet" href="#G01">Explore the workflow</a>
+            <HelpTip label="About browser drafts">{draftsTip}</HelpTip>
           </div>
         </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="hero-orbit orbit-outer" /><div className="hero-orbit orbit-middle" /><div className="hero-orbit orbit-inner" />
-          <div className="hero-core"><Icon name="brand" size={52} /></div>
-          <div className="hero-node node-intake"><Icon name="intake" size={22} /></div>
-          <div className="hero-node node-graph"><Icon name="graph" size={25} /></div>
-          <div className="hero-node node-check"><Icon name="check" size={22} /></div>
-          <div className="hero-node node-spark"><Icon name="spark" size={22} /></div>
-        </div>
+        <ol className="hero-lanes" aria-hidden="true">
+          {lanes.map((lane, index) => (
+            <li key={lane.id} style={{ '--lane': index } as CSSProperties}>
+              <span className="hero-dot" data-first={index === 0 || undefined} />
+              <span>{lane.name}</span>
+            </li>
+          ))}
+        </ol>
       </section>
-      <div className="overview-grid">
-        <section aria-labelledby="workflow-heading">
-          <div className="overview-heading"><div><h2 id="workflow-heading">Research tools</h2><p>Work on one part of your study at a time.</p></div></div>
-          <ul className="tool-grid">
-            {projectViews.map(({ id, label, icon, detail }, index) => (
-              <li key={id}><a href={'#project/' + id} className={id === next.id ? 'tool-recommended' : undefined}>
-                <span className={'tool-icon tool-icon-' + index}><Icon name={icon} /></span>
-                <span><strong>{label}</strong><small>{detail}</small></span>
-                <Icon name="chevron" size={17} />
-              </a></li>
-            ))}
-          </ul>
-        </section>
-        <section className="overview-project" aria-labelledby="overview-project-heading">
-          <div className="overview-heading">
-            <div><h2 id="overview-project-heading">Your project</h2><p>{state.brief.product || 'Untitled study'}</p></div>
-            <HelpTip label="About browser drafts">Local drafts stay in this browser and are separate from authoritative workflow records.</HelpTip>
-          </div>
-          <dl>{status.map(({ label, value, done }) => (
-            <div key={label}><span className={done ? 'status-done' : 'status-pending'} aria-hidden="true">
-              {done && <Icon name="done" size={13} />}
-            </span><div><dt>{label}</dt><dd>{value}</dd></div></div>
-          ))}</dl>
-          <a className="overview-api-link" href="#runtime"><Icon name="server" size={17} /> Open workflow API <Icon name="arrow" size={17} /></a>
-        </section>
-      </div>
       <section className="overview-phases" aria-labelledby="overview-phases-heading">
-        <div className="overview-heading"><div><h2 id="overview-phases-heading">Research phases</h2><p>Find the inputs, deliverables, and review requirements for each phase.</p></div></div>
+        <div className="overview-heading">
+          <h2 id="overview-phases-heading">How a study moves</h2>
+          <p>Each phase has its own inputs, deliverables and review.</p>
+        </div>
         <PhaseLinks />
       </section>
     </div>
+  );
+}
+
+function ProjectHome({ state, progress }: { state: Workspace; progress: ProjectProgress }) {
+  const { next } = progress;
+  const recent = [...state.drafts].reverse().slice(0, 3);
+  return (
+    <div className="overview overview-project">
+      <header className="project-greeting">
+        <div>
+          <h1>{projectName(state)}</h1>
+          <p>{progress.settled} of {progress.total} steps have inputs{state.journey ? <>. Journey: {state.journey}</> : null}</p>
+        </div>
+        <HelpTip label="About browser drafts">{draftsTip}</HelpTip>
+      </header>
+
+      <div className="focus-row">
+        {next ? (
+          <section className="focus-card" aria-labelledby="focus-heading">
+            <span className="focus-eyebrow"><StatusGlyph status="next" size={13} />{statusLabels.next}<span className="focus-gate">{next.gate}</span></span>
+            <h2 id="focus-heading">{next.title}</h2>
+            <p>{next.summary}</p>
+            {next.stale && <p className="focus-warning"><Icon name="refresh" size={15} />{next.detail}</p>}
+            <a className="button-primary" href={next.href}>{next.action}</a>
+          </section>
+        ) : (
+          <section className="focus-card" aria-labelledby="focus-heading">
+            <h2 id="focus-heading">Every proof-of-concept step has a draft</h2>
+            <p>Review the drafts with participant evidence before any gate can pass.</p>
+            <a className="button-primary" href="#project/drafts">Review drafts</a>
+          </section>
+        )}
+        <MiniMap progress={progress} />
+      </div>
+
+      {recent.length > 0 && (
+        <section className="recent-drafts" aria-labelledby="recent-heading">
+          <div className="overview-heading">
+            <h2 id="recent-heading">Recent drafts</h2>
+            <a href="#project/drafts">All drafts</a>
+          </div>
+          <ul>
+            {recent.map((draft) => {
+              const current = draft.key === draftKey(state, draft.kind);
+              return (
+                <li key={draft.id}>
+                  <a href={'#project/drafts/' + draft.kind}>
+                    <Icon name="drafts" size={17} />
+                    <strong>{draftTypes[draft.kind].title}</strong>
+                    <span data-stale={!current || undefined}>{current ? 'Current inputs' : 'Inputs changed'}</span>
+                    <time dateTime={draft.createdAt}>{new Date(draft.createdAt).toLocaleDateString()}</time>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function MiniMap({ progress }: { progress: ProjectProgress }) {
+  return (
+    <a className="mini-map" href="#map" aria-label={`Open project map, ${progress.settled} of ${progress.total} steps have inputs`}>
+      <span className="mini-map-title"><Icon name="map" size={17} />Project map</span>
+      <ol aria-hidden="true">
+        {lanes.map((lane) => (
+          <li key={lane.id}>
+            <span className="mini-dots">
+              {progress.stages.filter((stage) => stage.lane === lane.id).map((stage) => (
+                <span key={stage.id} className="mini-dot" data-status={stage.status} />
+              ))}
+            </span>
+            <small>{lane.name}</small>
+          </li>
+        ))}
+      </ol>
+      <span className="mini-map-cta">Open the full map<Icon name="chevron" size={14} /></span>
+    </a>
   );
 }

@@ -33,9 +33,9 @@ A successful command advances the project revision and appends a journal entry. 
 
 | Check | Observed result |
 | --- | --- |
-| Node 24 `npm ci` | Passed with a writable offline cache. The installed engine came from `packages/research-engine`. |
-| `npm test` | 5 passed, including the phase model check and the scoped, persistent G01 fixture smoke check. |
-| Production workbench and browser | `npm run build` passed, and all 10 Playwright workbench cases passed in local Chrome. |
+| `bun install --frozen-lockfile` | Bun is the only package manager. A clean install from `bun.lock` passed. The engine installs as a copy of `packages/research-engine`. Its resolved versions matched the retired `package-lock.json` before that file was removed. |
+| `bun run test` | 12 passed under Node's test runner: the phase model check, the project progress model, and the scoped, persistent G01 fixture smoke check. |
+| Production workbench and browser | `bun run build` passed, and all 14 Playwright cases passed in local Chrome. These cover the 10 archived workbench cases, two navigation regressions and two project-flow cases. |
 | Contract export | Parsed successfully with six engine schemas, eight workflow phases, and fourteen artifact kinds. |
 | Engine `bun run verify` | Typecheck passed. 260 tests passed, with 99.55% line coverage and 100% function coverage. The installed dependency versions came from the upstream local checkout. |
 | Backend TypeScript | Strict one-off check passed for `server/`, `src/workflow/` and the backend smoke test. The default app typecheck remains scoped to `src/`. |

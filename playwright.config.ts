@@ -10,7 +10,7 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4175 --strictPort',
+    command: 'bun run build && bun run preview --host 127.0.0.1 --port 4175 --strictPort',
     url: origin,
   },
 });
