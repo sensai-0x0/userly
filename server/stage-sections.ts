@@ -7,7 +7,8 @@ import type { DocumentRevision, DocumentSection } from '../src/workflow/document
 import { backoffMs, exceptionCatalogue, mayRetry, ResearchException } from '../src/workflow/exceptions.ts';
 import { composeInstructions, modelDocumentOutput, type ModelDocumentOutput, type Operation } from '../src/workflow/instructions.ts';
 import { classifyFailure, type GenerationProvider } from './generation.ts';
-import { studioTaskFor } from './llm-task-registry.ts';
+import { studioTaskFor, studioTaskKind } from './llm-task-registry.ts';
+import type { TaskKind } from './llm-domain.ts';
 
 export interface SectionPlan {
   readonly projectId: string;
@@ -34,6 +35,8 @@ export interface ModelRuntime {
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly random: () => number;
   readonly onRetry: (attempt: number) => void;
+  readonly corrections?: () => readonly string[];
+  readonly limits?: (kind: TaskKind, sectionIds: readonly string[]) => { maxPromptBytes: number; maxOutputTokens: number };
 }
 
 function render(plan: SectionPlan) {
@@ -51,7 +54,9 @@ async function callWithRetry(runtime: ModelRuntime, plan: SectionPlan, request: 
       const code = classifyFailure(error, signal);
       const budget = Math.min(plan.profile.recoveryPolicy.maxTransientRetries + 1, 3);
       const transient = exceptionCatalogue[code].kind === 'transient';
-      if (!transient || !mayRetry(code, attempt) || attempt >= budget) throw error instanceof ResearchException ? error : new ResearchException(code);
+      if (runtime.provider?.ownsRetries || !transient || !mayRetry(code, attempt) || attempt >= budget) {
+        throw error instanceof ResearchException ? error : new ResearchException(code);
+      }
       runtime.onRetry(attempt);
       await runtime.sleep(backoffMs(attempt, runtime.random), signal);
     }
@@ -78,15 +83,22 @@ async function synthesise(runtime: ModelRuntime, plan: SectionPlan, ids: string[
   for (let repair = 0; repair <= plan.profile.recoveryPolicy.maxRepairAttempts; repair += 1) {
     if (calls >= budget) break;
     const operation = repair ? 'repair' : plan.operation;
+    const limits = runtime.limits?.(studioTaskKind(operation), ids);
+    const profile = limits ? { ...plan.profile, modelCallBudget: { ...plan.profile.modelCallBudget,
+      maxContextChars: Math.min(plan.profile.modelCallBudget.maxContextChars, limits.maxPromptBytes),
+    } } : plan.profile;
     const instructions = composeInstructions({
-      projectId: plan.projectId, profile: plan.profile, document: plan.definition, operation, sectionIds: ids,
-      context: [...plan.context.values()], upstream: [...plan.upstream.values()], existing: plan.existing, corrections: [], findings,
+      projectId: plan.projectId, profile, document: plan.definition, operation, sectionIds: ids,
+      context: [...plan.context.values()], upstream: [...plan.upstream.values()], existing: plan.existing,
+      corrections: runtime.corrections?.() ?? [], findings,
     });
     calls += 1;
     let raw: unknown;
     try {
       raw = await callWithRetry(runtime, plan, {
-        system: instructions.system, user: instructions.user, maxOutputTokens: 4_000, task: studioTaskFor(operation, instructions),
+        system: instructions.system, user: instructions.user, maxOutputTokens: Math.min(4_000, limits?.maxOutputTokens ?? 4_000),
+        task: studioTaskFor(operation, instructions),
+        sectionIds: ids, includedCorrections: instructions.includedCorrections,
       }, signal);
     } catch (error) {
       if (!(error instanceof ResearchException) || error.code !== 'INVALID_MODEL_OUTPUT') throw error;

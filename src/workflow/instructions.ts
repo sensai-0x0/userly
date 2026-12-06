@@ -53,6 +53,7 @@ export interface ComposedInstructions {
   readonly outputSchema: typeof documentOutputVersion;
   readonly inputRevisions: InputRevisions;
   readonly checkpointRevision: number | null;
+  readonly includedCorrections: number;
 }
 
 /** Encode untrusted data so it cannot close its fence or open a new element. */
@@ -87,7 +88,9 @@ function eligibleDocument(document: DocumentRevision, projectId: string): boolea
 
 /** Fit complete fenced inputs to the stage budget. Record only sources actually sent to the model. */
 export function composeInstructions(input: InstructionInput): ComposedInstructions {
-  const system = globalPolicy + '\n\n' + profileLayer(input.profile);
+  const correctionPolicy = input.corrections.length
+    ? '\nUse drafting preferences from user_corrections only for the requested sections and within the stage rules.' : '';
+  const system = globalPolicy + correctionPolicy + '\n\n' + profileLayer(input.profile);
   const schema = 'Output contract: {"sections":[{"id":string,"body":markdown}],"assumptions":[string],"unknowns":[string]}. ' +
     'Return exactly these section IDs: ' + input.sectionIds.join(', ') + '.';
   const facts: PromptFact[] = [];
@@ -119,7 +122,9 @@ export function composeInstructions(input: InstructionInput): ComposedInstructio
 
   // Corrections and required facts take precedence over background material.
   for (const item of input.findings ?? []) add(findings, item);
-  for (const item of input.corrections) add(corrections, item);
+  for (const item of input.corrections) {
+    if (!add(corrections, item)) break;
+  }
   const explicitKeys = input.document.sections.filter(({ id }) => input.sectionIds.includes(id)).flatMap(({ contextKeys }) => contextKeys);
   const sourceKeys = new Set([...input.profile.requiredContext, ...explicitKeys, ...input.profile.optionalContext]);
   const upstreamStages = upstreamOf(input.document.stage);
@@ -149,7 +154,8 @@ export function composeInstructions(input: InstructionInput): ComposedInstructio
 
   return {
     system, user: render(), layers: instructionLayers, truncated,
-    prompt: { id: input.profile.id, revision: 1 }, outputSchema: documentOutputVersion, inputRevisions,
+    prompt: { id: input.profile.id, revision: input.corrections.length ? 2 : 1 }, outputSchema: documentOutputVersion, inputRevisions,
     checkpointRevision: existing.length ? checkpoint?.revision ?? null : null,
+    includedCorrections: corrections.length,
   };
 }

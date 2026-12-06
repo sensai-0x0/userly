@@ -9,11 +9,14 @@ export interface GenerationRequest {
   readonly user: string;
   readonly maxOutputTokens: number;
   readonly task: ReturnType<typeof studioTaskFor>;
+  readonly sectionIds: readonly string[];
+  readonly includedCorrections: number;
 }
 
 export interface GenerationProvider {
   readonly name: string;
   readonly source: 'model';
+  readonly ownsRetries?: boolean;
   generate(request: GenerationRequest, signal: AbortSignal): Promise<unknown>;
 }
 

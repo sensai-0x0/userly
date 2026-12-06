@@ -20,6 +20,8 @@ export interface StageBatch {
   context?: readonly ContextItem[];
   approval?: Approval;
   command?: StoredCommand;
+  modelTaskId?: string;
+  checkpoint?: { contextVersion: number; upstream: ReadonlyMap<LifecycleStage, number> };
 }
 
 export interface StageStore {
@@ -96,6 +98,14 @@ export class MemoryStageStore implements StageStore {
   }
 
   async apply(projectId: string, batch: StageBatch) {
+    if (batch.modelTaskId) throw new Error('Model runs require the shared SQLite store.');
+    if (batch.checkpoint) {
+      if (this.#context.filter((item) => item.projectId === projectId).length !== batch.checkpoint.contextVersion) stageConflict();
+      for (const [stage, revision] of batch.checkpoint.upstream) {
+        const current = this.#documents.filter((item) => item.projectId === projectId && item.stage === stage && item.reason !== 'conflict_copy').at(-1);
+        if (current?.revision !== revision) stageConflict();
+      }
+    }
     const revisions = new Map<string, number>();
     for (const write of batch.executions ?? []) {
       const key = projectId + '/' + write.next.stage;

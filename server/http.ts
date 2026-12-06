@@ -150,7 +150,7 @@ export function createWorkflowServer(
       if (method === 'POST' && resource === 'assistance' && subresource === undefined) {
         if (principal.role === 'operator') block('ROLE_DENIED', 'Operator credentials cannot request research assistance.');
         if (view.project.mode !== 'fixture') block('RESEARCH_ASSISTANCE_UNAVAILABLE', 'This service offers assistance for synthetic fixtures.');
-        return send(response, 200, await suggest(assistance, view.project, await readJson(request)));
+        return send(response, 200, await suggest(assistance, view.project, await readJson(request), principal));
       }
       return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
     } catch (error) {

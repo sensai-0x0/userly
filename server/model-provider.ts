@@ -70,7 +70,7 @@ export class ModelGateway {
     this.#random = deps.random ?? Math.random;
   }
 
-  async invoke(input: GatewayInput, signal: AbortSignal, onDelta?: ModelDelta): Promise<ProviderResult> {
+  async invoke(input: GatewayInput, signal: AbortSignal, onDelta?: ModelDelta, stageInstructions?: readonly number[]): Promise<ProviderResult> {
     if (signal.aborted) throw new ResearchException('CANCELLED');
     const { task: incoming, snapshot: snapshotInput, ...contents } = input;
     const snapshot = parse(contextSnapshot, snapshotInput);
@@ -94,14 +94,16 @@ export class ModelGateway {
 
     // Reserve against the full supported input limit, including room for upstream accounting variance.
     const reservation = priceUsage(profile, profile.maxInputTokens, prepared.maxOutputTokens);
-    const stored = this.#store.saveTask(prepared.task, snapshot);
+    const stored = this.#store.saveTask(prepared.task, snapshot, stageInstructions !== undefined);
+    this.#store.recoverExpired(new Date(this.#now()).toISOString());
     const deadline = Date.parse(stored.deadline);
     for (let index = 0; ; index += 1) {
       if (signal.aborted) throw new ResearchException('CANCELLED');
       const now = this.#now();
       const remainingMs = deadline - now;
       if (remainingMs <= 0) throw new ResearchException('MODEL_TIMEOUT');
-      const attempt = this.#store.reserve(stored.scope, stored.taskId, reservation, new Date(now).toISOString(), this.#configuration.limits);
+      const attempt = this.#store.reserve(stored.scope, stored.taskId, reservation, new Date(now).toISOString(),
+        this.#configuration.limits, stageInstructions);
       const request = { ...prepared, task: stored, attemptId: attempt.attemptId };
       let emitted = false;
       const result = await this.#attempt(request, profile, Math.min(remainingMs, profile.timeoutMs), signal, onDelta && ((text) => {

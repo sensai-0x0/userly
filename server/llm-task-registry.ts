@@ -21,6 +21,10 @@ export function modelProfileForTask(kind: TaskKind): ModelProfile['id'] {
   return taskProfiles[kind];
 }
 
+export function studioTaskKind(operation: Operation): TaskKind {
+  return studioTasks[operation];
+}
+
 export function studioTaskFor(operation: Operation, { prompt, outputSchema, inputRevisions, checkpointRevision }: ComposedInstructions) {
-  return { kind: studioTasks[operation], prompt, outputSchema, inputRevisions, checkpointRevision };
+  return { kind: studioTaskKind(operation), prompt, outputSchema, inputRevisions, checkpointRevision };
 }

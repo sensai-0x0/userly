@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { inputRevisions } from './documents.ts';
 import { runIdSchema } from './execution.ts';
 import { lifecycleStage } from './lifecycle.ts';
+import { actorSchema } from './contracts.ts';
 
 export const runOperations = ['generate_document', 'regenerate_section'] as const;
 export const runStatuses = ['running', 'waiting', 'succeeded', 'failed', 'cancelled', 'interrupted', 'superseded'] as const;
@@ -23,6 +24,7 @@ export const runRecord = z.strictObject({
   checkpointRevision: z.number().int().min(1).nullable(),
   idempotencyKey: z.string(),
   actor: z.string(),
+  actorKind: actorSchema.shape.kind,
   startedAt: z.iso.datetime(),
   finishedAt: z.iso.datetime().nullable(),
   error: z.strictObject({ code: z.string(), message: z.string().max(500) }).nullable(),
