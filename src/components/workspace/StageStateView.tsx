@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { RunRecord } from '@src/workflow/runs';
 import type { StageView } from '@src/workflow/stage-http-contracts';
 import { actionLabel, displayStage, readinessNotes, recoveryOf, type ActionId } from './view-model';
 
@@ -56,14 +57,32 @@ function InactiveBody({ view }: { view: StageView }) {
   );
 }
 
-function ActiveBody({ view }: { view: StageView }) {
+const stepLabel: Record<RunRecord['steps'][number]['step'], string> = {
+  checkpoint: 'Saved a checkpoint', gather_context: 'Gathered project context', generate: 'Drafted sections',
+  validate: 'Validated the draft', repair: 'Repaired invalid sections', persist: 'Saved the document',
+  complete: 'Finished', retry_wait: 'Waiting before a retry',
+};
+
+/** What the collaborator is doing, with what, and what the user can change (base.md §16). */
+function ActiveBody({ view, run, facts }: { view: StageView; run: RunRecord | null; facts: readonly string[] }) {
   const display = displayStage(view);
+  const last = run?.steps.at(-1);
   return (
     <>
       <p className="studio-progress" data-busy={display.busy}>
         {display.busy && <span className="studio-pulse" aria-hidden="true" />}{display.status}
       </p>
-      {view.document && <p className="work-note">Partial work is saved at revision {view.document.revision}. Cancelling keeps it.</p>}
+      <dl className="studio-facts">
+        <dt>Last recorded step</dt><dd>{last ? stepLabel[last.step] + (last.outcome === 'failed' ? ' (failed)' : '') : 'Queued'}</dd>
+        <dt>Drafting with</dt>
+        <dd>{view.generation.source === 'deterministic' ? 'Deterministic templates (no language model)' : view.generation.provider}</dd>
+        <dt>Working from</dt>
+        <dd>{facts.length ? facts.length + ' project facts: ' + facts.map(humanize).join(', ') : 'No project facts yet'}</dd>
+      </dl>
+      <p className="work-note">
+        {view.document ? 'The last saved revision is ' + view.document.revision + '. ' : ''}
+        You can cancel at any time and keep saved work, or change facts in the context panel.
+      </p>
     </>
   );
 }
@@ -102,8 +121,9 @@ function ErrorBody({ view }: { view: StageView }) {
 }
 
 /** One view per execution state; a pure function of the stage view. */
-export function StageStateView({ view, pending, error, onAction }: {
+export function StageStateView({ view, pending, error, onAction, run = null, facts = [] }: {
   view: StageView; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
+  run?: RunRecord | null; facts?: readonly string[];
 }) {
   const display = displayStage(view);
   const headingId = 'studio-state-' + view.stage;
@@ -118,7 +138,7 @@ export function StageStateView({ view, pending, error, onAction }: {
       </div>
       <div className="work-content">
         {view.execution.state === 'INACTIVE' && <InactiveBody view={view} />}
-        {view.execution.state === 'ACTIVE' && <ActiveBody view={view} />}
+        {view.execution.state === 'ACTIVE' && <ActiveBody view={view} run={run} facts={facts} />}
         {view.execution.state === 'FINISHED' && <FinishedBody view={view} />}
         {view.execution.state === 'ERROR' && <ErrorBody view={view} />}
         <Actions view={view} pending={pending} error={error} onAction={onAction} />

@@ -73,7 +73,8 @@ The `frontend-design-auditor` reviewed `src/components/workspace/*` and the stud
 | M6: origin label is small, and the current stage is shown by colour only | Fixed. The label is now 0.75rem, and the current stage label is bold and underlined. |
 | M10: the main column gets narrow between 900 and 1080px | Fixed. The layout is a single column at 1080px and below. |
 | M7: placement of the reduced-motion rule | No change needed. The pulse already has text status next to it, and the new styles add no motion. |
-| M8: side-column density; M9: the ACTIVE view does not show which context items and step are in use | **Open**. These are a UI restructure for the next pass. |
+| M8: side-column density | Fixed. The inspector and activity panels are in one "Context, evidence and activity" disclosure, collapsed by default. |
+| M9: the ACTIVE view does not show what the collaborator is using | Fixed. It now shows the last recorded run step, whether drafting uses templates or a provider, the project facts in use, and what the user can still change. |
 | L16: the badge is announced twice | Fixed. `aria-describedby` was removed because the badge is already in the link name. |
 | L11–L15: polish items | **Open**. |
 

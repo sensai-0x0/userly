@@ -99,7 +99,9 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
       {view && (
         <div className="studio-grid">
           <div className="studio-primary">
-            <StageStateView view={view} pending={pending} error={actionError} onAction={(action) => void act(action)} />
+            <StageStateView view={view} pending={pending} error={actionError} onAction={(action) => void act(action)}
+              run={activity?.runs.find((item) => item.runId === view.execution.runId) ?? null}
+              facts={context?.items.map(({ key }) => key) ?? []} />
             <ArtifactWorkspace view={view} document={document}
               onSave={async (section, revision, body) => {
                 try {
@@ -126,8 +128,12 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
               await provideInput(session, stage, view.execution.revision, answers);
               workspace.refresh();
             }} />
-            <Inspector view={view} document={document} context={context} />
-            <ActivityPanel stage={stage} activity={activity} />
+            {/* Design review M8: secondary detail stays collapsed so the document remains the focus. */}
+            <details className="work-details studio-more">
+              <summary>Context, evidence and activity</summary>
+              <Inspector view={view} document={document} context={context} />
+              <ActivityPanel stage={stage} activity={activity} />
+            </details>
           </aside>
         </div>
       )}
