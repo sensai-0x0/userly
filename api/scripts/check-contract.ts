@@ -2,13 +2,14 @@
 // openapi/external_openapi.yaml. Checks every path/method, operationId, success status, required
 // parameters, request body properties and required sets, and component schema shapes.
 // Usage: bun scripts/check-contract.ts   (exit code 1 on drift)
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 type Json = Record<string, any>;
 
 const SPEC_PATH = fileURLToPath(new URL('../openapi/external_openapi.yaml', import.meta.url));
+const MIRROR_PATH = new URL('../../external_openapi.yaml', import.meta.url);
 
 /** Documented, intentional differences between the specification and runtime behaviour. */
 export const ALLOWED_DEVIATIONS: Readonly<Record<string, string>> = {
@@ -83,6 +84,13 @@ export function loadSpec(): Json {
 }
 
 if (import.meta.main) {
+  if (process.argv.includes('--sync')) {
+    writeFileSync(MIRROR_PATH, readFileSync(SPEC_PATH));
+  }
+  if (!readFileSync(MIRROR_PATH).equals(readFileSync(SPEC_PATH))) {
+    process.stderr.write('Root OpenAPI mirror drift. Run bun run contract:check --sync in api/.\n');
+    process.exit(1);
+  }
   const { createHarness } = await import('../tests/helpers.ts');
   const harness = await createHarness();
   const runtime = (await (await harness.request('GET', '/openapi.json')).json()) as Json;

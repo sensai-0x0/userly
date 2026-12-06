@@ -23,7 +23,7 @@ Callers use their workflow bearer tokens. There is no separate token minting.
 | --- | --- |
 | `bun run typecheck` | Strict TypeScript check. |
 | `bun test` / `bun run test:coverage` | Unit and integration tests. They use in-memory SQLite, fake providers and the real workflow server in-process on a loopback port. They make no external network calls. |
-| `bun run contract:check` | Compares the runtime OpenAPI document with `external_openapi.yaml` and fails on drift. |
+| `bun run contract:check` | Checks Hono against canonical `api/openapi/external_openapi.yaml` and checks the root mirror. Pass `--sync` after editing the canonical file. |
 | `docker build -t research-api .` | Production image. Persist `/data`. |
 
 ## Design
