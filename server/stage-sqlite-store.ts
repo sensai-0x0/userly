@@ -12,7 +12,7 @@ import { llmFailureCode } from '../src/workflow/llm-http-contracts.ts';
 import { exceptionCode, mayRetry } from '../src/workflow/exceptions.ts';
 import { runRecord, type RunRecord } from '../src/workflow/runs.ts';
 import { hold } from './errors.ts';
-import { discardClosedRunInstructions, discardRunInstructions, linkCommittedArtifact, writeRunEvent } from './llm-sqlite-store.ts';
+import { redactClosedRunInstructions, redactRunInstructions, linkCommittedArtifact, writeRunEvent } from './llm-sqlite-store.ts';
 import { stageConflict, type StageBatch, type StageStore, type StoredCommand } from './stage-store.ts';
 
 /** Ordered migrations. Never edit an applied migration; append a new one. */
@@ -80,7 +80,7 @@ export class SqliteStageStore implements StageStore {
     this.#tenantId = tenantId;
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.#db = new DatabaseSync(path);
-    this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 2000;');
+    this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 2000; PRAGMA secure_delete = ON;');
     migrate(this.#db);
   }
 
@@ -188,9 +188,14 @@ export class SqliteStageStore implements StageStore {
         .run(projectId, item.key, item.version, JSON.stringify(item));
     }
     if (batch.approval) {
-      const { stage, revision, actor, at } = batch.approval;
+      const { stage, revision, actor, at, expectedExecutionRevision } = batch.approval;
       // Compare-and-swap: approval applies only to the revision that is still canonical at write time.
       if (this.#canonicalRevision(projectId, stage) !== revision) stageConflict();
+      if (expectedExecutionRevision !== undefined && !this.#db.prepare(`SELECT 1 FROM stage_executions
+        WHERE project_id = ? AND stage = ? AND revision = ? AND json_extract(body, '$.state') = 'FINISHED'`)
+        .get(projectId, stage, expectedExecutionRevision)) {
+        hold('APPROVAL_TARGET_CHANGED', 'The finished stage changed before approval. Reload the current revision.');
+      }
       this.#db.prepare('INSERT INTO stage_approvals (project_id, stage, revision, actor, at) VALUES (?, ?, ?, ?, ?)').run(projectId, stage, revision, actor, at);
     }
     if (batch.command) {
@@ -207,7 +212,7 @@ export class SqliteStageStore implements StageStore {
     }, 'run-started');
     if (!run.finishedAt || run.status === 'running' || run.status === 'waiting') return;
     const stamp = { durability: 'durable' as const, at: run.finishedAt };
-    discardRunInstructions(this.#db, scope, run.runId);
+    redactRunInstructions(this.#db, scope, run.runId);
     if (run.status === 'succeeded') {
       const document = batch.documents?.find(({ runId }) => runId === run.runId);
       if (!document) throw new Error('A successful run requires a validated document in the transaction.');
@@ -236,7 +241,7 @@ export class SqliteStageStore implements StageStore {
 
   reconcileInstructions() {
     if (this.#db.prepare("SELECT version FROM schema_version WHERE component = 'llm_invocations'").get()) {
-      discardClosedRunInstructions(this.#db);
+      redactClosedRunInstructions(this.#db);
     }
   }
 

@@ -91,7 +91,9 @@ test('Phase 07: authorised generation replays once, commits its task link, and r
   const [{ task_id: taskId }] = h.reader.prepare('SELECT task_id FROM llm_tasks WHERE owner_id = ?').all(run.runId);
   assert.deepEqual(h.invocations.getArtifact(scope, String(taskId)), { kind: 'document_revision', stage: 'ideation', revision: 1 });
   assert.equal(h.invocations.listAttempts(scope, String(taskId))[0].status, 'succeeded');
-  assert.deepEqual(h.invocations.listRunInstructions(scope, run.runId).map(({ status }) => status), ['applied', 'applied']);
+  const receipts = h.reader.prepare('SELECT status, body, task_id FROM llm_instructions WHERE run_id = ? ORDER BY sequence').all(run.runId);
+  assert.deepEqual(receipts.map(({ status }) => status), ['applied', 'applied']);
+  assert.ok(receipts.every(({ body, task_id }) => body === null && task_id === taskId));
   assert.deepEqual(await h.service.queueInstruction(author, fixture, run.runId, { key: 'first', text: 'Focus on scope.' }),
     { ...first, status: 'applied', replayed: true });
   await assert.rejects(h.service.queueInstruction(author, fixture, run.runId, { key: 'new', text: 'Too late.' }), { code: 'RUN_TERMINAL' });
@@ -172,11 +174,10 @@ test('Phase 07: repair admits only the corrections available at its own boundary
   assert.equal(prompts.length, 2);
   assert.doesNotMatch(prompts[0], /Use shorter headings/);
   assert.match(prompts[1], /Use shorter headings/);
-  const [applied] = h.invocations.listRunInstructions(h.model.scope(fixture), run.runId);
-  assert.equal(applied.status, 'applied');
-  if (applied.status === 'applied') {
-    assert.equal(h.invocations.getTask(h.model.scope(fixture), applied.taskId)?.kind, 'repair_document_sections');
-  }
+  const applied = h.reader.prepare('SELECT status, task_id, body FROM llm_instructions WHERE run_id = ?').get(run.runId);
+  assert.equal(applied?.status, 'applied');
+  assert.equal(applied.body, null);
+  assert.equal(h.invocations.getTask(h.model.scope(fixture), String(applied.task_id))?.kind, 'repair_document_sections');
 });
 
 test('Phase 07: a restart with model execution disabled recovers the run and clears its queued instructions', async (t) => {
@@ -232,4 +233,31 @@ test('Phase 07: a targeted retry resumes from the committed section checkpoint a
   assert.deepEqual(revised.sections.filter(({ id }) => id !== 'value_proposition'),
     original.sections.filter(({ id }) => id !== 'value_proposition'));
   assert.deepEqual(calls, ['generate_document', 'regenerate_section', 'regenerate_section']);
+});
+
+test('Phase 09: an approval prepared for a finished revision cannot commit after the stage reopens', async (t) => {
+  const h = await harness(t);
+  await h.start();
+  await h.supplyAnswers();
+  await h.service.executor.idle();
+  const { execution } = await h.stage();
+  assert.equal(execution.state, 'FINISHED');
+  await h.service.simple(author, fixture, 'ideation', { key: 'reopen', expectedRevision: execution.revision }, 'REOPEN');
+  await assert.rejects(h.store.apply(fixture, { approval: {
+    projectId: fixture, stage: 'ideation', revision: 1, actor: reviewer.id, at: new Date().toISOString(),
+    expectedExecutionRevision: execution.revision,
+  } }), { code: 'APPROVAL_TARGET_CHANGED' });
+  assert.equal(await h.store.approvedRevision(fixture, 'ideation'), null);
+});
+
+test('Phase 09: expired fixtures erase free text without losing the idempotent receipt', async (t) => {
+  const h = await harness(t);
+  const pending = await h.start();
+  const input = { key: 'canary', text: 'fixture-retention-canary-do-not-expose' };
+  const receipt = await h.service.queueInstruction(author, fixture, pending.runId, input);
+  const inTwentyFiveHours = new Date(Date.now() + 25 * 60 * 60 * 1_000).toISOString();
+  assert.equal(h.invocations.redactExpiredInstructions(inTwentyFiveHours), 1);
+  assert.equal(h.reader.prepare('SELECT body FROM llm_instructions WHERE run_id = ?').get(pending.runId)?.body, null);
+  assert.deepEqual(await h.service.queueInstruction(author, fixture, pending.runId, input),
+    { ...receipt, status: 'discarded', replayed: true });
 });

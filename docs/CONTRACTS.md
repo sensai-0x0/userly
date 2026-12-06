@@ -32,7 +32,7 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 
 ## LLM invocation persistence
 
-The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and attempt metadata, provenance pointers, scoped events, instructions and budget reservations in the workflow database. Its additive migration is independent of the documentation schema version. The documentation and workflow stores own canonical artifact revisions and approvals. When a fixture run finishes, SQLite commits its validated document, terminal outcome, state transition and successful task pointer together. Queued instructions bind to an open run and an authenticated author. Reservation links prompt corrections to the next model task and terminal runs discard unused corrections.
+The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and attempt metadata, provenance pointers, scoped events, instructions and budget reservations in the workflow database. Its additive migration is independent of the documentation schema version. The documentation and workflow stores own canonical artifact revisions and approvals. When a fixture run finishes, SQLite commits its validated document, terminal outcome, state transition and successful task pointer together. Queued instructions bind to an open run and an authenticated author. Reservation links prompt corrections to the next model task. The instruction store removes bodies when the run ends or the 24-hour fixture retention period expires. It keeps instruction IDs, fingerprints, status and applied task IDs for history and exact replay.
 
 ## Studio task preparation
 

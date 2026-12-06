@@ -56,6 +56,14 @@ const assistance = process.env.USERLY_ASSISTANCE === 'local' ? model?.assistance
 const stages = new StageService({ store: stageStore, projects: store, provider: null, model });
 const interrupted = await stages.executor.recoverInterrupted();
 stageStore.reconcileInstructions();
+invocationStore.redactExpiredInstructions(new Date().toISOString());
+const retentionCheck = setInterval(() => {
+  try {
+    invocationStore.redactExpiredInstructions(new Date().toISOString());
+  } catch {
+    console.error('The local model instruction retention check could not complete.');
+  }
+}, 60 * 60 * 1_000).unref();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
 const server = createWorkflowServer(
   new WorkflowRunner(store), configuration, assistance, stages, () => modelReadiness(modelConfiguration, model !== undefined),
@@ -68,6 +76,7 @@ server.listen(port, '127.0.0.1', () => {
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => {
     void stages.executor.idle().finally(() => {
+      clearInterval(retentionCheck);
       invocationStore.close();
       return Promise.all([store.close(), stageStore.close()]);
     });

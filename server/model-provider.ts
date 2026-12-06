@@ -70,6 +70,10 @@ export class ModelGateway {
     this.#random = deps.random ?? Math.random;
   }
 
+  get mode(): EnabledConfiguration['mode'] {
+    return this.#configuration.mode;
+  }
+
   async invoke(input: GatewayInput, signal: AbortSignal, onDelta?: ModelDelta, stageInstructions?: readonly number[]): Promise<ProviderResult> {
     if (signal.aborted) throw new ResearchException('CANCELLED');
     const { task: incoming, snapshot: snapshotInput, ...contents } = input;

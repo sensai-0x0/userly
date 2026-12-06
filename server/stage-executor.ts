@@ -221,7 +221,7 @@ export class StageExecutor {
       await this.#stop(project, superseded, 'CANCEL', { code });
       return;
     }
-    const message = error instanceof ResearchException ? error.message : exceptionCatalogue[code].userMessage;
+    const message = exceptionCatalogue[code].userMessage;
     const failed: RunRecord = { ...run, status: 'failed', finishedAt: at, error: { code, message: message.slice(0, 500) } };
     await this.#stop(project, failed, 'FAIL', { code, message });
   }

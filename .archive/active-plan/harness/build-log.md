@@ -207,3 +207,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Published the authenticated fixture event stream and instruction, capability, usage and operator diagnostic routes in the workflow contract. Validated document and terminal events share the commit transaction. SSE resumes from durable IDs and delivers provisional text only to connected clients. Existing stage command contracts remain in place.
 - Node 24.7 root suite passed 153 tests. Strict backend TypeScript, production build, the five-route contract export, archived validators and 14 evaluation runner tests passed. The research API passed 87 tests and matched 33 OpenAPI paths. The real workflow process ran on port 4376 and served all six stages to the fixture client. Chrome had 28 passes and the opt-in capture skip. WORKSPACE-06 timed out in the full run and passed on its isolated rerun.
 - BE-09 is dependency-ready. The API worker's originating-job grant and real provider transfer permission are open. No external provider call or real research data was used.
+
+## 2026-12-07 / Codex / LLM-09 security and governance
+
+- Reviewed model permissions, project and tenant scope, consent and deployment boundaries. Added the backend threat model. Stage approval now compares the finished execution revision as well as the canonical document. Studio rejects live gateway composition. Error responses use catalogue messages.
+- The additive invocation migration preserves applied task links. Terminal and expired runs scrub raw instruction bodies while retaining exact replay receipts. Tests exercised concurrent reopen, cross-project canaries, credential rotation, scoped events and retention.
+- Node 24.7 passed 156 root tests. API typecheck, 87 tests and 33 OpenAPI paths passed. Strict backend TypeScript, production build, schema export and archive validations passed. Release approval and real provider transfers remain separately gated.

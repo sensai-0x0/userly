@@ -51,6 +51,9 @@ const migrations = [`
     status TEXT NOT NULL, body TEXT,
     PRIMARY KEY (tenant_id, project_id, run_id, sequence), UNIQUE (tenant_id, project_id, run_id, request_key)
   );
+`, `
+  ALTER TABLE llm_instructions ADD COLUMN task_id TEXT;
+  UPDATE llm_instructions SET task_id = json_extract(body, '$.taskId') WHERE status = 'applied' AND body IS NOT NULL;
 `];
 
 function transaction<T>(db: DatabaseSync, operation: () => T): T {
@@ -98,6 +101,7 @@ type SettledAttempt = Exclude<InvocationAttempt, ReservedAttempt>;
 type EventInput<Event = LlmEvent> = Event extends LlmEvent ? Omit<Event, 'runId' | 'sequence' | 'schemaVersion'> : never;
 
 const scoped = 'tenant_id = ? AND project_id = ?';
+const instructionRetentionMs = 24 * 60 * 60 * 1_000;
 
 export function writeRunEvent(db: DatabaseSync, scope: InvocationScope, runId: string, event: EventInput, eventKey?: string): LlmEvent {
   const key = [...scopeKey(scope), parse(runIdSchema, runId)] as const;
@@ -139,21 +143,26 @@ export function linkCommittedArtifact(db: DatabaseSync, scope: InvocationScope, 
   if (!changed) hold('NO_SUCCESSFUL_ATTEMPT', 'The artifact must refer to a successfully executed task.');
 }
 
-export function discardRunInstructions(db: DatabaseSync, scope: InvocationScope, runId: string): void {
-  db.prepare(`UPDATE llm_instructions SET status = 'discarded', body = NULL
-    WHERE ${scoped} AND run_id = ? AND status = 'queued'`).run(...scopeKey(scope), runId);
+export function redactRunInstructions(db: DatabaseSync, scope: InvocationScope, runId: string): void {
+  db.prepare(`UPDATE llm_instructions SET status = CASE WHEN status = 'queued' THEN 'discarded' ELSE status END, body = NULL
+    WHERE ${scoped} AND run_id = ? AND body IS NOT NULL`).run(...scopeKey(scope), runId);
 }
 
-export function discardClosedRunInstructions(db: DatabaseSync): void {
-  db.prepare(`UPDATE llm_instructions SET status = 'discarded', body = NULL WHERE status = 'queued'
+export function redactClosedRunInstructions(db: DatabaseSync): void {
+  db.prepare(`UPDATE llm_instructions SET status = CASE WHEN status = 'queued' THEN 'discarded' ELSE status END, body = NULL
+    WHERE body IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM stage_runs r WHERE r.run_id = llm_instructions.run_id
       AND r.project_id = llm_instructions.project_id AND r.status IN ('running', 'waiting'))`).run();
 }
 
-function requireOpenRun(db: DatabaseSync, projectId: string, runId: string, waiting: boolean) {
-  const run = db.prepare('SELECT status FROM stage_runs WHERE project_id = ? AND run_id = ?').get(projectId, runId);
+function requireOpenRun(db: DatabaseSync, projectId: string, runId: string, waiting: boolean, task?: InvocationTask) {
+  const run = db.prepare(`SELECT status, json_extract(body, '$.stage') AS stage, json_extract(body, '$.actor') AS actor
+    FROM stage_runs WHERE project_id = ? AND run_id = ?`).get(projectId, runId);
   if (!run) notFound('RUN_NOT_FOUND', 'No run has this ID in the project.');
   if (run.status !== 'running' && !(waiting && run.status === 'waiting')) hold('RUN_TERMINAL', 'The run no longer accepts work.');
+  if (task && (task.owner.kind !== 'stage_run' || task.owner.stage !== run.stage || task.actor.role !== 'author' || task.actor.id !== run.actor)) {
+    hold('RUN_TASK_MISMATCH', 'The invocation must belong to the authorised stage run.');
+  }
 }
 
 /** Invocation records in the workflow SQLite database. Callers authorise access before passing scope. */
@@ -164,7 +173,7 @@ export class SqliteInvocationStore {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.#db = new DatabaseSync(path);
     try {
-      this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000;');
+      this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000; PRAGMA secure_delete = ON;');
       migrate(this.#db);
     } catch (error) {
       this.#db.close();
@@ -187,7 +196,7 @@ export class SqliteInvocationStore {
     return transaction(this.#db, () => {
       if (requireStageRun) {
         if (semantic.owner.kind !== 'stage_run') throw new Error('Instructions require a stage run.');
-        requireOpenRun(this.#db, semantic.scope.projectId, semantic.owner.id, false);
+        requireOpenRun(this.#db, semantic.scope.projectId, semantic.owner.id, false, task);
       }
       const previous = this.#db.prepare(`SELECT fingerprint, body FROM llm_tasks WHERE ${scoped}
         AND owner_kind = ? AND owner_id = ? AND request_key = ?`)
@@ -234,7 +243,7 @@ export class SqliteInvocationStore {
       const task = this.getTask(scope, taskId) ?? notFound('TASK_NOT_FOUND', 'The invocation task does not exist.');
       if (stageInstructions) {
         if (task.owner.kind !== 'stage_run') throw new Error('Instructions require a stage run.');
-        requireOpenRun(this.#db, scope.projectId, task.owner.id, false);
+        requireOpenRun(this.#db, scope.projectId, task.owner.id, false, task);
       }
       if (Date.parse(at) < Date.parse(task.createdAt)) hold('INVALID_ATTEMPT_TIME', 'The attempt cannot start before the task.');
       if (Date.parse(at) >= Date.parse(task.deadline)) hold('MODEL_TIMEOUT', 'The invocation deadline passed before reservation.');
@@ -361,6 +370,7 @@ export class SqliteInvocationStore {
     const runKey = [...scopeKey(scope), parse(runIdSchema, runId)] as const;
     const requestKey = parse(identifier, key);
     return transaction(this.#db, () => {
+      if (guardRun) this.redactExpiredInstructions(at);
       const instruction = this.#db.prepare(`SELECT fingerprint, instruction_id, sequence, status
         FROM llm_instructions WHERE ${scoped} AND run_id = ? AND request_key = ?`).get(...runKey, requestKey);
       const fingerprint = hashPayload({ author, text: text.trim() });
@@ -374,7 +384,8 @@ export class SqliteInvocationStore {
       const record = parse(queuedInstruction, {
         scope, runId, author, text, queuedAt: at, sequence: row.next, instructionId: randomUUID(), status: 'queued',
       });
-      this.#db.prepare('INSERT INTO llm_instructions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      this.#db.prepare(`INSERT INTO llm_instructions (tenant_id, project_id, run_id, sequence, instruction_id, request_key,
+        fingerprint, queued_at_ms, status, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(...runKey, record.sequence, record.instructionId, requestKey, fingerprint, Date.parse(at), record.status, JSON.stringify(record));
       return { instructionId: record.instructionId, sequence: record.sequence, status: record.status, replayed: false };
     });
@@ -406,14 +417,21 @@ export class SqliteInvocationStore {
     if (!row) return;
     const record = read(queuedInstruction, row.body);
     const resolved = parse(queuedInstruction, taskId ? { ...record, status: 'applied', taskId } : { ...record, status: 'discarded' });
-    this.#db.prepare(`UPDATE llm_instructions SET status = ?, body = ? WHERE ${scoped} AND run_id = ? AND sequence = ?`)
-      .run(resolved.status, JSON.stringify(resolved), ...key);
+    this.#db.prepare(`UPDATE llm_instructions SET status = ?, body = ?, task_id = ? WHERE ${scoped} AND run_id = ? AND sequence = ?`)
+      .run(resolved.status, taskId ? JSON.stringify(resolved) : null, taskId ?? null, ...key);
   }
 
   redactResolvedInstructionsBefore(scope: InvocationScope, before: string): number {
     const cutoff = Date.parse(parse(z.iso.datetime(), before));
     const result = this.#db.prepare(`UPDATE llm_instructions SET body = NULL
       WHERE ${scoped} AND status != 'queued' AND body IS NOT NULL AND queued_at_ms < ?`).run(...scopeKey(scope), cutoff);
+    return Number(result.changes);
+  }
+
+  redactExpiredInstructions(now: string): number {
+    const cutoff = Date.parse(parse(z.iso.datetime(), now)) - instructionRetentionMs;
+    const result = this.#db.prepare(`UPDATE llm_instructions SET status = CASE WHEN status = 'queued' THEN 'discarded' ELSE status END,
+      body = NULL WHERE body IS NOT NULL AND queued_at_ms <= ?`).run(cutoff);
     return Number(result.changes);
   }
 }

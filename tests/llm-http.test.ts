@@ -184,15 +184,20 @@ test('Phase 08: a disabled process replays committed events after reopening the 
   const store = new SqliteStageStore(h.path, h.tenantId);
   const events = new SqliteInvocationStore(h.path);
   const stage = new StageService({ store, projects, provider: null });
-  const server = createWorkflowServer(new WorkflowRunner(projects), [author.principal], null, stage, undefined,
+  const rotated = credential('author-rotated', 'author', ['whole-journey']);
+  const server = createWorkflowServer(new WorkflowRunner(projects), [rotated.principal], null, stage, undefined,
     { tenantId: h.tenantId, store: events, streams: new RunStreams(events) });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {
     const address = server.address();
     assert.ok(address && typeof address === 'object');
-    const response = await fetch('http://127.0.0.1:' + address.port + '/api/v1/projects/whole-journey/runs/' + run.runId + '/events', {
-      headers: { Authorization: 'Bearer ' + author.token, 'Last-Event-ID': String(ideation.finalSequence - 1) },
+    const endpoint = 'http://127.0.0.1:' + address.port + '/api/v1/projects/whole-journey/runs/' + run.runId + '/events';
+    const revoked = await fetch(endpoint, { headers: { Authorization: 'Bearer ' + author.token }, signal: AbortSignal.timeout(5_000) });
+    assert.equal(revoked.status, 401);
+    await revoked.body?.cancel();
+    const response = await fetch(endpoint, {
+      headers: { Authorization: 'Bearer ' + rotated.token, 'Last-Event-ID': String(ideation.finalSequence - 1) },
       signal: AbortSignal.timeout(5_000),
     });
     assert.equal(response.status, 200);
@@ -205,4 +210,33 @@ test('Phase 08: a disabled process replays committed events after reopening the 
     await store.close();
     await projects.close();
   }
+});
+
+test('Phase 09: project scoping protects fixture context and artifacts, and durable traces contain metadata only', async (t) => {
+  const h = await harness(t);
+  const canary = 'fixture-context-security-canary';
+  for (const id of ['fixture', 'other']) {
+    const created = await h.request('', author, { body: { id, name: 'Synthetic fixture', mode: 'fixture' } });
+    assert.equal(created.status, 201);
+    await created.body?.cancel();
+  }
+  const facts = [...answers.map(({ key, value }) => ({ key, value: key === 'problem' ? canary : value }))];
+  const updated = await h.request('/fixture/context', author, { body: { items: facts } });
+  assert.equal(updated.status, 200);
+  await updated.body?.cancel();
+  const start = await h.request('/fixture/stages/ideation/start', author, { body: { key: 'security-run', expectedRevision: 0 } });
+  const { run } = runResponse.parse(await start.json());
+  await h.stages.executor.idle();
+  const trace = await h.request('/fixture/runs/' + run.runId + '/events', reviewer);
+  const replay = await trace.text();
+  assert.equal(decodeEvents(replay).at(-1)?.type, 'run.completed');
+  assert.doesNotMatch(replay, /fixture-context-security-canary|llm-synthetic-token|text\.delta/);
+  for (const path of ['/fixture/context', '/fixture/stages/ideation/document', '/fixture/runs/' + run.runId]) {
+    const denied = await h.request(path, outsider);
+    assert.equal(denied.status, 403);
+    assert.doesNotMatch(await denied.text(), /fixture-context-security-canary/);
+  }
+  const unrelated = await h.request('/other/runs/' + run.runId, outsider);
+  assert.equal(unrelated.status, 404);
+  await unrelated.body?.cancel();
 });

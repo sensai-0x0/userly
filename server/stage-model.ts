@@ -7,7 +7,7 @@ import { fence, modelDocumentOutput } from '../src/workflow/instructions.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
 import { block, WorkflowError } from './errors.ts';
 import type { AssistanceProvider } from './assistance.ts';
-import { toActor } from './auth.ts';
+import { requireProjectScope, toActor } from './auth.ts';
 import type { GenerationProvider } from './generation.ts';
 import type { LlmConfiguration } from './llm-config.ts';
 import { snapshotContext } from './llm-domain.ts';
@@ -42,6 +42,9 @@ export class StageModel {
   readonly #streams?: RunStreams;
 
   constructor(configuration: MockConfiguration, store: SqliteInvocationStore, gateway?: ModelGateway, streams?: RunStreams) {
+    if (configuration.mode !== 'mock' || gateway?.mode === 'anthropic') {
+      throw new Error('Workflow content requires the local fixture model.');
+    }
     this.configuration = configuration;
     this.store = store;
     this.#streams = streams;
@@ -67,6 +70,9 @@ export class StageModel {
   }
 
   forRun(project: Project, run: RunRecord) {
+    if (project.mode !== 'fixture' || run.projectId !== project.id) {
+      block('DATA_POLICY_DENIED', 'Model generation requires a run for this fixture project.');
+    }
     const scope = this.scope(project.id);
     let instructions: ReturnType<SqliteInvocationStore['listRunInstructions']> = [];
     let taskId: string | undefined;
@@ -114,6 +120,7 @@ export class StageModel {
           maxOutputTokens: profile.maxOutputTokens };
       },
       corrections: () => {
+        this.store.redactExpiredInstructions(new Date().toISOString());
         instructions = this.store.listRunInstructions(scope, run.runId);
         return instructions.map(({ text }) => text);
       },
@@ -127,6 +134,7 @@ export class StageModel {
       suggest: async (context, signal, invocation) => {
         if (!invocation?.principal || invocation.project.mode !== 'fixture') block('DATA_POLICY_DENIED', 'Only scoped fixture guidance is enabled.');
         const { principal, project, id } = invocation;
+        requireProjectScope(principal, project.id);
         const scope = this.scope(project.id);
         const snapshot = snapshotContext({ scope, projectRevision: project.revision, inputRevisions: {}, evidence: [] });
         const result = await this.#gateway.invoke({
