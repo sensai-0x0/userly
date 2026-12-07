@@ -25,7 +25,7 @@ export function AreaTabs({ area, view, tools, label }: { area: Area; view: strin
   );
 }
 
-function PageHeading({ icon, title, detail, children }: { icon: Parameters<typeof Icon>[0]['name']; title: string; detail: string; children?: ReactNode }) {
+export function PageHeading({ icon, title, detail, children }: { icon: Parameters<typeof Icon>[0]['name']; title: string; detail: string; children?: ReactNode }) {
   return (
     <header className="view-heading">
       <span className="view-icon"><Icon name={icon} size={22} /></span>

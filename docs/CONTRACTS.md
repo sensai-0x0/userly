@@ -42,6 +42,8 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | --- | --- |
 | `GET /health` | Service status and workflow policy version |
 | `GET /contracts` | JSON Schema of the HTTP transport and workflow |
+| `GET /llm/providers` | Provider IDs and labels. Requires a workflow bearer credential. |
+| `GET /llm/providers/:provider/models` | Live or reference models for one provider. Requires a workflow bearer credential. |
 | `POST /projects` | Create an explicitly synthetic fixture with a scoped author credential |
 | `GET /projects/:id` | Project identity, mode and revision, role, phase summaries, and artifact and phase counts |
 | `GET /projects/:id/phases/:phase` | Dependencies and current actions with stages, roles and reviewed artifact requirements. Eligibility remains with the gate. |

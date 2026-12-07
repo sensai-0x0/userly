@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import { WorkspaceNavigation } from '@src/components/WorkspaceNavigation';
 import { WorkspaceSearch } from '@src/components/WorkspaceSearch';
 import { AreaTabs, IntegrationsSettings, LibraryIndex, NotFound, ResearchActivities, SettingsIndex } from '@src/components/AreaPages';
+import { ModelSettings } from '@src/components/ModelSettings';
 import { WorkspaceOverview } from '@src/components/WorkspaceOverview';
 import { ShellHeader } from '@src/components/ShellHeader';
 import { Toast, type Notice } from '@src/components/ui/Toast';
@@ -171,6 +172,7 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
     case 'settings':
       if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
       if (route.view === 'integrations') return <IntegrationsSettings />;
+      if (route.view === 'models') return <ModelSettings session={session} />;
       if (route.view === 'engine') return <Methodology developer section={route.section} />;
       if (route.view === 'plan') return <PlanReference section={route.section ?? 'WORKSPACE'} contractId={route.detail} />;
       if (route.view === 'evaluations') return <Evaluations key={route.section} suiteId={route.section ?? 'WORKSPACE'} />;

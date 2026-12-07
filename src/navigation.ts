@@ -90,6 +90,7 @@ export const engineeringItems: readonly NavItem[] = [
 export const settingsItems: readonly NavItem[] = [
   { href: '#settings/workflow', label: 'Workflow service', icon: 'server', detail: 'Connect to authoritative project records, history and commands.' },
   { href: '#settings/integrations', label: 'Research integrations', icon: 'cycle', detail: 'Survey, interview, scheduling and participant providers.' },
+  { href: '#settings/models', label: 'Language models', icon: 'spark', detail: 'Browse models by provider.' },
 ];
 
 export type SearchKind = 'Page' | 'Step' | 'Draft' | 'Studio stage' | 'Phase guide';

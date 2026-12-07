@@ -1,11 +1,13 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts';
+import { llmProviderId, llmProvidersPath } from '../src/research/llm-catalog-contracts.ts';
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
 import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery } from '../src/workflow/http-contracts.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
 import { findEvidence } from './evidence.ts';
+import type { LlmCatalog } from './llm-catalog.ts';
 import {
   inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize,
 } from './read-model.ts';
@@ -55,6 +57,7 @@ function send(response: ServerResponse, status: number, body: unknown) {
 
 export function createWorkflowServer(
   runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
+  llmCatalog: LlmCatalog | null = null,
 ) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
@@ -70,7 +73,11 @@ export function createWorkflowServer(
         return send(response, 200, lifecycleContract());
       }
       const session = url.pathname === apiPrefix + '/session';
-      if (!session && url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
+      const catalogPath = apiPrefix + llmProvidersPath;
+      const modelRoute = url.pathname.startsWith(catalogPath + '/')
+        && /^\/([a-z]+)\/models$/.exec(url.pathname.slice(catalogPath.length));
+      const catalog = llmCatalog && method === 'GET' && (url.pathname === catalogPath || modelRoute);
+      if (!session && !catalog && url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
         return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
       }
 
@@ -82,6 +89,12 @@ export function createWorkflowServer(
       if (session) {
         if (method !== 'GET') return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
         return send(response, 200, sessionOf(principal));
+      }
+      if (catalog) {
+        if (!modelRoute) return send(response, 200, llmCatalog.providers);
+        const provider = llmProviderId.safeParse(modelRoute[1]);
+        if (!provider.success) return notFound('PROVIDER_NOT_FOUND', 'This model provider does not exist.');
+        return send(response, 200, await llmCatalog.models(provider.data));
       }
       if (method === 'POST' && url.pathname === apiPrefix + '/projects') {
         const body = parse(fixtureProjectInput, await readJson(request));

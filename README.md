@@ -36,7 +36,16 @@ The default database is `~/.local/share/userly/workflow.sqlite`. Set `USERLY_DB`
 
 The **Research studio** view (`#studio`) is a state-aware documentation workspace on top of the same API. It covers six stages: Ideation, Discovery, PMF, POC, Usability and Deployment. In each stage, a collaborator with a stage-specific role drafts a versioned research document that you can edit section by section. Each stage is `INACTIVE`, `ACTIVE`, `FINISHED` or `ERROR`. Opening a stage never starts work.
 
-Drafts come from deterministic templates by default. No model provider is bundled; `USERLY_MODEL_PROVIDER` is reserved for one. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+Drafts come from deterministic templates by default. A finished document is a plan, and the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+
+### Language model catalog
+
+Connect to the workflow service, then open **Settings → Language models**. Selecting a provider or clicking **Refresh models** reads its current catalog. Model selections are for browsing. Studio generation continues to use its separate configuration.
+
+- Ollama lists models installed on the same machine as the workflow service at `127.0.0.1:11434`.
+- Inject `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `XAI_API_KEY` from a secret manager into the workflow service process. Set `ANTHROPIC_WORKSPACE_ID` if your Anthropic key requires a workspace selection.
+- For local file storage on macOS or Linux, set `ANTHROPIC_API_KEY_FILE`, `OPENAI_API_KEY_FILE` or `XAI_API_KEY_FILE` to an absolute path outside the worktree. Use a service-owned key file with mode `0600` in a service-owned directory with mode `0700`. File settings take precedence and support rotation by atomically replacing the file. Keep key values out of YAML, shell history and frontend configuration.
+- [Providers](config/llm/providers.yaml) and [reference models](config/llm/models.yaml) are versioned YAML. If live discovery is unavailable, the catalog labels cloud examples as reference models and Ollama examples as suggested installs.
 
 The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores. If 4175 or 4176 is busy, for example because another checkout is running its tests, set different ports with `PLAYWRIGHT_PORT=4275 USERLY_API_PORT=4276 bun run test:browser`.
 

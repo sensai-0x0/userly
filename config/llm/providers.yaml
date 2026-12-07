@@ -1,0 +1,17 @@
+version: 1
+providers:
+  ollama:
+    label: Ollama (Local)
+    modelsUrl: http://127.0.0.1:11434/api/tags
+  anthropic:
+    label: Anthropic
+    modelsUrl: https://api.anthropic.com/v1/models
+    apiKeyEnv: ANTHROPIC_API_KEY
+  openai:
+    label: OpenAI
+    modelsUrl: https://api.openai.com/v1/models
+    apiKeyEnv: OPENAI_API_KEY
+  xai:
+    label: xAI
+    modelsUrl: https://api.x.ai/v1/language-models
+    apiKeyEnv: XAI_API_KEY
