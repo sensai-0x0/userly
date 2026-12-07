@@ -442,3 +442,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added motion duration tokens and feature-detected View Transitions, skipped under reduced motion. Steps settle in once only when their recorded state or artifacts changed between responses. The previous trace stays visible while loading, and focus moves to the outcome reading after recording.
 - Observed on Node 24.7: `bun run test` passed 378. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 49 and skipped 1 opt-in case, including reduced motion, 390px with no overflow and a render-time check. `bun run build` passed: main bundle 376.41 kB, impact chunk 39.73 kB. One phone-width test first failed from a stale locator snapshot in the test itself, not the product.
+
+## 2026-12-08 / Claude / v1.1 frontend FE-07: optional advanced experience
+
+- Evaluated each optional item. Built only what the service supports: a saved *Open every step* view (local display preference, fails safe) and a dated activity timeline that pages through the journal cursor. Deferred, with blockers recorded in `plans/design-2.0/frontend/fe-phase-07.md`: a trace graph, branching, background work, proactive recommendations, outcome charts and shared-element transitions.
+- Observed on Node 24.7: `bun run test` passed 380. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 51 and skipped 1 opt-in case. `api/` passed 92. `bun run build` passed: main bundle 376.41 kB, impact chunk 41.09 kB.
+- FE-00 to FE-07 are complete on `feat/2.0-frontend`. Nothing was pushed.

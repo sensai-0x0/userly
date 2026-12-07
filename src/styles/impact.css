@@ -81,6 +81,10 @@
 .recorded-node[data-changed] .trace-body { animation: emerge var(--motion-settle) var(--ease-out) 1; }
 .outcome-panel h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); }
+/* FE-07: saved view and a paged timeline. */
+.recorded-preference { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--text-sm); }
+.impact-activity-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.impact-activity time { color: var(--muted); font-size: var(--text-xs); }
 .impact-activity { display: grid; gap: 6px; }
 .impact-activity h3 { font-size: var(--text-lg); }
 .impact-activity ol { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: var(--text-sm); }

@@ -27,8 +27,8 @@ export const askImpact = (session: RuntimeSession, step: TraceStep, task: Intell
     { token: session.token, body: { task, expectedRevision }, signal });
 
 /** Recorded activity: committed research commands mapped to steps, and recent documentation runs. */
-export const getImpactEvents = (session: RuntimeSession, signal?: AbortSignal): Promise<ImpactEventsResponse> =>
-  requestApi(impactPath(session) + '/events?limit=10', impactEventsResponse, { token: session.token, signal });
+export const getImpactEvents = (session: RuntimeSession, signal?: AbortSignal, after = 0): Promise<ImpactEventsResponse> =>
+  requestApi(impactPath(session) + '/events?limit=10' + (after ? '&after=' + after : ''), impactEventsResponse, { token: session.token, signal });
 
 export type AffectedPreview = z.infer<typeof affectedResponse>;
 export type ArtifactChanges = z.infer<typeof changesResponse>;

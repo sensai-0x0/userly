@@ -35,6 +35,25 @@ const experiment = {
   method: 'Review fixture responses', evidenceStrategy: 'Count eligible responses', decisionIfUnsupported: 'Revisit the flow',
 };
 
+test('the recorded timeline pages through the whole journal', async ({ page }) => {
+  const project = 'impact-timeline';
+  await connect(page, project);
+  let current = await command(page, project, 0, 'ideation', 'draft_research_intent', intent);
+  for (let revision = 1; revision <= 11; revision += 1) {
+    current = await command(page, project, revision, 'ideation', 'revise_artifact', {
+      artifactId: current.entry.outcome.artifactId, digest: current.entry.outcome.digest, rationale: 'Timeline revision ' + revision,
+      replacement: { ...intent, decision: 'Choose a checkout flow, take ' + revision },
+    });
+  }
+  await page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Product impact' }).click();
+  const activity = page.getByRole('region', { name: 'Recorded activity' });
+  await expect(activity.getByRole('listitem')).toHaveCount(10);
+  await activity.getByRole('button', { name: 'Show more activity' }).click();
+  await expect(activity.getByRole('listitem')).toHaveCount(12);
+  await expect(activity.getByRole('button', { name: 'Show more activity' })).toHaveCount(0);
+  await expect(activity.getByRole('listitem').last()).toContainText('Revision 12');
+});
+
 test('outcomes are recorded by hand against the reviewed target and read as association', async ({ page }) => {
   const project = 'impact-outcome';
   await connect(page, project);

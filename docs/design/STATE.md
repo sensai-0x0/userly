@@ -30,6 +30,7 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | v1.1 FE-04 Change propagation experience | Done | see git log | [fe-phase-04](../../plans/design-2.0/frontend/fe-phase-04.md) |
 | v1.1 FE-05 Delivery and outcome experience | Done | see git log | [fe-phase-05](../../plans/design-2.0/frontend/fe-phase-05.md) |
 | v1.1 FE-06 Motion and interaction refinement | Done | see git log | [fe-phase-06](../../plans/design-2.0/frontend/fe-phase-06.md) |
+| v1.1 FE-07 Optional advanced experience | Evaluated: 2 built, rest deferred | see git log | [fe-phase-07](../../plans/design-2.0/frontend/fe-phase-07.md) |
 
 ## v1.1 Product Impact frontend (design 2.0)
 
@@ -51,6 +52,16 @@ Pointing at or focusing a step highlights the steps it builds on and feeds, and 
 **After FE-05.** Delivery lives in one place per trace. In the browser trace, its stages fold into Engineering change. In the recorded trace, the Delivery step lists recorded handoffs, builds and deployments, and says no tracker is connected. Measured outcome shows the reviewed target with its baseline, values as recorded, *Association, not cause*, and *What limits this reading*. A missed target links to *Plan what to revisit*. Fixture authors can record a value by hand through a validated form. There are no charts, percentages or trends.
 
 **After FE-06.** Motion marks real changes only. After a refresh or a fixture switch, a step whose recorded state or artifacts changed settles in once. Nothing moves on first load. View Transitions are used when the browser supports them and reduced motion is off. Duration tokens (`--motion-quick`, `--motion-base`, `--motion-settle`) cover all new motion. The previous trace stays visible while the next one loads, and focus moves to the outcome reading after a measurement is recorded.
+
+**After FE-07.** Two optional features the service already supports were added. *Open every step* is a saved view remembered in this browser only. *Recorded activity* is now a dated timeline that pages through the whole journal. The knowledge graph for the trace, conversation branching, background work, proactive recommendations, outcome charts and shared-element transitions are deferred, each with its blocker recorded in `fe-phase-07.md`.
+
+**Verification at FE-07.** 380 unit tests and both typechecks passed. The browser suite passed 51 with 1 opt-in skip, including the saved view across a reload and a 12-entry timeline. `api/` passed 92. The main bundle is unchanged at 376 kB.
+
+**Future work after v1.1 frontend.**
+- Route impact intelligence through the model gateway (ADR 0006) so a configured model can answer. Today answers are deterministic.
+- Graph-scale relationship exploration (BE-L02).
+- Analytics-backed outcomes, and charts once there is enough data (BE-L05).
+- Push streaming for long tasks (BE-L07).
 
 **Verification at FE-06.** 378 unit tests and both typechecks passed. The browser suite passed 49 with 1 opt-in skip, including `impact-motion.spec.ts` (change marking, reduced motion, 390px with no overflow, render under one second). The main bundle is unchanged at 376 kB.
 

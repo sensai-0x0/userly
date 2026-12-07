@@ -33,6 +33,23 @@ test('the recorded trace explains each step from the impact-1 fixtures', async (
   expect(results.violations.map(({ id }) => id)).toEqual([]);
 });
 
+test('a saved view opens every step and is remembered in this browser', async ({ page }) => {
+  await page.goto('/#impact');
+  await page.getByLabel('Preview a synthetic fixture').selectOption('empty');
+  const recorded = page.getByRole('list', { name: 'Recorded trace from intent to outcome' });
+  await expect(recorded.locator('.trace-toggle')).not.toHaveCount(0);
+  await page.getByLabel('Open every step (remembered in this browser)').check();
+  await expect(recorded.locator('.trace-toggle')).toHaveCount(0);
+  await expect(page.locator('#impact-step-outcome')).toContainText('No analytics source is connected');
+
+  await page.reload();
+  await page.getByLabel('Preview a synthetic fixture').selectOption('empty');
+  await expect(page.getByLabel('Open every step (remembered in this browser)')).toBeChecked();
+  await expect(recorded.locator('.trace-toggle')).toHaveCount(0);
+  const stored = await page.evaluate(() => localStorage.getItem('userly.impact.view.v1'));
+  expect(stored).toBe('{"openAllSteps":true}');
+});
+
 test('a deep link opens and focuses one recorded step', async ({ page }) => {
   await page.goto('/#impact/trace/evidence');
   await page.getByLabel('Preview a synthetic fixture').selectOption('empty');

@@ -116,6 +116,7 @@ function stepOrId(trace: ImpactTrace, id: string): string {
 /** Recorded activity for the project: committed commands mapped to steps, and recent documentation runs. */
 export function ImpactActivity({ session, revision }: { session: RuntimeSession; revision: number }) {
   const [load, setLoad] = useState<Load<ImpactEventsResponse>>({ status: 'loading' });
+  const [more, setMore] = useState<'idle' | 'loading' | string>('idle');
   useEffect(() => {
     const request = new AbortController();
     getImpactEvents(session, request.signal).then(
@@ -124,6 +125,19 @@ export function ImpactActivity({ session, revision }: { session: RuntimeSession;
     );
     return () => request.abort();
   }, [session, revision]);
+
+  /** The timeline pages forward through the journal with the service's cursor (FE-07). */
+  function showMore(current: ImpactEventsResponse) {
+    if (current.nextAfter === null) return;
+    setMore('loading');
+    getImpactEvents(session, undefined, current.nextAfter).then(
+      (page) => {
+        setLoad({ status: 'ready', value: { ...page, items: [...current.items, ...page.items], runs: current.runs } });
+        setMore('idle');
+      },
+      (error: unknown) => setMore(errorMessage(error)),
+    );
+  }
   return (
     <section className="impact-activity" aria-labelledby="impact-activity-heading">
       <h3 id="impact-activity-heading">Recorded activity</h3>
@@ -135,7 +149,7 @@ export function ImpactActivity({ session, revision }: { session: RuntimeSession;
           <ol>
             {load.value.items.map((event) => (
               <li key={event.revision}>
-                <span>Revision {event.revision}</span> <strong>{actionLabel(event.action)}</strong>
+                <time dateTime={event.at}>{event.at.slice(0, 10)}</time> · <span>Revision {event.revision}</span> <strong>{actionLabel(event.action)}</strong>
                 {event.step && <> on <a href={'#impact/trace/' + event.step}>{event.step.replaceAll('_', ' ')}</a></>} by {event.actor}
                 {event.stalePhases.length > 0 && <> · made {event.stalePhases.length} phase{event.stalePhases.length === 1 ? '' : 's'} stale</>}
               </li>
@@ -145,6 +159,14 @@ export function ImpactActivity({ session, revision }: { session: RuntimeSession;
             ))}
           </ol>
         ))}
+      {load.status === 'ready' && load.value.nextAfter !== null && (
+        <div className="impact-activity-more">
+          <button type="button" className="button-quiet" disabled={more === 'loading'} onClick={() => showMore(load.value)}>
+            {more === 'loading' ? 'Loading more…' : 'Show more activity'}
+          </button>
+          {more !== 'idle' && more !== 'loading' && <span role="alert" className="recorded-error">{more}</span>}
+        </div>
+      )}
     </section>
   );
 }

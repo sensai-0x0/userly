@@ -4,6 +4,7 @@ import {
   reviewLabels, stepLabel, supportLabels, toneOf, traceSummary, type NodeDisplay,
 } from '@src/research/impact-view';
 import { changedSteps } from '@src/research/impact-motion';
+import { readPreferences, writePreferences } from '@src/research/impact-preferences';
 import { confirmedInvalidation, propagationLegend, relatedSteps, relationOf } from '@src/research/impact-propagation';
 import type { ImpactTrace, TraceNode, TraceStep } from '@src/workflow/impact';
 import { Icon } from '../ui/Icon';
@@ -39,6 +40,8 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, co
     previous.current = trace;
   }, [trace]);
   const invalidation = confirmedInvalidation(trace);
+  // A saved view (FE-07): a display preference in this browser only.
+  const [preferences, setPreferences] = useState(readPreferences);
   return (
     <section className="recorded-trace" aria-labelledby="recorded-trace-heading">
       <div className="recorded-summary">
@@ -51,10 +54,16 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, co
           <dl>{propagationLegend.map((item) => <div key={item.kind}><dt>{item.label}</dt><dd>{item.text}</dd></div>)}</dl>
           <p>Pointing at or focusing a step highlights the steps it builds on and the steps that build on it.</p>
         </details>
+        <label className="recorded-preference">
+          <input type="checkbox" checked={preferences.openAllSteps}
+            onChange={(event) => setPreferences(writePreferences({ openAllSteps: event.target.checked }))} />
+          Open every step (remembered in this browser)
+        </label>
       </div>
       <ol className="trace" aria-label="Recorded trace from intent to outcome">
         {trace.nodes.map((node, index) => (
-          <RecordedNode key={node.step} trace={trace} node={node} display={displays.get(node.step) ?? 'compact'}
+          <RecordedNode key={node.step} trace={trace} node={node}
+            display={preferences.openAllSteps && displays.get(node.step) !== 'next' ? 'open' : displays.get(node.step) ?? 'compact'}
             connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail}
             artifactHref={artifactHref} commandHref={commandHref} relation={relationOf(related, node.step)}
             current={active === node.step} changed={changed.has(node.step)} onActivate={setActive} />
