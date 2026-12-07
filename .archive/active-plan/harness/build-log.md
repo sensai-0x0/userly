@@ -317,3 +317,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first: a knowledge dependency store separate from the execution graph, with append-only versions; bounded, cycle-safe, scope-bound downstream staleness; upstream backfill proposals from explicitly stated facts only; version-checked application; edges between artifact kinds refused unless the artifact model declares them; an outbox consumer with exactly-once effect under at-least-once delivery.
 - Node 24.7: root unit 287 of 287, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip.
+
+## 2026-12-08 / Claude Code / Refactor RF-08 part 2 optional contextual intelligence
+
+- Test-first, disabled by default: consent before any collection; declared preferences outrank tentative, evidenced, consent-referenced inferences limited to allow-listed dimensions; SSRF-guarded https-only allowlisted retrieval with no redirects, size and time limits; hostile page content cannot trigger calls or sensitive inference; revocation removes inferred profiles. No live collection; a privacy review and DNS pinning are required first.
+- Node 24.7: root unit 295 of 295, typecheck and build pass.

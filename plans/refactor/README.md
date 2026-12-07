@@ -17,7 +17,7 @@ States: `BLOCKED`, `READY`, `ACTIVE`, `REVIEW`, `ACCEPTED`. A phase becomes ACCE
 | RF-05 | Frontend contract alignment | **ACCEPTED** on evidence | `refactor/frontend-contracts` | [phase-05-frontend.md](phase-05-frontend.md) | — |
 | RF-06 | Deterministic LangGraph | **ACCEPTED** on evidence | `feat/langgraph-runtime` | [phase-06-graph.md](phase-06-graph.md) | — |
 | RF-07 | Processing capabilities | **ACCEPTED** on evidence (Supervisor deferred: RD-05) | `feat/langgraph-processing` | [phase-07-capabilities.md](phase-07-capabilities.md) | — |
-| RF-08 | Knowledge and contextual intelligence | **ACTIVE**: part 1 (propagation) accepted | `feat/product-intelligence-propagation`, `feat/contextual-intelligence` | [phase-08-knowledge.md](phase-08-knowledge.md) | — |
+| RF-08 | Knowledge and contextual intelligence | **ACCEPTED** on evidence (contextual intelligence disabled by default) | `feat/product-intelligence-propagation`, `feat/contextual-intelligence` | [phase-08-knowledge.md](phase-08-knowledge.md) | — |
 | RF-09 | Metacognition and improvement | BLOCKED | — | — | RF-08, RD-04 |
 | RF-10 | Integrated verification and release | BLOCKED | — | — | RF-05, RF-09; human release decision |
 
