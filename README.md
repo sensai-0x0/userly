@@ -1,6 +1,6 @@
 # Userly. 
 
-Userly is building not juet an Automated UO/UX Researxh - it will become a Product Intelligence Platforo "ProductOps". The capabiliries of a well harnessed model has shifted the time/capital expensice development phase is no longer a choke point. Userly learns across your experimente, feature requests and through to se
+Userly is building not juet an Automated UI/UX Researcher - it will become a Product Intelligence Platforo "ProductOps". The capabiliries of a well harnessed model has shifted the time/capital expensive development phase. More than ever the insights gathered across your organisation are going to lsnd with Product Managers/Enginwers We envision that as the system develops it will be improving communication beteen teams, and give the executives some insight quickly as to where the blockers are. Userly learns across your experimente, feature requests and through to se
 
 defexts where the deliverables for a given goal can be elicited through continuous updates. initial backend baseline brings the deterministic Sensai research engine into the Product Researcher workbench and preserves the application's project workflow and specifications. The first milestone is a local end-to-end research workflow for one pinned repository and one web journey.
 
