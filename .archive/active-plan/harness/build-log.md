@@ -399,3 +399,10 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
   - Impact intelligence uses its own narrow provider interface and runs deterministically on the server. Routing through the model gateway (ADR 0006) is a follow-up.
   - The RF-10 restore rehearsal now covers the `workflow` and `outcomes` components.
 - Observed on Node 24.7: `bun run test` passed 353. `bun run typecheck` passed (app and strict server). `api/` passed 92, and `contract:check` matched 33 paths. The contract and OpenAPI exports passed. Chrome Playwright on ports 4375/4376 passed 39 and skipped 1 opt-in case.
+
+## 2026-12-08 / Claude / RF-00 re-verification
+
+- Re-ran the Phase 00 baseline against `origin/develop` after RF-08 to RF-10 and the v1.1 backend merge. Preserved the 7 remaining local-only commits as `cleanup/*-20261208` tags and an off-Git bundle. Recorded the commits that bypassed PR review. See `plans/refactor/phase-00-baseline.md` §Re-verification.
+- Fixed `packages/db`: the live PostgreSQL suite ignored its `RUN_PG_TESTS` opt-in under `bun test`. Regression test `packages/db/tests/live-gating.test.ts` (RD-11).
+- Added the guard "one causality authority" to `tests/boundaries.test.ts` for RF-08 knowledge propagation and the Product Impact trace (RD-10).
+- Observed on Node 24.7 / Bun 1.3.14, on `5d7477f` plus this change: `bun run test` passed 354. Typecheck and build passed. The contracts export passed. The engine passed 260, and `api/` passed 92 with `contract:check` matching 33 paths. `packages/metacognitive-memory` passed 21. `packages/db` passed 7 and skipped 5 (opt-in live). `validate_spec.py` passed. Chrome Playwright on ports 4285/4286 passed 39 and skipped 1 opt-in case.
