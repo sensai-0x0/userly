@@ -1,0 +1,163 @@
+{
+  "version": "0.6-proposed",
+  "scope": "documentation stage instance, not project/run/research gate",
+  "states": {
+    "INACTIVE": [
+      "NOT_STARTED",
+      "MISSING_PREREQUISITES",
+      "STALE",
+      "CANCELLED",
+      "REVIEW_REQUIRED"
+    ],
+    "ACTIVE": [
+      "QUEUED",
+      "GATHERING_CONTEXT",
+      "AWAITING_INPUT",
+      "GENERATING",
+      "VALIDATING",
+      "AWAITING_REVIEW",
+      "AWAITING_APPROVAL"
+    ],
+    "FINISHED": [
+      "VALIDATED"
+    ],
+    "ERROR": [
+      "FAILED"
+    ]
+  },
+  "transitions": [
+    {
+      "from": "INACTIVE",
+      "event": "START",
+      "to": "ACTIVE",
+      "reason": "QUEUED",
+      "guard": "authorised current revision, documentation action PASS, chosen mode available"
+    },
+    {
+      "from": "INACTIVE",
+      "event": "HOLD",
+      "to": "INACTIVE",
+      "reason": "MISSING_PREREQUISITES",
+      "guard": "missing prerequisite; no run"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "WAIT_INPUT",
+      "to": "ACTIVE",
+      "reason": "AWAITING_INPUT",
+      "guard": "current run, decision-critical missing input"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "GATHER_CONTEXT",
+      "to": "ACTIVE",
+      "reason": "GATHERING_CONTEXT",
+      "guard": "current run"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "GENERATE",
+      "to": "ACTIVE",
+      "reason": "GENERATING",
+      "guard": "current run, context authorised, budget available"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "VALIDATE",
+      "to": "ACTIVE",
+      "reason": "VALIDATING",
+      "guard": "current run, candidate staged"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "WAIT_REVIEW",
+      "to": "ACTIVE",
+      "reason": "AWAITING_REVIEW",
+      "guard": "current run, required document review"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "WAIT_APPROVAL",
+      "to": "ACTIVE",
+      "reason": "AWAITING_APPROVAL",
+      "guard": "current run, scoped document action approval required"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "COMPLETE",
+      "to": "FINISHED",
+      "reason": "VALIDATED",
+      "guard": "current run + input digest + document schema + applicable draft/validation gate + required review; atomic commit"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "FAIL",
+      "to": "ERROR",
+      "reason": "FAILED",
+      "guard": "current run, typed technical failure"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "CANCEL",
+      "to": "INACTIVE",
+      "reason": "CANCELLED",
+      "guard": "invalidate active run; keep checkpoints"
+    },
+    {
+      "from": "ACTIVE",
+      "event": "INVALIDATE",
+      "to": "INACTIVE",
+      "reason": "STALE",
+      "guard": "relevant input revision changed; supersede run"
+    },
+    {
+      "from": "FINISHED",
+      "event": "INVALIDATE",
+      "to": "INACTIVE",
+      "reason": "STALE",
+      "guard": "relevant input revision changed"
+    },
+    {
+      "from": "FINISHED",
+      "event": "REOPEN",
+      "to": "ACTIVE",
+      "reason": "QUEUED",
+      "guard": "authorised new revision, action PASS"
+    },
+    {
+      "from": "ERROR",
+      "event": "RETRY",
+      "to": "ACTIVE",
+      "reason": "QUEUED",
+      "guard": "retryable, budget, current revision, action PASS, new run"
+    },
+    {
+      "from": "ERROR",
+      "event": "RESET",
+      "to": "INACTIVE",
+      "reason": "NOT_STARTED",
+      "guard": "authorised; preserve history"
+    },
+    {
+      "from": "ERROR",
+      "event": "INVALIDATE",
+      "to": "INACTIVE",
+      "reason": "STALE",
+      "guard": "relevant input revision changed"
+    },
+    {
+      "from": "INACTIVE",
+      "event": "INVALIDATE",
+      "to": "INACTIVE",
+      "reason": "STALE",
+      "guard": "relevant input revision changed"
+    }
+  ],
+  "rules": [
+    "Reject unspecified transitions; duplicate idempotent events no-op only if same identity/payload.",
+    "All ACTIVE self-transitions must match current run and allowed operation substep; waiting is not permission.",
+    "All mutations bind actor, project, stage instance, revision and run when applicable.",
+    "FINISHED only means documentation validation, never research evidence or approval.",
+    "Persist errors with code/retryable/safe message/run ID; HOLD is not ERROR."
+  ]
+}

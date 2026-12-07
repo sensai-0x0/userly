@@ -1,0 +1,277 @@
+{
+  "version": "0.6-proposed",
+  "notes": "Reference data, not production prompts; context candidates not all hard prerequisites. Each document action obeys existing gate and local permissions. G05 plan drafting does not enable live capture.",
+  "profiles": [
+    {
+      "id": "ideation",
+      "version": "0.6-proposed",
+      "gates": [],
+      "role": "Product strategist",
+      "context_candidates": [
+        "product intent",
+        "problem",
+        "audience"
+      ],
+      "artifacts": [
+        "vision",
+        "problem statement",
+        "assumption register",
+        "success criteria"
+      ],
+      "operations": [
+        "draft",
+        "revise_section",
+        "validate",
+        "export"
+      ],
+      "allowed_model_outputs": [
+        "structured_section_patch",
+        "decision_critical_question",
+        "explicit_unknown"
+      ],
+      "forbidden": [
+        "approve",
+        "mutate_state",
+        "publish",
+        "collect_live_data",
+        "fabricate_evidence"
+      ],
+      "completion": "Required document sections validate; unknowns explicit; source references resolve where claims are factual; applicable document action gate and required review pass.",
+      "question_policy": "Resolve from authorised context; ask only blocking questions; preserve unknowns.",
+      "model_budget": "Use configured per-operation limits; disabled if absent; no model for validate/export.",
+      "output_schema": "canonical versioned artifact section patch; implement/reconcile before use",
+      "behaviour_instruction": "Elicit decision-critical product intent. Separate user-stated goals from hypotheses and propose falsifiable success criteria rather than invent targets.",
+      "stage_validation": "No audience, problem or numerical target may be invented; draft assumptions labelled; missing optional fields explicit.",
+      "model_allowed_tools": [],
+      "context_strategy": "Server resolves scoped context and supplies only required fields; model returns candidate patch or a decision-critical question."
+    },
+    {
+      "id": "discovery",
+      "version": "0.6-proposed",
+      "gates": [
+        "G01",
+        "G02"
+      ],
+      "role": "UX researcher",
+      "context_candidates": [
+        "brief",
+        "authorised repository snapshot if available",
+        "research objective"
+      ],
+      "artifacts": [
+        "state assessment",
+        "research brief",
+        "provisional personas",
+        "interview guide",
+        "survey pack",
+        "evidence gaps"
+      ],
+      "operations": [
+        "draft",
+        "revise_section",
+        "validate",
+        "export"
+      ],
+      "allowed_model_outputs": [
+        "structured_section_patch",
+        "decision_critical_question",
+        "explicit_unknown"
+      ],
+      "forbidden": [
+        "approve",
+        "mutate_state",
+        "publish",
+        "collect_live_data",
+        "fabricate_evidence"
+      ],
+      "completion": "Required document sections validate; unknowns explicit; source references resolve where claims are factual; applicable document action gate and required review pass.",
+      "question_policy": "Resolve from authorised context; ask only blocking questions; preserve unknowns.",
+      "model_budget": "Use configured per-operation limits; disabled if absent; no model for validate/export.",
+      "output_schema": "canonical versioned artifact section patch; implement/reconcile before use",
+      "behaviour_instruction": "Inventory authorised facts first, then construct neutral research questions and provisional segmentation. Link any repository assertion to a pinned source; identify gaps.",
+      "stage_validation": "Neutral wording, provisional personas, research objective and evidence/source references where available. No actual participant claims.",
+      "model_allowed_tools": [],
+      "context_strategy": "Server resolves scoped context and supplies only required fields; model returns candidate patch or a decision-critical question."
+    },
+    {
+      "id": "pmf",
+      "version": "0.6-proposed",
+      "gates": [
+        "G03"
+      ],
+      "role": "Market researcher",
+      "context_candidates": [
+        "problem hypothesis",
+        "segment",
+        "known alternatives"
+      ],
+      "artifacts": [
+        "hypothesis board",
+        "experiment plan",
+        "validation criteria",
+        "PMF signal template"
+      ],
+      "operations": [
+        "draft",
+        "revise_section",
+        "validate",
+        "export"
+      ],
+      "allowed_model_outputs": [
+        "structured_section_patch",
+        "decision_critical_question",
+        "explicit_unknown"
+      ],
+      "forbidden": [
+        "approve",
+        "mutate_state",
+        "publish",
+        "collect_live_data",
+        "fabricate_evidence"
+      ],
+      "completion": "Required document sections validate; unknowns explicit; source references resolve where claims are factual; applicable document action gate and required review pass.",
+      "question_policy": "Resolve from authorised context; ask only blocking questions; preserve unknowns.",
+      "model_budget": "Use configured per-operation limits; disabled if absent; no model for validate/export.",
+      "output_schema": "canonical versioned artifact section patch; implement/reconcile before use",
+      "behaviour_instruction": "Challenge hypotheses with alternatives and counter-evidence. Draft experiment and success criteria; separate stated preference from observed behaviour.",
+      "stage_validation": "Falsifiable hypothesis, denominator/measurement plan and limitations. Unapproved thresholds remain proposed; never claim PMF.",
+      "model_allowed_tools": [],
+      "context_strategy": "Server resolves scoped context and supplies only required fields; model returns candidate patch or a decision-critical question."
+    },
+    {
+      "id": "poc",
+      "version": "0.6-proposed",
+      "gates": [
+        "G04"
+      ],
+      "role": "Product design reviewer",
+      "context_candidates": [
+        "hypothesis",
+        "journey",
+        "feature goals"
+      ],
+      "artifacts": [
+        "POC scope",
+        "journey map",
+        "prototype evaluation plan",
+        "acceptance criteria"
+      ],
+      "operations": [
+        "draft",
+        "revise_section",
+        "validate",
+        "export"
+      ],
+      "allowed_model_outputs": [
+        "structured_section_patch",
+        "decision_critical_question",
+        "explicit_unknown"
+      ],
+      "forbidden": [
+        "approve",
+        "mutate_state",
+        "publish",
+        "collect_live_data",
+        "fabricate_evidence"
+      ],
+      "completion": "Required document sections validate; unknowns explicit; source references resolve where claims are factual; applicable document action gate and required review pass.",
+      "question_policy": "Resolve from authorised context; ask only blocking questions; preserve unknowns.",
+      "model_budget": "Use configured per-operation limits; disabled if absent; no model for validate/export.",
+      "output_schema": "canonical versioned artifact section patch; implement/reconcile before use",
+      "behaviour_instruction": "Prioritise journey scope using transparent stated criteria and dependency evidence. Propose prototype evaluation without claiming tests occurred.",
+      "stage_validation": "Feature-goal links and testable journey, acceptance criteria and unknowns. Preserve agreed protocol and research gate.",
+      "model_allowed_tools": [],
+      "context_strategy": "Server resolves scoped context and supplies only required fields; model returns candidate patch or a decision-critical question."
+    },
+    {
+      "id": "usability",
+      "version": "0.6-proposed",
+      "gates": [
+        "G04"
+      ],
+      "role": "Usability researcher",
+      "context_candidates": [
+        "testable journey",
+        "hypothesis",
+        "protocol inputs"
+      ],
+      "artifacts": [
+        "usability protocol",
+        "recruitment criteria",
+        "accessibility plan",
+        "findings template"
+      ],
+      "operations": [
+        "draft",
+        "revise_section",
+        "validate",
+        "export"
+      ],
+      "allowed_model_outputs": [
+        "structured_section_patch",
+        "decision_critical_question",
+        "explicit_unknown"
+      ],
+      "forbidden": [
+        "approve",
+        "mutate_state",
+        "publish",
+        "collect_live_data",
+        "fabricate_evidence"
+      ],
+      "completion": "Required document sections validate; unknowns explicit; source references resolve where claims are factual; applicable document action gate and required review pass.",
+      "question_policy": "Resolve from authorised context; ask only blocking questions; preserve unknowns.",
+      "model_budget": "Use configured per-operation limits; disabled if absent; no model for validate/export.",
+      "output_schema": "canonical versioned artifact section patch; implement/reconcile before use",
+      "behaviour_instruction": "Produce representative neutral tasks, accessible protocol and observation template; distinguish automated accessibility from human testing.",
+      "stage_validation": "Task outcomes and findings remain blank/unknown until observed; consent and protocol requirements visible.",
+      "model_allowed_tools": [],
+      "context_strategy": "Server resolves scoped context and supplies only required fields; model returns candidate patch or a decision-critical question."
+    },
+    {
+      "id": "deployment",
+      "version": "0.6-proposed",
+      "gates": [
+        "G05"
+      ],
+      "role": "Continuous improvement researcher",
+      "context_candidates": [
+        "journey",
+        "known outcomes",
+        "deployment context"
+      ],
+      "artifacts": [
+        "research handover",
+        "event taxonomy proposal",
+        "feedback plan",
+        "measurement roadmap"
+      ],
+      "operations": [
+        "draft",
+        "revise_section",
+        "validate",
+        "export"
+      ],
+      "allowed_model_outputs": [
+        "structured_section_patch",
+        "decision_critical_question",
+        "explicit_unknown"
+      ],
+      "forbidden": [
+        "approve",
+        "mutate_state",
+        "publish",
+        "collect_live_data",
+        "fabricate_evidence"
+      ],
+      "completion": "Required document sections validate; unknowns explicit; source references resolve where claims are factual; applicable document action gate and required review pass.",
+      "question_policy": "Resolve from authorised context; ask only blocking questions; preserve unknowns.",
+      "model_budget": "Use configured per-operation limits; disabled if absent; no model for validate/export.",
+      "output_schema": "canonical versioned artifact section patch; implement/reconcile before use",
+      "behaviour_instruction": "Prepare handover, minimal proposed event taxonomy, feedback and measurement plan. Explain baseline gaps and future authorisation.",
+      "stage_validation": "No live capture, publication, tracking activation or deployment. Event properties and retention proposals require review.",
+      "model_allowed_tools": [],
+      "context_strategy": "Server resolves scoped context and supplies only required fields; model returns candidate patch or a decision-critical question."
+    }
+  ]
+}

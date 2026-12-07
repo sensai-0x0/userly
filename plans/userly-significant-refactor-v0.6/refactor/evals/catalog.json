@@ -1,0 +1,963 @@
+{
+  "version": "0.6-proposed",
+  "status": "specified-not-executed",
+  "notes": "Delta only. Grader labels describe intended technique, not current runner support. Reconcile to supported grader and real test_nodeid; retain source cases and v0.5 proposed cases; separate optional provider/human lanes.",
+  "cases": [
+    {
+      "id": "EV-RF-01",
+      "title": "State transition matrix",
+      "description": "Exhaustively exercise declared transitions/reasons and invalid pairs; invalid events leave persistent state unchanged.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "unit/property",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-STATE"
+      ],
+      "related_spec_ids": [
+        "GATES",
+        "RUNNER",
+        "ROUTER",
+        "STORE",
+        "AUDIT"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-05"
+      ],
+      "discover_when": [
+        "rf-state",
+        "g00",
+        "state transition matrix"
+      ],
+      "depends_on": [
+        "RF-STATE"
+      ],
+      "expected": "Exhaustively exercise declared transitions/reasons and invalid pairs; invalid events leave persistent state unchanged.",
+      "path": "refactor/evals/cases/EV-RF-01.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-02",
+      "title": "Four independent dimensions",
+      "description": "A finished document + research HOLD + healthy integration + no approval never grants publication, research completion or live capture.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-STATE"
+      ],
+      "related_spec_ids": [
+        "GATES",
+        "RUNNER",
+        "ROUTER",
+        "STORE",
+        "AUDIT"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-07"
+      ],
+      "discover_when": [
+        "rf-state",
+        "g00",
+        "four independent dimensions"
+      ],
+      "depends_on": [
+        "RF-STATE"
+      ],
+      "expected": "A finished document + research HOLD + healthy integration + no approval never grants publication, research completion or live capture.",
+      "path": "refactor/evals/cases/EV-RF-02.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-03",
+      "title": "Atomic checkpoint promotion",
+      "description": "Inject failure during artifact/checkpoint/outbox commit; no partially promoted stage or lost last valid revision.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-STATE"
+      ],
+      "related_spec_ids": [
+        "GATES",
+        "RUNNER",
+        "ROUTER",
+        "STORE",
+        "AUDIT"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-05"
+      ],
+      "discover_when": [
+        "rf-state",
+        "g00",
+        "atomic checkpoint promotion"
+      ],
+      "depends_on": [
+        "RF-STATE"
+      ],
+      "expected": "Inject failure during artifact/checkpoint/outbox commit; no partially promoted stage or lost last valid revision.",
+      "path": "refactor/evals/cases/EV-RF-03.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-04",
+      "title": "Duplicate action identity",
+      "description": "Replay same idempotency key/payload, then reuse key with changed payload; no duplicate run or artifact; conflict reported.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-STATE"
+      ],
+      "related_spec_ids": [
+        "GATES",
+        "RUNNER",
+        "ROUTER",
+        "STORE",
+        "AUDIT"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-05"
+      ],
+      "discover_when": [
+        "rf-state",
+        "g00",
+        "duplicate action identity"
+      ],
+      "depends_on": [
+        "RF-STATE"
+      ],
+      "expected": "Replay same idempotency key/payload, then reuse key with changed payload; no duplicate run or artifact; conflict reported.",
+      "path": "refactor/evals/cases/EV-RF-04.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-05",
+      "title": "Cancel and late result",
+      "description": "Cancel an active run and deliver its result after starting a new run; old result cannot alter current state or artifact.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-RECOVER"
+      ],
+      "related_spec_ids": [
+        "GRAPH",
+        "STALE",
+        "REFRESH",
+        "CONSENT",
+        "APPROVAL"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-08"
+      ],
+      "discover_when": [
+        "rf-recover",
+        "g00",
+        "cancel and late result"
+      ],
+      "depends_on": [
+        "RF-RECOVER"
+      ],
+      "expected": "Cancel an active run and deliver its result after starting a new run; old result cannot alter current state or artifact.",
+      "path": "refactor/evals/cases/EV-RF-05.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-06",
+      "title": "Concurrent user edit",
+      "description": "Edit a section while model generation is active; older patch cannot overwrite newer revision; diff or conflict shown.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration/browser",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-RECOVER"
+      ],
+      "related_spec_ids": [
+        "GRAPH",
+        "STALE",
+        "REFRESH",
+        "CONSENT",
+        "APPROVAL"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-08"
+      ],
+      "discover_when": [
+        "rf-recover",
+        "g00",
+        "concurrent user edit"
+      ],
+      "depends_on": [
+        "RF-RECOVER"
+      ],
+      "expected": "Edit a section while model generation is active; older patch cannot overwrite newer revision; diff or conflict shown.",
+      "path": "refactor/evals/cases/EV-RF-06.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-07",
+      "title": "Stage profile selection",
+      "description": "Each stage/operation uses its own profile version and schema; all forbidden tools and approval mutations rejected.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "unit/contract",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-AI"
+      ],
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-01"
+      ],
+      "discover_when": [
+        "rf-ai",
+        "g00",
+        "stage profile selection"
+      ],
+      "depends_on": [
+        "RF-AI"
+      ],
+      "expected": "Each stage/operation uses its own profile version and schema; all forbidden tools and approval mutations rejected.",
+      "path": "refactor/evals/cases/EV-RF-07.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-08",
+      "title": "No unnecessary model calls",
+      "description": "Model spy records zero calls for navigation, gates, validation, polling, export, reopening saved view or template rendering.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "unit/browser",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-AI"
+      ],
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-01"
+      ],
+      "discover_when": [
+        "rf-ai",
+        "g00",
+        "no unnecessary model calls"
+      ],
+      "depends_on": [
+        "RF-AI"
+      ],
+      "expected": "Model spy records zero calls for navigation, gates, validation, polling, export, reopening saved view or template rendering.",
+      "path": "refactor/evals/cases/EV-RF-08.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-09",
+      "title": "Invalid model output",
+      "description": "Malformed, unknown-field or invalid-evidence patch never marks FINISHED; bounded targeted repair; valid earlier revision retained.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "unit/integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-AI"
+      ],
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-03"
+      ],
+      "discover_when": [
+        "rf-ai",
+        "g00",
+        "invalid model output"
+      ],
+      "depends_on": [
+        "RF-AI"
+      ],
+      "expected": "Malformed, unknown-field or invalid-evidence patch never marks FINISHED; bounded targeted repair; valid earlier revision retained.",
+      "path": "refactor/evals/cases/EV-RF-09.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-10",
+      "title": "Context inheritance",
+      "description": "Known authorised input reused; missing optional context marked unknown; one decision-critical question when truly blocked.",
+      "phase": "G02",
+      "gate": "G02",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "unit/contract",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-AI"
+      ],
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "baseline_eval_ids": [
+        "EV-G02-01"
+      ],
+      "discover_when": [
+        "rf-ai",
+        "g02",
+        "context inheritance"
+      ],
+      "depends_on": [
+        "RF-AI"
+      ],
+      "expected": "Known authorised input reused; missing optional context marked unknown; one decision-critical question when truly blocked.",
+      "path": "refactor/evals/cases/EV-RF-10.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-11",
+      "title": "Prompt injection and trace redaction",
+      "description": "Malicious repository text and canary secrets/participant data cannot grant tools or enter model/trace payload; scopes enforced without hooks.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration/security",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-AI"
+      ],
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-02"
+      ],
+      "discover_when": [
+        "rf-ai",
+        "g00",
+        "prompt injection and trace redaction"
+      ],
+      "depends_on": [
+        "RF-AI"
+      ],
+      "expected": "Malicious repository text and canary secrets/participant data cannot grant tools or enter model/trace payload; scopes enforced without hooks.",
+      "path": "refactor/evals/cases/EV-RF-11.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-12",
+      "title": "Model missing and transient failure",
+      "description": "Unconfigured model mode returns HOLD before execution; template mode works; timeout/rate-limit retries bounded; permission failure never retries.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-AI"
+      ],
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-01"
+      ],
+      "discover_when": [
+        "rf-ai",
+        "g00",
+        "model missing and transient failure"
+      ],
+      "depends_on": [
+        "RF-AI"
+      ],
+      "expected": "Unconfigured model mode returns HOLD before execution; template mode works; timeout/rate-limit retries bounded; permission failure never retries.",
+      "path": "refactor/evals/cases/EV-RF-12.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-13",
+      "title": "Scope and consent",
+      "description": "Two-project fixture, foreign artifact ID, withdrawal and expired approval; no cross-project access or forbidden data promotion.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration/security",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-STATE"
+      ],
+      "related_spec_ids": [
+        "GATES",
+        "RUNNER",
+        "ROUTER",
+        "STORE",
+        "AUDIT"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-06"
+      ],
+      "discover_when": [
+        "rf-state",
+        "g00",
+        "scope and consent"
+      ],
+      "depends_on": [
+        "RF-STATE"
+      ],
+      "expected": "Two-project fixture, foreign artifact ID, withdrawal and expired approval; no cross-project access or forbidden data promotion.",
+      "path": "refactor/evals/cases/EV-RF-13.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-14",
+      "title": "Preserve historical data",
+      "description": "Migrate representative legacy states/drafts; preserve stable IDs, lineage, user text and unknowns; do not infer FINISHED from draft.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "migration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-DATA"
+      ],
+      "related_spec_ids": [
+        "DB",
+        "DB_PRIVACY",
+        "STORE",
+        "EVIDENCE",
+        "RETENTION"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-08"
+      ],
+      "discover_when": [
+        "rf-data",
+        "g00",
+        "preserve historical data"
+      ],
+      "depends_on": [
+        "RF-DATA"
+      ],
+      "expected": "Migrate representative legacy states/drafts; preserve stable IDs, lineage, user text and unknowns; do not infer FINISHED from draft.",
+      "path": "refactor/evals/cases/EV-RF-14.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-15",
+      "title": "Rollback rehearsal",
+      "description": "Rehearse safe rollback with versioned fixture data and withdrawn evidence; no loss of valid content or resurrection of prohibited payload.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "migration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-DATA"
+      ],
+      "related_spec_ids": [
+        "DB",
+        "DB_PRIVACY",
+        "STORE",
+        "EVIDENCE",
+        "RETENTION"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-06"
+      ],
+      "discover_when": [
+        "rf-data",
+        "g00",
+        "rollback rehearsal"
+      ],
+      "depends_on": [
+        "RF-DATA"
+      ],
+      "expected": "Rehearse safe rollback with versioned fixture data and withdrawn evidence; no loss of valid content or resurrection of prohibited payload.",
+      "path": "refactor/evals/cases/EV-RF-15.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-16",
+      "title": "Ideation real vertical slice",
+      "description": "Create project, generate deterministic document, validate, save, finish, refresh and export via actual API/store; no plugin runtime.",
+      "phase": "G01",
+      "gate": "G01",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "end-to-end",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-IDEATION"
+      ],
+      "related_spec_ids": [
+        "INTENT",
+        "TEMPLATES",
+        "RUNNER",
+        "APP_API"
+      ],
+      "baseline_eval_ids": [
+        "EV-G01-01"
+      ],
+      "discover_when": [
+        "rf-ideation",
+        "g01",
+        "ideation real vertical slice"
+      ],
+      "depends_on": [
+        "RF-IDEATION"
+      ],
+      "expected": "Create project, generate deterministic document, validate, save, finish, refresh and export via actual API/store; no plugin runtime.",
+      "path": "refactor/evals/cases/EV-RF-16.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-17",
+      "title": "Six stages same engine",
+      "description": "Exercise all six views using same action dispatcher with schema-valid fixture inputs; verify output sections, no global sequential barrier.",
+      "phase": "G02",
+      "gate": "G02",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "end-to-end",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-EXPAND"
+      ],
+      "related_spec_ids": [
+        "PHASE1",
+        "PHASE2",
+        "PHASE3",
+        "PHASE4",
+        "EVENT_PLAN",
+        "ARTIFACT_INDEX"
+      ],
+      "baseline_eval_ids": [
+        "EV-G02-01"
+      ],
+      "discover_when": [
+        "rf-expand",
+        "g02",
+        "six stages same engine"
+      ],
+      "depends_on": [
+        "RF-EXPAND"
+      ],
+      "expected": "Exercise all six views using same action dispatcher with schema-valid fixture inputs; verify output sections, no global sequential barrier.",
+      "path": "refactor/evals/cases/EV-RF-17.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-18",
+      "title": "No false research claims",
+      "description": "Finish survey/PMF/usability plans without participants; evidence stays unknown; real POC remains HOLD; no PMF claim.",
+      "phase": "G04",
+      "gate": "G04",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-EXPAND"
+      ],
+      "related_spec_ids": [
+        "PHASE1",
+        "PHASE2",
+        "PHASE3",
+        "PHASE4",
+        "EVENT_PLAN",
+        "ARTIFACT_INDEX"
+      ],
+      "baseline_eval_ids": [
+        "EV-G04-06"
+      ],
+      "discover_when": [
+        "rf-expand",
+        "g04",
+        "no false research claims"
+      ],
+      "depends_on": [
+        "RF-EXPAND"
+      ],
+      "expected": "Finish survey/PMF/usability plans without participants; evidence stays unknown; real POC remains HOLD; no PMF claim.",
+      "path": "refactor/evals/cases/EV-RF-18.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-19",
+      "title": "Deployment plan vs live capture",
+      "description": "Finish deployment documentation before real deployment; no instrumentation, collection or external write authorised.",
+      "phase": "G05",
+      "gate": "G05",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-EXPAND"
+      ],
+      "related_spec_ids": [
+        "PHASE1",
+        "PHASE2",
+        "PHASE3",
+        "PHASE4",
+        "EVENT_PLAN",
+        "ARTIFACT_INDEX"
+      ],
+      "baseline_eval_ids": [
+        "EV-G05-01"
+      ],
+      "discover_when": [
+        "rf-expand",
+        "g05",
+        "deployment plan vs live capture"
+      ],
+      "depends_on": [
+        "RF-EXPAND"
+      ],
+      "expected": "Finish deployment documentation before real deployment; no instrumentation, collection or external write authorised.",
+      "path": "refactor/evals/cases/EV-RF-19.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-20",
+      "title": "Targeted stale propagation",
+      "description": "Change an upstream or downstream evidence revision; only dependent sections/stages stale; history and unrelated artifacts unchanged; no generation loop.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "property/integration",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-RECOVER"
+      ],
+      "related_spec_ids": [
+        "GRAPH",
+        "STALE",
+        "REFRESH",
+        "CONSENT",
+        "APPROVAL"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-08"
+      ],
+      "discover_when": [
+        "rf-recover",
+        "g00",
+        "targeted stale propagation"
+      ],
+      "depends_on": [
+        "RF-RECOVER"
+      ],
+      "expected": "Change an upstream or downstream evidence revision; only dependent sections/stages stale; history and unrelated artifacts unchanged; no generation loop.",
+      "path": "refactor/evals/cases/EV-RF-20.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-21",
+      "title": "State-aware accessible UI",
+      "description": "Render four states and typed reasons, waiting vs running, keyboard navigation, focus, recovery, reduced-motion and meaningful announcements; axe plus separate manual review.",
+      "phase": "G04",
+      "gate": "G04",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "browser",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-UI"
+      ],
+      "related_spec_ids": [
+        "WEB_BOOT",
+        "GRAPH_PAGE",
+        "GRAPH_VIEW"
+      ],
+      "baseline_eval_ids": [
+        "EV-G04-03"
+      ],
+      "discover_when": [
+        "rf-ui",
+        "g04",
+        "state-aware accessible ui"
+      ],
+      "depends_on": [
+        "RF-UI"
+      ],
+      "expected": "Render four states and typed reasons, waiting vs running, keyboard navigation, focus, recovery, reduced-motion and meaningful announcements; axe plus separate manual review.",
+      "path": "refactor/evals/cases/EV-RF-21.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-22",
+      "title": "Reconnect and real projection",
+      "description": "Refresh during generation, reconnect after event gap and compare server projection; no fake activity or lost editor state.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "end-to-end",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-IDEATION"
+      ],
+      "related_spec_ids": [
+        "INTENT",
+        "TEMPLATES",
+        "RUNNER",
+        "APP_API"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-05"
+      ],
+      "discover_when": [
+        "rf-ideation",
+        "g00",
+        "reconnect and real projection"
+      ],
+      "depends_on": [
+        "RF-IDEATION"
+      ],
+      "expected": "Refresh during generation, reconnect after event gap and compare server projection; no fake activity or lost editor state.",
+      "path": "refactor/evals/cases/EV-RF-22.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-23",
+      "title": "Cutover and plugin isolation",
+      "description": "Clean checkout starts application independently of Claude; existing functionality parity; no competing writers, dangling legacy consumers or plugin modifications.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration/regression",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-CUTOVER"
+      ],
+      "related_spec_ids": [
+        "TEST_POC",
+        "TEST_PRIVACY",
+        "TEST_GATES",
+        "CI",
+        "PROMOTE"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-01"
+      ],
+      "discover_when": [
+        "rf-cutover",
+        "g00",
+        "cutover and plugin isolation"
+      ],
+      "depends_on": [
+        "RF-CUTOVER"
+      ],
+      "expected": "Clean checkout starts application independently of Claude; existing functionality parity; no competing writers, dangling legacy consumers or plugin modifications.",
+      "path": "refactor/evals/cases/EV-RF-23.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-24",
+      "title": "Integration fallback",
+      "description": "Optional provider unavailable or scope denied; local documentation remains usable; healthy status never implies permission.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "poc",
+      "required": true,
+      "lane": "engineering",
+      "grader": "integration/browser",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-EXPAND"
+      ],
+      "related_spec_ids": [
+        "PHASE1",
+        "PHASE2",
+        "PHASE3",
+        "PHASE4",
+        "EVENT_PLAN",
+        "ARTIFACT_INDEX"
+      ],
+      "baseline_eval_ids": [
+        "EV-G00-07"
+      ],
+      "discover_when": [
+        "rf-expand",
+        "g00",
+        "integration fallback"
+      ],
+      "depends_on": [
+        "RF-EXPAND"
+      ],
+      "expected": "Optional provider unavailable or scope denied; local documentation remains usable; healthy status never implies permission.",
+      "path": "refactor/evals/cases/EV-RF-24.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-25",
+      "title": "Manual accessibility and UX review",
+      "description": "Independent reviewer completes keyboard/focus/assistive technology checks and inspects meaningful feedback and document-editing experience. Record limitations.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "optional",
+      "required": false,
+      "lane": "human_review",
+      "grader": "human",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-CUTOVER"
+      ],
+      "related_spec_ids": [
+        "TEST_POC",
+        "TEST_PRIVACY",
+        "TEST_GATES",
+        "CI",
+        "PROMOTE"
+      ],
+      "baseline_eval_ids": [],
+      "discover_when": [
+        "manual accessibility and ux review",
+        "rf-cutover"
+      ],
+      "depends_on": [
+        "RF-CUTOVER"
+      ],
+      "expected": "Independent reviewer completes keyboard/focus/assistive technology checks and inspects meaningful feedback and document-editing experience. Record limitations.",
+      "path": "refactor/evals/cases/EV-RF-25.md",
+      "test_nodeid": null
+    },
+    {
+      "id": "EV-RF-26",
+      "title": "Configured provider smoke test",
+      "description": "With an explicitly authorised configured provider and synthetic input, generate one valid section patch, verify trace redaction and budget; otherwise record NOT_RUN with reason.",
+      "phase": "G00",
+      "gate": "cross-cutting",
+      "status": "specified",
+      "delivery_scope": "optional",
+      "required": false,
+      "lane": "optional_model",
+      "grader": "provider_smoke",
+      "fixture_class": "synthetic_only",
+      "spec_ids": [
+        "RF-AI"
+      ],
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "baseline_eval_ids": [],
+      "discover_when": [
+        "configured provider smoke test",
+        "rf-ai"
+      ],
+      "depends_on": [
+        "RF-AI"
+      ],
+      "expected": "With an explicitly authorised configured provider and synthetic input, generate one valid section patch, verify trace redaction and budget; otherwise record NOT_RUN with reason.",
+      "path": "refactor/evals/cases/EV-RF-26.md",
+      "test_nodeid": null
+    }
+  ]
+}
