@@ -5,6 +5,7 @@ import { EvidenceRegister } from '../packages/research-engine/src/schemas/eviden
 import { FeedbackEvent } from 'sensai-uiux/src/schemas/feedback';
 import { ReviewRecord } from 'sensai-uiux/src/schemas/review';
 import { httpContract } from '../src/workflow/http-contracts.ts';
+import { impactContract } from '../src/workflow/impact.ts';
 import { principalConfig } from '../server/auth.ts';
 import {
   apiContract, artifactSchema, consentSchema, projectSchema, suggestionOutput,
@@ -12,6 +13,7 @@ import {
 
 const contract = {
   http: httpContract(),
+  impact: impactContract(),
   research: {
     contextDraft: z.toJSONSchema(ResearchContextDraft),
     context: z.toJSONSchema(ResearchContext),

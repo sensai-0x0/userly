@@ -1,0 +1,500 @@
+{
+  "scenario": "intent-drafted",
+  "description": "The product intent is drafted and awaits independent review.",
+  "synthetic": true,
+  "trace": {
+    "contractVersion": "impact-1",
+    "projectId": "impact-fixture",
+    "mode": "fixture",
+    "revision": 1,
+    "evaluatedAt": "2026-01-01T00:00:00.000Z",
+    "role": "author",
+    "nodes": [
+      {
+        "step": "intent",
+        "label": "Product intent",
+        "purpose": "The decision this research informs, its problem and journey.",
+        "execution": "ACTIVE",
+        "readiness": "PENDING",
+        "evidenceSupport": "UNASSESSED",
+        "review": "IN_REVIEW",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Some artifacts on this step are recorded and others are still open.",
+          "readiness": "Waiting for an independent reviewer.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "An independent reviewer can review it now.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [],
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "kind": "research_intent",
+            "phase": "ideation",
+            "revision": 1,
+            "digest": "f35bb728d6ac8a52eaee2b64d804fb3ce3def43d079c4c05658fce04b4c40859",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "IN_REVIEW",
+            "freshness": "CURRENT",
+            "inputs": [],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": [
+          {
+            "action": "agree_research_direction",
+            "phase": "ideation",
+            "stage": "finalise",
+            "role": "reviewer",
+            "artifact": "research_intent",
+            "enabled": false,
+            "unavailableBecause": "Needs an independent human reviewer."
+          }
+        ]
+      },
+      {
+        "step": "assumptions",
+        "label": "Assumptions",
+        "purpose": "A falsifiable hypothesis and how it will be measured.",
+        "execution": "INACTIVE",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "An author can record the next artifact now.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": [
+          {
+            "action": "draft_experiment",
+            "phase": "pmf",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "pmf_experiment",
+            "enabled": true,
+            "unavailableBecause": null
+          }
+        ]
+      },
+      {
+        "step": "research_plan",
+        "label": "Research plan",
+        "purpose": "Approved instruments and protocols. Plans are not evidence.",
+        "execution": "INACTIVE",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "An author can record the next artifact now.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent",
+          "delivery"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current build receipt (Delivery).",
+            "step": "delivery",
+            "kinds": [
+              "build_receipt"
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "action": "draft_instrument",
+            "phase": "survey",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "survey_instrument",
+            "enabled": true,
+            "unavailableBecause": null
+          },
+          {
+            "action": "draft_usability_protocol",
+            "phase": "usability",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "usability_protocol",
+            "enabled": false,
+            "unavailableBecause": "Needs a reviewed, current build receipt."
+          }
+        ]
+      },
+      {
+        "step": "evidence",
+        "label": "Evidence",
+        "purpose": "Reviewed readouts of collected research.",
+        "execution": "INACTIVE",
+        "readiness": "BLOCKED",
+        "evidenceSupport": "UNSUPPORTED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "User survey must reach \"collection approved\" before the survey readout can be recorded. PMF exploration must reach \"experiment reviewed\" before the pmf readout can be recorded. Usability research must reach \"sessions approved\" before the usability readout can be recorded.",
+          "evidenceSupport": "No readouts are recorded.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "assumptions",
+          "research_plan",
+          "delivery"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "User survey must reach \"collection approved\" before the survey readout can be recorded.",
+            "step": "research_plan",
+            "kinds": [
+              "survey_instrument"
+            ]
+          },
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "PMF exploration must reach \"experiment reviewed\" before the pmf readout can be recorded.",
+            "step": "assumptions",
+            "kinds": [
+              "pmf_experiment"
+            ]
+          },
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "Usability research must reach \"sessions approved\" before the usability readout can be recorded.",
+            "step": "research_plan",
+            "kinds": [
+              "usability_protocol"
+            ]
+          }
+        ],
+        "actions": []
+      },
+      {
+        "step": "decision",
+        "label": "Product decision",
+        "purpose": "A reviewed report whose findings cite evidence.",
+        "execution": "INACTIVE",
+        "readiness": "BLOCKED",
+        "evidenceSupport": "UNASSESSED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "Needs a reviewed, current survey readout (Evidence). Needs a reviewed, current usability readout (Evidence).",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "evidence"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current survey readout (Evidence).",
+            "step": "evidence",
+            "kinds": [
+              "survey_readout"
+            ]
+          },
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current usability readout (Evidence).",
+            "step": "evidence",
+            "kinds": [
+              "usability_readout"
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "action": "draft_ux_report",
+            "phase": "synthesis",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "ux_report",
+            "enabled": false,
+            "unavailableBecause": "Needs a reviewed, current survey readout, usability readout."
+          }
+        ]
+      },
+      {
+        "step": "engineering_change",
+        "label": "Engineering change",
+        "purpose": "Pinned code, the design and the change handed to engineering.",
+        "execution": "INACTIVE",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "An author can record the next artifact now.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent",
+          "decision"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "Design must reach \"brief drafted\" before the prototype can be recorded.",
+            "step": null,
+            "kinds": [
+              "design_brief"
+            ]
+          },
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current snapshot (Engineering change).",
+            "step": null,
+            "kinds": [
+              "snapshot"
+            ]
+          },
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current prototype (Engineering change).",
+            "step": null,
+            "kinds": [
+              "prototype"
+            ]
+          },
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "UX research synthesis must reach \"report reviewed\" before the followup draft can be recorded.",
+            "step": "decision",
+            "kinds": [
+              "ux_report"
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "action": "record_snapshot",
+            "phase": "context",
+            "stage": "execute",
+            "role": "author",
+            "artifact": "snapshot",
+            "enabled": true,
+            "unavailableBecause": null
+          },
+          {
+            "action": "draft_design_brief",
+            "phase": "design",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "design_brief",
+            "enabled": true,
+            "unavailableBecause": null
+          },
+          {
+            "action": "draft_development_handoff",
+            "phase": "development",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "development_handoff",
+            "enabled": false,
+            "unavailableBecause": "Needs a reviewed, current snapshot, prototype."
+          }
+        ]
+      },
+      {
+        "step": "delivery",
+        "label": "Delivery",
+        "purpose": "Recorded builds and deployments with commits and verification.",
+        "execution": "INACTIVE",
+        "readiness": "BLOCKED",
+        "evidenceSupport": "UNASSESSED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "Development must reach \"handoff drafted\" before the build receipt can be recorded. Needs a reviewed, current research intent (Product intent). Needs a reviewed, current pmf readout (Evidence). Needs a reviewed, current build receipt (Delivery). Needs a reviewed, current followup draft (Engineering change). Deployment must reach \"plan approved\" before the deployment receipt can be recorded.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent",
+          "evidence",
+          "engineering_change"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "Development must reach \"handoff drafted\" before the build receipt can be recorded.",
+            "step": "engineering_change",
+            "kinds": [
+              "development_handoff"
+            ]
+          },
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current research intent (Product intent).",
+            "step": "intent",
+            "kinds": [
+              "research_intent"
+            ]
+          },
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current pmf readout (Evidence).",
+            "step": "evidence",
+            "kinds": [
+              "pmf_readout"
+            ]
+          },
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current build receipt (Delivery).",
+            "step": null,
+            "kinds": [
+              "build_receipt"
+            ]
+          },
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current followup draft (Engineering change).",
+            "step": "engineering_change",
+            "kinds": [
+              "followup_draft"
+            ]
+          },
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "Deployment must reach \"plan approved\" before the deployment receipt can be recorded.",
+            "step": null,
+            "kinds": [
+              "deployment_plan"
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "action": "draft_deployment_plan",
+            "phase": "deployment",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "deployment_plan",
+            "enabled": false,
+            "unavailableBecause": "Needs a reviewed, current research intent, pmf readout, build receipt, followup draft."
+          }
+        ]
+      },
+      {
+        "step": "outcome",
+        "label": "Measured outcome",
+        "purpose": "How the shipped change is measured, and what was observed.",
+        "execution": "INACTIVE",
+        "readiness": "BLOCKED",
+        "evidenceSupport": "UNASSESSED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "DISCONNECTED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "Needs a reviewed, current ux report (Product decision). No analytics source is connected, so outcomes cannot be measured here.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "No analytics source is connected."
+        },
+        "dependsOn": [
+          "decision",
+          "delivery"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current ux report (Product decision).",
+            "step": "decision",
+            "kinds": [
+              "ux_report"
+            ]
+          },
+          {
+            "code": "NOT_CONNECTED",
+            "message": "No analytics source is connected, so outcomes cannot be measured here.",
+            "step": null,
+            "kinds": []
+          }
+        ],
+        "actions": [
+          {
+            "action": "draft_event_plan",
+            "phase": "live",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "live_plan",
+            "enabled": false,
+            "unavailableBecause": "Needs a reviewed, current ux report."
+          }
+        ]
+      }
+    ],
+    "recommended": {
+      "step": "assumptions",
+      "action": "draft_experiment",
+      "role": "author",
+      "reason": "An author can record the next artifact now."
+    },
+    "counts": {
+      "finished": 0,
+      "ready": 3,
+      "pending": 1,
+      "blocked": 4,
+      "stale": 0
+    }
+  }
+}

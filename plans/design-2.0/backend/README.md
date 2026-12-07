@@ -5,7 +5,7 @@ This directory holds the backend part of the Product Impact upgrade (`plans/desi
 | Phase | Scope | Tasks | Status |
 | --- | --- | --- | --- |
 | [0](phase-0-baseline.md) | Baseline audit and classification | BE-H01 | Done |
-| [1](phase-1-contracts.md) | Trace contracts, state semantics, derivation, fixtures | BE-H02–H04, H10 | Planned |
+| [1](phase-1-contracts.md) | Trace contracts, state semantics, derivation, fixtures | BE-H02–H04, H10 | Done |
 | [2](phase-2-persistence.md) | Versioned workflow migrations, project isolation | BE-H05, H06 | Planned |
 | [3](phase-3-trace-service.md) | Trace service, artifact integration, HTTP routes | BE-H07–H09, H11 | Planned |
 | [4](phase-4-intelligence.md) | Context assembly, generation, structured output, run events | BE-M03–M06 | Planned |

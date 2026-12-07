@@ -1,0 +1,501 @@
+{
+  "scenario": "decision-reviewed",
+  "description": "Evidence is reviewed and the decision report is approved. The follow-up change is next.",
+  "synthetic": true,
+  "trace": {
+    "contractVersion": "impact-1",
+    "projectId": "impact-fixture",
+    "mode": "fixture",
+    "revision": 29,
+    "evaluatedAt": "2026-01-01T00:00:00.000Z",
+    "role": "author",
+    "nodes": [
+      {
+        "step": "intent",
+        "label": "Product intent",
+        "purpose": "The decision this research informs, its problem and journey.",
+        "execution": "FINISHED",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": "APPROVED",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
+          "readiness": "Finished. Later steps can build on it.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "Reviewed at the current digest.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [],
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "kind": "research_intent",
+            "phase": "ideation",
+            "revision": 1,
+            "digest": "f35bb728d6ac8a52eaee2b64d804fb3ce3def43d079c4c05658fce04b4c40859",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": []
+      },
+      {
+        "step": "assumptions",
+        "label": "Assumptions",
+        "purpose": "A falsifiable hypothesis and how it will be measured.",
+        "execution": "FINISHED",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": "APPROVED",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
+          "readiness": "Finished. Later steps can build on it.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "Reviewed at the current digest.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent"
+        ],
+        "artifacts": [
+          {
+            "id": "artifact-5",
+            "kind": "pmf_experiment",
+            "phase": "pmf",
+            "revision": 5,
+            "digest": "146a13cd29300f8003f10836daeadd5a93071e24295886e323b172e41ee2cef0",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-1"
+            ],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": []
+      },
+      {
+        "step": "research_plan",
+        "label": "Research plan",
+        "purpose": "Approved instruments and protocols. Plans are not evidence.",
+        "execution": "FINISHED",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": "APPROVED",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
+          "readiness": "Finished. Later steps can build on it.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "Reviewed at the current digest.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent",
+          "delivery"
+        ],
+        "artifacts": [
+          {
+            "id": "artifact-7",
+            "kind": "survey_instrument",
+            "phase": "survey",
+            "revision": 7,
+            "digest": "b4f10ec739786c2b4742ce9944bbef278affcf9b2e1bfeaa8871257b51397193",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-1"
+            ],
+            "history": []
+          },
+          {
+            "id": "artifact-22",
+            "kind": "usability_protocol",
+            "phase": "usability",
+            "revision": 22,
+            "digest": "0af685a3a055e8dde1d990c625a836dd4493a401fdd88b518484d4af735c1a3e",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-20"
+            ],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": []
+      },
+      {
+        "step": "evidence",
+        "label": "Evidence",
+        "purpose": "Reviewed readouts of collected research.",
+        "execution": "FINISHED",
+        "readiness": "READY",
+        "evidenceSupport": "SUPPORTED",
+        "review": "APPROVED",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
+          "readiness": "Finished. Later steps can build on it.",
+          "evidenceSupport": "Every readout is reviewed, current and backed by valid consent.",
+          "review": "Reviewed at the current digest.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "assumptions",
+          "research_plan",
+          "delivery"
+        ],
+        "artifacts": [
+          {
+            "id": "artifact-11",
+            "kind": "survey_readout",
+            "phase": "survey",
+            "revision": 11,
+            "digest": "4550d1d21c48139e8c55276b10a3124611110035bc083d891e8d63795fa501d7",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-7"
+            ],
+            "history": []
+          },
+          {
+            "id": "artifact-13",
+            "kind": "pmf_readout",
+            "phase": "pmf",
+            "revision": 13,
+            "digest": "dce3fe94249f81c151a04c62d5fb36efa18c283092254dfe7baf23b9dd0c3f4a",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-11",
+              "artifact-5"
+            ],
+            "history": []
+          },
+          {
+            "id": "artifact-26",
+            "kind": "usability_readout",
+            "phase": "usability",
+            "revision": 26,
+            "digest": "422f4d49227c5a5da7464277dd16a8640dfaae5eb87c691a14b20860735bc8e0",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-20",
+              "artifact-22"
+            ],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": []
+      },
+      {
+        "step": "decision",
+        "label": "Product decision",
+        "purpose": "A reviewed report whose findings cite evidence.",
+        "execution": "FINISHED",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": "APPROVED",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
+          "readiness": "Finished. Later steps can build on it.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "Reviewed at the current digest.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "evidence"
+        ],
+        "artifacts": [
+          {
+            "id": "artifact-28",
+            "kind": "ux_report",
+            "phase": "synthesis",
+            "revision": 28,
+            "digest": "6998b32ca347bbdfe10e01864bcaf7af5f83c4f6a298bbbf6467dbf3316e7023",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-11",
+              "artifact-13",
+              "artifact-26"
+            ],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": []
+      },
+      {
+        "step": "engineering_change",
+        "label": "Engineering change",
+        "purpose": "Pinned code, the design and the change handed to engineering.",
+        "execution": "ACTIVE",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": "APPROVED",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Some artifacts on this step are recorded and others are still open.",
+          "readiness": "An author can record the next artifact now.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "Reviewed at the current digest.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent",
+          "decision"
+        ],
+        "artifacts": [
+          {
+            "id": "artifact-3",
+            "kind": "snapshot",
+            "phase": "context",
+            "revision": 3,
+            "digest": "b91804244edff7bba8f5f405746619b1202f16325d82f7883dbb25bc2d0f8585",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-1"
+            ],
+            "history": []
+          },
+          {
+            "id": "artifact-15",
+            "kind": "design_brief",
+            "phase": "design",
+            "revision": 15,
+            "digest": "eff85a3dfd18645f9315b0b1f5540f6b0406f03ec298d54a20363920bc7c676d",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": null,
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-1",
+              "artifact-3"
+            ],
+            "history": []
+          },
+          {
+            "id": "artifact-16",
+            "kind": "prototype",
+            "phase": "design",
+            "revision": 16,
+            "digest": "9535246ff9a301d6fe5a0894618ed4e4c02fa6b3921b5291ae065b7df29df833",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-15"
+            ],
+            "history": []
+          },
+          {
+            "id": "artifact-18",
+            "kind": "development_handoff",
+            "phase": "development",
+            "revision": 18,
+            "digest": "72f98c86a5ef762bd48b19ba6110033ea69580ea8cc653b0d574db66cb02dcec",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": null,
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-16",
+              "artifact-3"
+            ],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [],
+        "actions": [
+          {
+            "action": "draft_followup",
+            "phase": "synthesis",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "followup_draft",
+            "enabled": true,
+            "unavailableBecause": null
+          }
+        ]
+      },
+      {
+        "step": "delivery",
+        "label": "Delivery",
+        "purpose": "Recorded builds and deployments with commits and verification.",
+        "execution": "ACTIVE",
+        "readiness": "BLOCKED",
+        "evidenceSupport": "UNASSESSED",
+        "review": "APPROVED",
+        "freshness": "CURRENT",
+        "integration": "NOT_REQUIRED",
+        "because": {
+          "execution": "Some artifacts on this step are recorded and others are still open.",
+          "readiness": "Needs a reviewed, current followup draft (Engineering change). Deployment must reach \"plan approved\" before the deployment receipt can be recorded.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "Reviewed at the current digest.",
+          "freshness": "Built on current inputs.",
+          "integration": "Recorded manually in Userly."
+        },
+        "dependsOn": [
+          "intent",
+          "evidence",
+          "engineering_change"
+        ],
+        "artifacts": [
+          {
+            "id": "artifact-20",
+            "kind": "build_receipt",
+            "phase": "development",
+            "revision": 20,
+            "digest": "e4ef3bfcd381b44ae0b89a04173f2770ff1c113f1382f38b694ea4988865d706",
+            "author": "fixture-author",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "review": "APPROVED",
+            "freshness": "CURRENT",
+            "inputs": [
+              "artifact-18"
+            ],
+            "history": []
+          }
+        ],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "MISSING_PREREQUISITE",
+            "message": "Needs a reviewed, current followup draft (Engineering change).",
+            "step": "engineering_change",
+            "kinds": [
+              "followup_draft"
+            ]
+          },
+          {
+            "code": "AWAITING_UPSTREAM",
+            "message": "Deployment must reach \"plan approved\" before the deployment receipt can be recorded.",
+            "step": null,
+            "kinds": [
+              "deployment_plan"
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "action": "draft_deployment_plan",
+            "phase": "deployment",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "deployment_plan",
+            "enabled": false,
+            "unavailableBecause": "Needs a reviewed, current followup draft."
+          }
+        ]
+      },
+      {
+        "step": "outcome",
+        "label": "Measured outcome",
+        "purpose": "How the shipped change is measured, and what was observed.",
+        "execution": "INACTIVE",
+        "readiness": "READY",
+        "evidenceSupport": "UNASSESSED",
+        "review": null,
+        "freshness": "UNKNOWN",
+        "integration": "DISCONNECTED",
+        "because": {
+          "execution": "Nothing is recorded on this step yet.",
+          "readiness": "An author can record the next artifact now.",
+          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "review": "No artifact is recorded.",
+          "freshness": "Nothing recorded to judge.",
+          "integration": "No analytics source is connected."
+        },
+        "dependsOn": [
+          "decision",
+          "delivery"
+        ],
+        "artifacts": [],
+        "supersededCount": 0,
+        "blockers": [
+          {
+            "code": "NOT_CONNECTED",
+            "message": "No analytics source is connected, so outcomes cannot be measured here.",
+            "step": null,
+            "kinds": []
+          }
+        ],
+        "actions": [
+          {
+            "action": "draft_event_plan",
+            "phase": "live",
+            "stage": "draft",
+            "role": "author",
+            "artifact": "live_plan",
+            "enabled": true,
+            "unavailableBecause": null
+          }
+        ]
+      }
+    ],
+    "recommended": {
+      "step": "engineering_change",
+      "action": "draft_followup",
+      "role": "author",
+      "reason": "An author can record the next artifact now."
+    },
+    "counts": {
+      "finished": 5,
+      "ready": 2,
+      "pending": 0,
+      "blocked": 1,
+      "stale": 0
+    }
+  }
+}

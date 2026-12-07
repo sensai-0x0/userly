@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts';
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
 import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery } from '../src/workflow/http-contracts.ts';
+import { impactContract } from '../src/workflow/impact.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
@@ -64,7 +65,7 @@ export function createWorkflowServer(
         return send(response, 200, { status: 'ok', policyVersion: workflowVersion });
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts') {
-        return send(response, 200, { ...httpContract(), workflow: apiContract() });
+        return send(response, 200, { ...httpContract(), workflow: apiContract(), impact: impactContract() });
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts/lifecycle') {
         return send(response, 200, lifecycleContract());
