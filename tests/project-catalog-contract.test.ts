@@ -5,7 +5,7 @@ import { newProjectInput, registeredProjectArtifact, userProfileInput } from '..
 
 test('the New Project contract requires intent and leaves project ownership to the server', () => {
   const interview = { key: 'start-1', name: 'Checkout', researchGoal: 'Find where customers abandon checkout',
-    description: null, intendedFramework: null };
+    description: null, development: { frontendFramework: 'Vite', backendFramework: null, frontendLanguage: 'TypeScript', backendLanguage: null } };
   assert.equal(newProjectInput.safeParse(interview).success, true);
   assert.equal(newProjectInput.safeParse({ ...interview, researchGoal: ' ' }).success, false);
   assert.equal(newProjectInput.safeParse({ ...interview, ownerId: 'other' }).success, false);

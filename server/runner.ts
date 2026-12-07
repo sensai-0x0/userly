@@ -4,11 +4,12 @@ import {
   availableActions, eventInput, phaseCommands, phaseStatus, phases, projectInput, transitionsOf,
   type Command, type GateResult, type JournalEntry, type PhaseId, type Project,
 } from '../src/workflow/contracts.ts';
-import { requireHumanApprover, requireProjectScope, toActor, type Principal } from './auth.ts';
+import { newProjectInput } from '../src/workflow/project-catalog.ts';
+import { canCreateCatalogProject, requireHumanApprover, requireProjectScope, toActor, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
 import { assessGate, commandDigest, createProject, evaluateGate } from './gate.ts';
 import { listFindings } from './read-model.ts';
-import { keyConflict, revisionConflict, type AuditRecord, type PageQuery, type WorkflowStore } from './store.ts';
+import { keyConflict, requireStoredProjectScope, revisionConflict, type AuditRecord, type PageQuery, type WorkflowStore } from './store.ts';
 
 export type Clock = () => string;
 
@@ -47,6 +48,16 @@ export class WorkflowRunner {
     const project = createProject(input);
     await this.#store.createProject(project);
     return viewOf(project);
+  }
+
+  createCatalogProject(principal: Principal, body: unknown) {
+    if (!canCreateCatalogProject(principal)) {
+      block('CREATE_PROJECT_DENIED', 'Creating a project requires a personal author credential with scope for new projects.');
+    }
+    if (!this.#store.createCatalogProject) notFound('CATALOG_UNAVAILABLE', 'Project creation is unavailable on this workflow store.');
+    const input = parse(newProjectInput, body);
+    return this.#store.createCatalogProject(input, principal.id, this.#now(), (id) =>
+      createProject({ id, name: input.name, mode: 'research' }));
   }
 
   async getProject(principal: Principal, id: string): Promise<ProjectView> {
@@ -113,7 +124,7 @@ export class WorkflowRunner {
   }
 
   async #load(principal: Principal, id: string): Promise<Project> {
-    requireProjectScope(principal, id);
+    requireStoredProjectScope(this.#store, principal, id);
     const project = await this.#store.findProject(id);
     return project ?? notFound('PROJECT_NOT_FOUND', 'No project has this ID.');
   }

@@ -68,6 +68,7 @@ if (interrupted) console.error('Marked ' + interrupted + ' interrupted documenta
 const server = createWorkflowServer(
   new WorkflowRunner(store), configuration, assistance, stages, () => modelReadiness(modelConfiguration, model !== undefined),
   { tenantId: modelConfiguration.tenantId, store: invocationStore, streams },
+  store.catalog,
 );
 
 server.listen(port, '127.0.0.1', () => {

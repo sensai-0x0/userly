@@ -10,7 +10,7 @@ import { queueInstructionInput } from '../src/workflow/llm-http-contracts.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
 import { provideInputInput, regenerateSectionInput, stageCommandInput } from '../src/workflow/stage-http-contracts.ts';
 import type { Project } from '../src/workflow/contracts.ts';
-import { requireProjectScope, type Principal } from './auth.ts';
+import type { Principal } from './auth.ts';
 import { hashPayload } from './digest.ts';
 import { block, hold, notFound, parse, WorkflowError } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
@@ -20,11 +20,11 @@ import { buildStageView, canonical, loadSnapshot, missingPrerequisites, type Gen
 import type { StageBatch, StageStore } from './stage-store.ts';
 import { invalidationWrites, transitionWrite } from './stage-transitions.ts';
 import type { WorkflowStore } from './store.ts';
-import { keyConflict } from './store.ts';
+import { keyConflict, requireStoredProjectScope } from './store.ts';
 
 export interface StageServiceDeps {
   readonly store: StageStore;
-  readonly projects: Pick<WorkflowStore, 'findProject'>;
+  readonly projects: Pick<WorkflowStore, 'findProject' | 'hasProjectAccess'>;
   readonly provider: GenerationProvider | null;
   readonly model?: StageModel;
   readonly now?: () => string;
@@ -66,7 +66,7 @@ export class StageService {
   }
 
   async project(principal: Principal, id: string): Promise<Project> {
-    requireProjectScope(principal, id);
+    requireStoredProjectScope(this.#projects, principal, id);
     return (await this.#projects.findProject(id)) ?? notFound('PROJECT_NOT_FOUND', 'No project has this ID.');
   }
 

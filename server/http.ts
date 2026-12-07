@@ -12,6 +12,8 @@ import {
   inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize,
 } from './read-model.ts';
 import { WorkflowRunner } from './runner.ts';
+import { isCatalogPath, routeProjectCatalog } from './project-catalog-http.ts';
+import type { SqliteProjectCatalog } from './sqlite-project-catalog.ts';
 import { routeStages } from './stage-http.ts';
 import type { StageService } from './stage-service.ts';
 
@@ -59,6 +61,7 @@ export function createWorkflowServer(
   runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
   readiness: () => ReadinessResponse = () => ({ status: 'ready', model: 'disabled' }),
   llm: LlmHttp | null = null,
+  catalog: SqliteProjectCatalog | null = null,
 ) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
@@ -78,7 +81,8 @@ export function createWorkflowServer(
         return send(response, 200, lifecycleContract());
       }
       const session = url.pathname === apiPrefix + '/session';
-      if (!session && url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
+      const catalogPath = isCatalogPath(url.pathname);
+      if (!session && !catalogPath && url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
         return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
       }
 
@@ -90,6 +94,11 @@ export function createWorkflowServer(
       if (session) {
         if (method !== 'GET') return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
         return send(response, 200, sessionOf(principal));
+      }
+      if (catalogPath) {
+        if (!catalog || !method) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
+        const result = await routeProjectCatalog(catalog, runner, { method, url, principal, principals, readJson: () => readJson(request) });
+        return send(response, result.status, result.body);
       }
       if (method === 'POST' && url.pathname === apiPrefix + '/projects') {
         const body = parse(fixtureProjectInput, await readJson(request));

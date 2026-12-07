@@ -1,24 +1,37 @@
 import { z } from 'zod';
 import { digest, identifier, label, text } from './artifacts.ts';
-import { projectInput, projectSchema } from './contracts.ts';
+import { principalRoles, projectInput, projectSchema } from './contracts.ts';
 
 export const projectCatalogVersion = 'project-catalog-1';
 const timestamp = z.iso.datetime();
+export const developmentPreferences = z.strictObject({
+  frontendFramework: label.nullable(),
+  backendFramework: label.nullable(),
+  frontendLanguage: label.nullable(),
+  backendLanguage: label.nullable(),
+});
 
 export const userProfileInput = z.strictObject({
   displayName: label,
   roleTitle: label.nullable(),
+  development: developmentPreferences,
 });
 export const userProfile = userProfileInput.extend({
   userId: identifier,
   updatedAt: timestamp,
+});
+export const myProfile = z.strictObject({
+  userId: identifier,
+  role: z.enum(principalRoles),
+  canCreateProject: z.boolean(),
+  profile: userProfile.nullable(),
 });
 
 export const projectInterview = z.strictObject({
   name: projectInput.shape.name,
   researchGoal: text,
   description: text.nullable(),
-  intendedFramework: label.nullable(),
+  development: developmentPreferences,
 });
 export const newProjectInput = projectInterview.extend({ key: identifier });
 export const catalogProject = projectInterview.extend({
@@ -34,16 +47,30 @@ export const projectMembership = z.strictObject({
   addedBy: identifier,
   addedAt: timestamp,
 });
+export const projectMembershipInput = z.strictObject({
+  userId: identifier,
+  active: z.boolean(),
+});
 
 export const experimentInput = z.strictObject({
+  key: identifier,
   name: label,
   hypothesis: text.nullable(),
 });
-export const projectExperiment = experimentInput.extend({
+export const projectExperiment = experimentInput.omit({ key: true }).extend({
   id: identifier,
   projectId: identifier,
   createdBy: identifier,
   createdAt: timestamp,
+});
+export const projectCatalogPage = z.strictObject({
+  items: z.array(catalogProject),
+  nextAfter: identifier.nullable(),
+});
+export const projectOverview = z.strictObject({
+  project: catalogProject,
+  members: z.array(projectMembership),
+  experiments: z.array(projectExperiment),
 });
 
 export const registeredProjectArtifact = z.strictObject({
@@ -59,6 +86,7 @@ export const registeredProjectArtifact = z.strictObject({
 });
 
 export type UserProfileInput = z.infer<typeof userProfileInput>;
+export type DevelopmentPreferences = z.infer<typeof developmentPreferences>;
 export type UserProfile = z.infer<typeof userProfile>;
 export type NewProjectInput = z.infer<typeof newProjectInput>;
 export type CatalogProject = z.infer<typeof catalogProject>;
@@ -73,6 +101,7 @@ export function projectCatalogContract() {
     requests: {
       createProject: z.toJSONSchema(newProjectInput),
       updateProfile: z.toJSONSchema(userProfileInput),
+      updateMembership: z.toJSONSchema(projectMembershipInput),
       createExperiment: z.toJSONSchema(experimentInput),
     },
     records: {
@@ -81,6 +110,11 @@ export function projectCatalogContract() {
       membership: z.toJSONSchema(projectMembership),
       experiment: z.toJSONSchema(projectExperiment),
       artifact: z.toJSONSchema(registeredProjectArtifact),
+    },
+    responses: {
+      profile: z.toJSONSchema(myProfile),
+      projects: z.toJSONSchema(projectCatalogPage),
+      overview: z.toJSONSchema(projectOverview),
     },
   };
 }

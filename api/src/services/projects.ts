@@ -1,7 +1,7 @@
 // Projects and phases belong to the workflow server (ADR 0004). These helpers forward the
 // caller's token so scope, role and gate rules are evaluated once, by the owner.
 import { canAccessProject, requireRole, type Role } from '../auth/principal.ts';
-import { notFound } from '../lib/errors.ts';
+import { ApiError, notFound } from '../lib/errors.ts';
 import type { CommandResult, ProjectInput, WorkflowProject } from '../workflow/gateway.ts';
 import type { ActionContext } from './context.ts';
 
@@ -38,6 +38,12 @@ export const submitWorkflowCommand = (ctx: ActionContext, projectId: string, com
  * Scope check for records this service owns, such as a job looked up by id. Out-of-scope records
  * return 404 so ids cannot be probed.
  */
-export function requireScope(ctx: ActionContext, projectId: string, resource: string): void {
+export async function requireScope(ctx: ActionContext, projectId: string, resource: string): Promise<void> {
   if (!canAccessProject(ctx.principal, projectId)) throw notFound(resource);
+  try {
+    await loadProject(ctx, projectId);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) throw notFound(resource);
+    throw error;
+  }
 }
