@@ -8,7 +8,7 @@ States: `BLOCKED`, `READY`, `ACTIVE`, `REVIEW`, `ACCEPTED`. A phase becomes ACCE
 
 | Phase | Title | State | Branch | Record | Blocked by |
 | --- | --- | --- | --- | --- | --- |
-| RF-00 | Preserve and baseline | **ACCEPTED** (two exceptions) | `chore/refactor-baseline` → PR #1 | [phase-00-baseline.md](phase-00-baseline.md) (re-verified 2026-12-08: RD-10, RD-11) | Exceptions: branch protection, other worktrees' dirty state |
+| RF-00 | Preserve and baseline | **ACCEPTED** (two exceptions) | `chore/refactor-baseline` → PR #1 | [phase-00-baseline.md](phase-00-baseline.md) (re-verified 2026-12-08: RD-10, RD-11) | Exceptions: `develop` protection (`main` protected 2026-12-08), other worktrees' dirty state |
 | — | Repair: LLM backend wiring | **ACCEPTED** on evidence | `fix/restore-llm-backend-wiring` → PR #2 | [STATE.md verification](../STATE.md#verification), ledger GC-0011 | — |
 | RF-01 | Reconcile architecture and instruction ownership | **ACCEPTED** (owner instruction to proceed, 2026-12-07) | `docs/architecture-reconciliation` → PR #3 | [phase-01-reconciliation.md](phase-01-reconciliation.md) | — |
 | RF-02 | Integrated data model and contracts | **ACCEPTED** on evidence | `feat/integrated-contracts` | [phase-02-contracts.md](phase-02-contracts.md) | — |
