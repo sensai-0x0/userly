@@ -29,7 +29,7 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 
 ## LLM contract exports
 
-`bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../llm/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
+`bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../plans/.archive/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
 
 ## LLM invocation persistence
 
@@ -41,7 +41,7 @@ The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and
 
 ## Studio intelligence transport
 
-The frontend consumes the backend-owned [BE-02 schemas](../src/workflow/llm-http-contracts.ts) and [synthetic frames](../llm/backend/userly-llm-phases/fixtures/events-v1.json) from commit `b46b65f`. Both files are unchanged from that commit. `bun run --silent contracts` exports the transport under `llm.transport`. The [external research OpenAPI](../api/openapi/external_openapi.yaml) owns the separate Bun/Hono research API. The Node Studio currently publishes JSON Schemas and a route inventory. Production OpenAPI for the Studio LLM routes and their operational semantics belong to BE-08/BE-12.
+The frontend consumes the backend-owned [BE-02 schemas](../src/workflow/llm-http-contracts.ts) and [synthetic frames](../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/events-v1.json) from commit `b46b65f`. Both files are unchanged from that commit. `bun run --silent contracts` exports the transport under `llm.transport`. The [external research OpenAPI](../api/openapi/external_openapi.yaml) owns the separate Bun/Hono research API. The Node Studio currently publishes JSON Schemas and a route inventory. Production OpenAPI for the Studio LLM routes and their operational semantics belong to BE-08/BE-12.
 
 | Boundary | Canonical authority and frontend behavior |
 | --- | --- |

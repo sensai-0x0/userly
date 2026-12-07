@@ -1,6 +1,6 @@
 # ADR 0006 — Userly model gateway boundary
 
-The project owner approved this code and deployment boundary on 2026-12-07. [The backend LLM PRD](../../llm/backend/userly-llm-phases/README.md) supplies requirements and phase gates.
+The project owner approved this code and deployment boundary on 2026-12-07. [The backend LLM PRD](../../plans/.archive/backend/userly-llm-phases/README.md) supplies requirements and phase gates.
 
 ## Decision
 

@@ -7,9 +7,9 @@
 | [Workflow HTTP contract](../CONTRACTS.md#local-http-v1) and [fixture LLM transport](../CONTRACTS.md#fixture-llm-transport) | Scoped bearer roles, revision checks, run commands, streaming, diagnostics, and recovery |
 | [External research API OpenAPI](../../api/openapi/external_openapi.yaml) | The separately owned Bun API and its 33 paths |
 | [Contract exporter](../../scripts/export-contracts.ts) | Canonical workflow, stage, model provider and event JSON Schema |
-| [Versioned event examples](../../llm/backend/userly-llm-phases/fixtures/events-v1.json) | Success, approval-shaped events, cancellation, errors and replay |
-| [Fixture context](../../llm/backend/userly-llm-phases/fixtures/studio-context.json) and [executable client](../../scripts/llm-fixture-journey.ts) | The six-stage local journey using synthetic context |
-| [Evaluations](../../llm/backend/userly-llm-phases/phase-11.md), [threat model](../security/userly-threat-model.md) and [runbook](llm-runbook.md) | Acceptance evidence, operational boundaries and known gaps |
+| [Versioned event examples](../../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/events-v1.json) | Success, approval-shaped events, cancellation, errors and replay |
+| [Fixture context](../../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/studio-context.json) and [executable client](../../scripts/llm-fixture-journey.ts) | The six-stage local journey using synthetic context |
+| [Evaluations](../../plans/.archive/backend/userly-llm-phases/phase-11.md), [threat model](../security/userly-threat-model.md) and [runbook](llm-runbook.md) | Acceptance evidence, operational boundaries and known gaps |
 
 Run `bun run --silent contracts` from the repository root for the complete schema bundle. The workflow process also serves `GET /api/v1/contracts`. From `api/`, `bun run contract:check` compares the two tracked OpenAPI copies to the running API’s route contract.
 

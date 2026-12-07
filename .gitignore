@@ -16,5 +16,7 @@ playwright-report/
 !.env.example
 !.env.example.md
 
+*marketplace/*
+
 # Local Claude Code worktrees
 .claude/worktrees/

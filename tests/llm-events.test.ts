@@ -13,7 +13,7 @@ const cases = z.strictObject({
   reconnect: z.strictObject({
     firstConnection: z.array(llmEvent), lastEventId: lastEventId, secondConnection: z.array(llmEvent),
   }),
-}).parse(JSON.parse(readFileSync(new URL('../llm/backend/userly-llm-phases/fixtures/events-v1.json', import.meta.url), 'utf8')));
+}).parse(JSON.parse(readFileSync(new URL('../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/events-v1.json', import.meta.url), 'utf8')));
 
 function frame(event: LlmEvent, id = event.durability === 'durable' ? String(event.sequence) : '') {
   return (id ? 'id: ' + id + '\r\n' : '') + 'event: ' + event.type + '\r\ndata: ' + JSON.stringify(event) + '\r\n\r\n';

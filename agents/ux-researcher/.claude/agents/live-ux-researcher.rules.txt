@@ -1,0 +1,2 @@
+Keep replay off by default; no instrumentation or real events before human approval.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.

@@ -8,7 +8,7 @@ import { llmProviderVersion, providerRequest, providerResult } from '../server/l
 const fixtures = z.strictObject({
   success: z.array(llmEvent), approval: z.array(llmEvent), cancelled: z.array(llmEvent), error: z.array(llmEvent),
   reconnect: z.strictObject({ firstConnection: z.array(llmEvent), lastEventId: z.string(), secondConnection: z.array(llmEvent) }),
-}).parse(JSON.parse(readFileSync(new URL('../llm/backend/userly-llm-phases/fixtures/events-v1.json', import.meta.url), 'utf8')));
+}).parse(JSON.parse(readFileSync(new URL('../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/events-v1.json', import.meta.url), 'utf8')));
 
 test('event fixtures distinguish durable results from provisional text and approval', () => {
   assert.deepEqual(fixtures.success.map(({ sequence }) => sequence), [1, 2, 3, 4, 5, 6, 7]);

@@ -110,3 +110,12 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
 - **Result:** All eight conflicts are staged; `git diff --diff-filter=U` is empty. `MERGE_HEAD` still exists, so the merge is **not** committed and `develop` has not advanced past `cffa640`. Resolution quality and gates are unverified.
 - **Evidence:** `git rev-parse MERGE_HEAD` = `6fd3b4c`; `git diff --name-only --diff-filter=U` returned nothing; `refs/heads/develop` = `cffa640`.
 - **Next:** Wait for the merge commit, then verify it against G1–G5 and G7 before accepting Wave 5 as landed. If the commit is made without those gates, record it as landed-unverified rather than complete.
+
+### GC-0010 — 2026-12-07T21:10+10:30 — Claude Code — §2, §3, §4, §7 Wave 5, D2, D5, D7
+
+- **Type:** observation — re-baseline for refactor Phase 00; supersedes the ref snapshot in GC-0008/GC-0009
+- **Refs:** `develop` = `origin/develop` = `539d8db`; `main` = `origin/main` = `31e773a`; merge `9b15d2f` (parents `cffa640`, `6fd3b4c`); `stash@{0}` `9563913` unchanged
+- **Action:** Read-only re-run of §2 from the `refactor` worktree (now on `chore/refactor-baseline` from `develop`). Byte-compared the primary checkout against `git archive develop`, wrote and restore-tested an off-Git snapshot of its untracked work, and ran every suite.
+- **Result:** The Wave 5 merge was committed as `9b15d2f` without its gates. It is landed-unverified **with regressions**: root unit tests pass 157/176 on `develop` against 110/110 on `6fd3b4c`, and Chrome Playwright passes 32 and fails 5 (all in `llm-stream.spec.ts`). D2 therefore remains open and is now a correctness blocker. The 7 local-only commits are unchanged (§3.1). The primary checkout has 18 uncommitted, byte-identical moves, one true deletion (`docs/Butler  Your work, one step ahead.pdf`), a modified `.gitignore` and untracked `agents/`/`refactorv0.2/` material. `main` and `develop` have no branch protection.
+- **Evidence:** [plans/refactor/phase-00-baseline.md](refactor/phase-00-baseline.md); snapshot `../backups/phase00-20261207/` with `SHA256SUMS`.
+- **Next:** The owner decides the PDF, the moves, the untracked material, Wave 0 tags, D7 and branch protection. Do not start Wave 1 until other worktrees' status is re-checked (§4) by a session that can inspect them.

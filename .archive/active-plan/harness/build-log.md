@@ -266,3 +266,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 ## 2026-12-07 / Codex / Live Anthropic gateway smoke
 
 - Repeated the owner-authorized synthetic request after API credits became available. Claude Haiku 4.5 returned the expected structured marker, four streamed deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 using the configured rates. This verifies the provider gateway. Live Studio integration still requires backend handover.
+
+## 2026-12-07 / Claude Code / Refactor Phase 00 baseline
+
+- Baseline `develop` `539d8db` on `chore/refactor-baseline`. Node 24.7: typecheck, build and contract export passed. Root unit tests passed 157 of 176. The 19 failures are in `llm-orchestration`, `stage-http`, `llm-http` and `llm-config` and were introduced by the `codex/llm-userly-front` merge; `6fd3b4c` alone passes 110 of 110. Chrome Playwright passed 32, failed 5 in `llm-stream.spec.ts` and skipped the opt-in audit. The research engine passed 260 tests. `api/` passed 87 tests and matched 33 OpenAPI paths. Archive checks passed for 289 entries, 888 links, 55 contracts and the runner tests.
+- No test was disabled. A restore-tested snapshot of the primary checkout's untracked work was written outside Git. See [the Phase 00 record](../../../plans/refactor/phase-00-baseline.md).

@@ -1,0 +1,1 @@
+Read `.agents/rules/REFACTOR-INDEX.md`, `plans/REFACTOR-MASTER.md` and applicable rules. Own only orchestrator-assigned paths; use verified contracts; preserve existing requirements. Independent reviewer is read-only and reviews evidence, not authorship.
