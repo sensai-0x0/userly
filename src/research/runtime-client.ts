@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { PrincipalRole } from '@src/workflow/machine';
-import { apiError, apiPrefix } from '@src/workflow/http-contracts';
+import type { PrincipalRole } from '../workflow/machine.ts';
+import { apiError, apiPrefix } from '../workflow/http-contracts.ts';
 
 export interface RuntimeSession {
   token: string;
