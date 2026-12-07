@@ -1,6 +1,6 @@
 # Userly project state
 
-Updated 2026-12-07. The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. Verification uses synthetic fixtures without participant data.
+Updated 2026-12-07. The engineering transition is tracked in the [refactor register](refactor/README.md): RF-00 is accepted, the LLM wiring repair is merged, and RF-01 is in review. The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. Verification uses synthetic fixtures without participant data.
 
 ## LLM models — selection (A2), live adapters (A3) and backend handover
 
