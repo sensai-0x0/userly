@@ -406,3 +406,7 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Fixed `packages/db`: the live PostgreSQL suite ignored its `RUN_PG_TESTS` opt-in under `bun test`. Regression test `packages/db/tests/live-gating.test.ts` (RD-11).
 - Added the guard "one causality authority" to `tests/boundaries.test.ts` for RF-08 knowledge propagation and the Product Impact trace (RD-10).
 - Observed on Node 24.7 / Bun 1.3.14, on `5d7477f` plus this change: `bun run test` passed 354. Typecheck and build passed. The contracts export passed. The engine passed 260, and `api/` passed 92 with `contract:check` matching 33 paths. `packages/metacognitive-memory` passed 21. `packages/db` passed 7 and skipped 5 (opt-in live). `validate_spec.py` passed. Chrome Playwright on ports 4285/4286 passed 39 and skipped 1 opt-in case.
+
+## 2026-12-08 / Claude Code / Refactor RF-10 released
+
+- The owner merged release PR #17 (`develop` `77f1443` → `main` `4172d58`). At that head, typecheck was clean and the root suite passed 354/354. No agent merged or pushed `main`. Still owner decisions: ADRs 0008–0011 (Proposed), branch protection, and the staging live smoke tests.

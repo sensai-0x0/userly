@@ -1,6 +1,6 @@
 # Userly project state
 
-Updated 2026-12-07. The engineering transition is tracked in the [refactor register](refactor/README.md): RF-00 to RF-09 are accepted and RF-10 verification is complete; promotion to `main` awaits a human release decision. The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. Verification uses synthetic fixtures without participant data.
+Updated 2026-12-07. The engineering transition is tracked in the [refactor register](refactor/README.md): RF-00 to RF-10 are accepted, and the owner released `develop` to `main` (PR #17). The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. Verification uses synthetic fixtures without participant data.
 
 ## LLM models — selection (A2), live adapters (A3) and backend handover
 
