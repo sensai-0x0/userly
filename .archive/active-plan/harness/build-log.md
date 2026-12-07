@@ -406,6 +406,66 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Fixed `packages/db`: the live PostgreSQL suite ignored its `RUN_PG_TESTS` opt-in under `bun test`. Regression test `packages/db/tests/live-gating.test.ts` (RD-11).
 - Added the guard "one causality authority" to `tests/boundaries.test.ts` for RF-08 knowledge propagation and the Product Impact trace (RD-10).
 - Observed on Node 24.7 / Bun 1.3.14, on `5d7477f` plus this change: `bun run test` passed 354. Typecheck and build passed. The contracts export passed. The engine passed 260, and `api/` passed 92 with `contract:check` matching 33 paths. `packages/metacognitive-memory` passed 21. `packages/db` passed 7 and skipped 5 (opt-in live). `validate_spec.py` passed. Chrome Playwright on ports 4285/4286 passed 39 and skipped 1 opt-in case.
+- Scope at `f4519a9`: `RESEARCH_SCHEMA`, `ARTIFACT_SCHEMA`, `APPROVAL_SCHEMA`, `GATES`, `RUNNER` and `GRAPH`. [ADR 0005](../../../docs/adr/0005-research-engine-runtime-ownership.md) records the application approval policy, durable intake, fixture evidence resolution and inherited engine file formats.
+- Verified on Node 24.7 with synthetic fixtures. Root and engine frozen installs passed. `bun run test` passed 110, including invalid and agent approvals, SQLite restart, revised Studio intake facts, scoped HTTP evidence lookup, and E-ID report lineage and consent invalidation. Strict TypeScript passed for the server, workflow and affected test files. The production build and structural contract export passed.
+- The Chrome Playwright suite passed 29, including the 10 archived WORKSPACE cases, and skipped the opt-in audit capture. The engine's `bun run verify` passed 260 tests with 99.55% line coverage and 100% function coverage.
+- `validate_spec.py` passed 289 entries and 888 dependency links. `validate_codex.py` passed static checks. `run_evals.py --validate` passed 55 eval contracts. The eval runner's 14 unit tests passed. The archived selection by `RESEARCH_SCHEMA`, `APPROVAL_SCHEMA`, `GATES` and `GRAPH` reported `NOT_PASS`, with 10 cases `NOT_IMPLEMENTED` and the installed-harness case `EV-AGENT-03` `NOT_RUN`. Research readiness and phase promotion remain unevaluated.
+- The next dependency for real evidence is server-authorised repository and collection provenance, alongside production approval scope and consent enforcement. Fixture registrations carry no real participant data.
+- Integration with `develop` at `34beee6` preserved ADR 0004 and assigned ADR 0005 to the research engine boundary. The external API gateway accepts Sensai IDs in workflow findings. Root tests passed 113, API tests passed 86, and the API typecheck and 33-path contract check passed. Strict TypeScript, the workflow contract export and static specification checks passed. Chrome Playwright passed 29 and skipped the opt-in audit capture.
+
+## 2026-12-08 / Claude / Agent interview A1: contracts and store
+
+- Scope: on `feat/2.0-agent-interview`, built from `feat/2.0-backend` at `4c0b091`. Plan: [agent interview](../../../docs/design/agent-interview/README.md). This phase adds the interview contracts (`src/workflow/interview.ts`), append-only turns and proposal versions in `StageStore` (memory, and SQLite migration 2), the scripted interviewer, `InterviewService` and the routes. Answers reuse the versioned context items. Assumptions are `generated_assumption`. Backflow is decided on the server: a change to a key an earlier stage owns becomes a proposal, and nothing is overwritten.
+- Observed results on Node 24.7: `bun run test` passed 140 (27 new). Coverage of the new modules was 94–100% of lines. The strict backend typecheck (`server/**` plus the interview and stage tests, with `@types/node`), `bun run typecheck` and `bun run build` passed. Playwright was not run, because A1 changes no UI.
+- Not done: no model interviewer (A2), no UI (A3), and the interview schemas are not yet in the `/contracts` export.
+
+## 2026-12-08 / Claude / Agent interview A2: agent and prompts
+
+- Scope: six phase system prompts derived from the stage registry, a Claude interviewer (`@anthropic-ai/sdk` 1.17.0, approved by the owner; `beta.messages.parse` with structured output, `fallbacks: "default"` and typed errors), and environment selection (`ANTHROPIC_API_KEY`, `USERLY_INTERVIEW_PROVIDER`, `USERLY_INTERVIEW_MODEL` default `claude-sonnet-5-5`, `USERLY_INTERVIEW_EFFORT`).
+- Observed results on Node 24.7: `bun run test` passed 146. The strict backend typecheck (42 server and test files, `@types/node`), `bun run typecheck` and `bun run build` passed.
+- Unverified: no live Claude call was made, because no credentials were configured. Streaming is deferred (see the plan's A2 notes).
+
+## 2026-12-08 / Claude / Agent interview A3: conversation and canvas
+
+- Scope: the `#studio/interview` Studio tab and Home's *Start a new project*, with a phase rail, the conversation (typing, suggestions, *Suggest for me*, *Skip*), a living phase brief, and backflow review (glow, then the arrow once, then a calm dot). Browser state is the pure reducer in `src/research/interview.ts`, and the client is `src/research/interview-client.ts`. The e2e API now serves the interview with the scripted interviewer.
+- Observed results on Node 24.7: `bun run test` passed 155. Playwright (Chrome, ports 4385/4386) passed 31 and skipped 1 (the opt-in audit capture). The strict backend typecheck and build passed.
+- Defects found and fixed while building: `role="log"` on the list removed its list semantics (axe); the scrollable transcript was not keyboard-focusable (axe); turn text faded below AA contrast mid-animation (axe), so motion is now transform-only; Audience was duplicated on the canvas; and the scripted interviewer said "noted" for a change that was actually flagged.
+
+## 2026-12-08 / Claude / Agent interview A4: voice
+
+- Scope: on-device speech recognition with live partial words (`src/research/speech.ts` state machine, `useVoice`). The fallback is the server transcription route `POST …/interview/transcribe`, which is author-only, scoped, rate limited, limited to 10 MB, allowlists audio types and reads the body only after the cheap checks. Deepgram `nova-3` sits behind `Transcriber` (owner: no preference). Spoken answers are reviewed before they are sent, and turns record `inputMode: voice`.
+- Observed results on Node 24.7: `bun run test` passed 161. Playwright (Chrome, ports 4385/4386) passed 33 and skipped 1. The strict backend typecheck passed.
+- Incident during the build: a no-op rewrite in a helper script truncated `tests/browser/support/e2e-api.ts`, so the e2e API exited silently. The file was restored from HEAD and checked against the diff. No other file was affected.
+- Unverified: real microphones and a live Deepgram call.
+
+## 2026-12-08 / Claude / Agent interview A5: backflow and indicators
+
+- Most of the scope was delivered within A1 (deterministic, server-side proposals; append-only accept, dismiss and seen; the indicator lifecycle in the domain tests) and A3 (the rail, proposal cards and the browser journey). A5 adds a reduced-motion browser check: the indicator becomes a still amber ring with its *updated* label intact (animation ≤ 0.01 s).
+- Observed: `tests/browser/interview.spec.ts` passed 5 in Chrome.
+
+## 2026-12-08 / Claude / Agent interview A6: connect tools (capture map)
+
+- Owner decision: a picker and capture map with no live calls. No `api/` adapters, external requests or writes were added. The scope is a pure catalogue and draft builder (`src/research/integrations.ts`), the `ConnectTools` step, and a *Connect tools* rail stop.
+- Observed results on Node 24.7: `bun run test` passed 165. Playwright (Chrome, ports 4385/4386) passed 35 and skipped 1, including the connect journey, which asserts that no external request is made. The strict backend typecheck passed.
+
+## 2026-12-08 / Claude / Agent interview: review fixes, dotenv, live check
+
+- An independent review found 10 issues, and all were confirmed and fixed with regression tests: long-answer 500, client timeout shorter than the server budget plus key reuse on retry, late speech refilling the composer, the microphone left on after the permission prompt, per-phase turn windows, duplicate proposals, the seen/accept race, provider name length, explicit opt-in for external assistance and transcription, and in-place mutation. See the plan's *Review fixes* section.
+- `.env` is now loaded with dotenv (`server/env.ts`, imported first; no override; quiet; `USERLY_ENV_FILE`).
+- Observed results on Node 24.7: `bun run test` passed 166. Playwright (Chrome, ports 4385/4386) passed 36 and skipped 1. The strict backend typecheck passed. A live smoke test of two `claude-sonnet-5-5` turns returned valid structured replies in about 3 s each. The key came from `.env` and was never printed.
+
+## 2026-12-08 / Claude / Agent interview: merge develop, interview through the model gateway, LangSmith export
+
+- Scope: merged `develop` (`77f1443`, which includes PR #18, merged by another session during this work) into `feat/2.0-agent-interview` on the owner's instruction. The interviewer now runs through the ADR 0006 gateway (`server/interview-gateway.ts`, the `interview_turn` task, owner `interview`, `balanced` profile), for fixture projects only and behind `USERLY_INTERVIEW_TRANSFER_APPROVED`. The direct-SDK `interview-claude.ts` and `interview-provider.ts` were removed. The LangSmith exporter now posts each attempt as a finished root run in the SDK's shape: `id`, `trace_id` and `dotted_order` from the attempt, start and end times, an error code on failure, and a `userly.<task kind>` name with tags. Previously retries collided on the task-wide trace ID and runs had no timing.
+- Observed results on Node 24.7: `bun run typecheck` (browser plus strict `tsconfig.server.json`) passed. `bun run test` passed 409. Playwright (Chrome, ports 4385/4386) passed 46 and skipped 1. A live gateway check ran two `claude-sonnet-5-5` interview turns, with `LLM_MODE=anthropic`, a scratch profile config outside the repo, and the key from `.env` via dotenv; both validated, and the PMF answer that changed the market came back as a flagged patch with a reason.
+- Not run: the `api/` suites (unchanged by this branch) and live LangSmith export (no `LANGSMITH_API_KEY` configured).
+
+## 2026-12-08 / Claude / Dark mode brought into `feat/2.0-agent-interview`
+
+- Scope: applied the theme commits from the opencode `feat/dark-mode` branch (`d009134` theme, `67149a9` docs) to this worktree, uncommitted. The branch's unrelated Home accordion commit (`d324e29`) was not applied. Its separate worktree (`userly-dark`) was already gone from disk. The one conflict, in `Icon.tsx`, kept both the interview `mic`/`stop` glyphs and the theme `sun`/`moon` glyphs.
+- Finished: the axe sweep now covers every area (home, settings, studio, knowledge, impact, library, models) in both themes, plus the interview in dark mode. It found a real defect: after a live switch, elements with colour transitions (and `<html>` under reduced motion) briefly kept light colours, which produced 1.1:1 contrast and a staggered switch. `applyDocumentTheme` and a `data-theme-switching` rule in `motion.css` now suppress transitions for the switching frame.
+- Observed results on Node 24.7: `bun run typecheck` and `bun run build` passed. `bun run test` passed 414. Playwright (Chrome, ports 4285/4286) passed 51 and skipped 1. `theme.spec.ts` passed 10 of 10 consecutive runs after the fix (it failed 5 of 5 before it).
+
 
 ## 2026-12-08 / Claude Code / Refactor RF-10 released
 
@@ -421,3 +481,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first: live Studio catalogue calls go through Bifrost when `LLM_TRANSPORT=bifrost` (`server/llm/bifrost-catalog.ts`; every catalogue provider as `provider/model`; credentials held by Bifrost; `x-bf-vk` per Bifrost docs). `server/llm/catalog-runtime.ts` chooses the transport and attaches metadata-only telemetry to every live call, direct or Bifrost, and `server/start.ts` uses it. Trace export now sends `start_time`/`end_time` (per the LangSmith run API) and honours `LANGSMITH_ENDPOINT` (LangSmith region hosts only) and `LANGSMITH_WORKSPACE_ID` (`x-tenant-id`).
 - Node 24.7: root unit 364 of 364, typecheck pass, `api/` 92 of 92. A live Bifrost smoke was not run: starting a local Bifrost with the Anthropic key was denied by the permission classifier and is left to the owner.
+
+## 2026-12-08 / Claude / Merge develop (4c3a7fd) into feat/2.0-agent-interview
+
+- Conflicts: `server/llm/tracing.ts` was fixed independently on both sides and is now combined. It keeps this branch's SDK-shaped run (per-attempt `id`, `dotted_order`, error and `userly.<task kind>` name) and develop's `TraceSettings`, configurable endpoint and `x-tenant-id` workspace header. `server/start.ts` keeps `createModelGateway` for the interview and develop's `createCatalogRuntime` with Bifrost and the trace observer for Studio. `plans/STATE.md` takes develop's RF-10 release wording. This log keeps both sides.
+- Semantic conflict: develop's catalogue observers (`catalog-runtime.ts`, `bifrost-catalog.ts`) built attempts without the `taskKind` this branch requires. They now report `catalogue_call`, which is a new constant in `model-gateway.ts`, rather than guessing a gateway task kind. Regression assertions were added in `llm-tracing.test.ts` and `catalog-bifrost.test.ts`.
+- Observed results on Node 24.7: `bun run typecheck` passed. `bun run test` passed 425. Playwright (Chrome, ports 4285/4286) passed 51 and skipped 1. Not run: the `api/` suites, because neither side changed `api/`.

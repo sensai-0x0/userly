@@ -16,7 +16,7 @@ import { projectPath, type RuntimeSession } from './runtime-client.ts';
 const timeoutMs = 15_000;
 
 export type Method = 'GET' | 'POST' | 'PUT';
-export interface RequestOptions { token: string; method?: Method; body?: unknown; signal?: AbortSignal }
+export interface RequestOptions { token: string; method?: Method; body?: unknown; signal?: AbortSignal; timeoutMs?: number }
 
 /** A failed API call. `code` is the service's machine-readable code when one was returned. */
 export class StageApiError extends Error {
@@ -34,8 +34,9 @@ export class StageApiError extends Error {
 }
 
 export async function sendStageRequest(path: string, options: RequestOptions, accept: string, lastEventId?: number): Promise<Response> {
-  const signal = lastEventId !== undefined ? options.signal : options.signal
-    ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  // A stream resumed with Last-Event-ID has no deadline; every other request has the caller's or the default one.
+  const limit = AbortSignal.timeout(options.timeoutMs ?? timeoutMs);
+  const signal = lastEventId !== undefined ? options.signal : options.signal ? AbortSignal.any([options.signal, limit]) : limit;
   const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
   let response: Response;
   try {

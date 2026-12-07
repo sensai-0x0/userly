@@ -60,6 +60,9 @@ test('areas resolve their default view and keep sections', () => {
   assert.equal(stage.section, 'discovery');
   assert.equal(stage.hash, 'studio/discovery');
   assert.equal(stage.legacy, false);
+  const interview = resolveRoute('#studio/interview/pmf');
+  assert.deepEqual([interview.view, interview.section, interview.hash], ['interview', 'pmf', 'studio/interview/pmf']);
+  assert.equal(routeTitle(resolveRoute('#studio/interview')), 'Conversation');
   assert.equal(resolveRoute('#library/G03').view, 'guide');
   assert.equal(resolveRoute('#settings').view, 'index');
   assert.equal(resolveRoute('#settings/integrations').view, 'integrations');

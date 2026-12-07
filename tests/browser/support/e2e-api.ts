@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { tokenDigest } from '../../../server/auth.ts';
 import { createWorkflowServer } from '../../../server/http.ts';
+import { InterviewService } from '../../../server/interview-service.ts';
 import { WorkflowRunner } from '../../../server/runner.ts';
 import { SqliteStore } from '../../../server/sqlite-store.ts';
 import { StageService } from '../../../server/stage-service.ts';
@@ -15,7 +16,10 @@ const store = new SqliteStore(':memory:');
 const runner = new WorkflowRunner(store);
 const stages = new StageService({ store: new MemoryStageStore(), projects: store, provider: null });
 const principals = [{ id: 'e2e-author', role: 'author' as const, projects: '*' as const, tokenSha256: tokenDigest(e2eToken) }];
-const workflow = createWorkflowServer(runner, [...principals, ...llmFixturePrincipals], null, stages);
+// The interview runs on the deterministic scripted interviewer: no model is ever called in tests.
+const interview = new InterviewService({ stages, primary: null, turnsPerMinute: 600 });
+const workflow = createWorkflowServer(runner, [...principals, ...llmFixturePrincipals], null, stages,
+  undefined, null, null, {}, interview);
 const listener = await createLlmFixtureListener(runner, store, (request, response) => {
   workflow.emit('request', request, response);
 });

@@ -70,62 +70,72 @@ These principles decide trade-offs. They are listed in priority order.
 
 ### 3.1 Character
 
-The look is editorial, quiet and trustworthy. A serif display face sits over a neutral sans body on a complementary grey canvas, with near-white artifact surfaces and a single restrained dark turquoise accent. Think of a well-kept research notebook rather than a dashboard. There are no gradients on surfaces (except the dot-grid graph canvas), no glassmorphism beyond the translucent sticky header, no illustration, no emoji in UI chrome and no decorative colour.
+The look is editorial, quiet and trustworthy. A serif display face sits over a neutral sans body on a complementary grey canvas, with near-white artifact surfaces, one warm sand paper tone and a single restrained dark turquoise accent. Think of a well-kept research notebook rather than a dashboard. Dark mode keeps the same relationships on a deep grey-green canvas; the sand tone becomes a warm dark paper. There are no gradients on surfaces (except the dot-grid graph canvas), no glassmorphism beyond the translucent sticky header, no illustration, no emoji in UI chrome and no decorative colour.
 
 ### 3.2 Colour tokens
 
-All colour MUST come from these custom properties in `src/styles/tokens.css`. Don't introduce raw hex values in components or new stylesheets.
+All colour MUST come from these custom properties in `src/styles/tokens.css`. Don't introduce raw hex values in components or new stylesheets. Light values are the defaults on `:root`; dark values override the same names under `:root[data-theme="dark"]`. `color-scheme` follows the theme so native controls and scrollbars match.
 
 **Neutrals**
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--canvas` | `#e7ebea` | Page background, sunk insets inside cards, notes |
-| `--rail` | `#dde3e1` | Sidebar background |
-| `--surface` | `#f9faf9` | Artifacts: cards, inputs, dialogs, toasts |
-| `--surface-sunk` | `#eef1f0` | Quiet hover fills, blocked nodes, neutral badges, tab rails |
-| `--ink` | `#18201f` | Primary text, headings |
-| `--ink-2` | `#323d3c` | Secondary body text, labels |
-| `--muted` | `#4c5856` | Captions, metadata, inactive nav icons |
-| `--line` | `#d3dad8` | Default borders and dividers |
-| `--line-strong` | `#bcc5c3` | Hover borders, map edges |
-| `--line-input` | `#76827f` | Input and control boundaries (3.81:1 on `--surface`) |
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--canvas` | `#dfe4e3` | `#101514` | Page background, sunk insets inside cards, notes |
+| `--rail` | `#d5dcda` | `#18201f` | Sidebar background |
+| `--surface` | `#f9faf9` | `#1e2725` | Artifacts: cards, inputs, dialogs, toasts |
+| `--surface-sunk` | `#edf0ef` | `#26302e` | Quiet hover fills, blocked nodes, neutral badges, tab rails |
+| `--ink` | `#18201f` | `#edf2f0` | Primary text, headings |
+| `--ink-2` | `#323d3c` | `#c9d3d0` | Secondary body text, labels |
+| `--muted` | `#4c5856` | `#9aa8a4` | Captions, metadata, inactive nav icons |
+| `--line` | `#d3dad8` | `#313d3a` | Default borders and dividers |
+| `--line-strong` | `#bcc5c3` | `#44514d` | Hover borders, map edges |
+| `--line-input` | `#76827f` | `#7b8985` | Input and control boundaries (3.81:1 light, 4.20:1 dark on `--surface`) |
 
 **Accent (dark turquoise).** This carries every primary action and the "current" state. Nothing else uses it.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--accent` | `#0f5a58` | Primary buttons, links, focus ring, current indicators, progress fill |
-| `--accent-strong` | `#0a3f3e` | Primary hover, current-nav text, phase hero background |
-| `--accent-soft` | `#d6e8e5` | Selected or current backgrounds, "next" chips, focus halo |
-| `--accent-tint` | `#b9d9d4` | Drafted state fill, selection, soft borders |
-| `--accent-ink` | `#f2f8f7` | Text and icons on `--accent` and `--accent-strong` |
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--accent` | `#0f5a58` | `#72c9c1` | Primary buttons, links, focus ring, current indicators, progress fill |
+| `--accent-strong` | `#0a3f3e` | `#93dcd4` | Primary hover, current-nav text, text on sand surfaces |
+| `--accent-soft` | `#d6e8e5` | `#163b38` | Selected or current backgrounds, "next" chips, focus halo |
+| `--accent-tint` | `#b9d9d4` | `#1d4c48` | Drafted state fill, selection, soft borders |
+| `--accent-ink` | `#f2f8f7` | `#07100e` | Text and icons on `--accent` and `--accent-strong` |
+
+**Warm sand.** The third surface tone, for paper-like panels. It is never a status colour and stays distinct from the amber HOLD family.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--sand` | `#d9cfbc` | `#17130e` | Expanded phase description on Home, darker than the page |
+| `--sand-soft` | `#f0e9dd` | `#221d16` | Active phase halo, project focus card |
+| `--sand-line` | `#c7bba7` | `#3b3327` | Border around sand surfaces |
 
 **Semantic colours**
 
-| Token pair | Values | Meaning, used only for this |
-| --- | --- | --- |
-| `--hold` / `--hold-soft` | `#7d510b` / `#f3e8d1` | **HOLD, waiting, stale, review-pending.** Amber is never decorative. |
-| `--danger` / `--danger-soft` | `#9b2f28` / `#f6e2de` | Errors, failed steps and BLOCK outcomes |
-| `--ok` / `--ok-soft` | `#1c6247` / `#dcece3` | Validated or completed outcomes where teal would read as "current" |
+| Token pair | Light | Dark | Meaning, used only for this |
+| --- | --- | --- | --- |
+| `--hold` / `--hold-soft` | `#7d510b` / `#f3e8d1` | `#e2b46f` / `#382b16` | **HOLD, waiting, stale, review-pending.** Amber is never decorative. |
+| `--danger` / `--danger-soft` | `#9b2f28` / `#f6e2de` | `#f2988f` / `#3b1e1b` | Errors, failed steps and BLOCK outcomes |
+| `--ok` / `--ok-soft` | `#1c6247` / `#dcece3` | `#82d7ab` / `#153226` | Validated or completed outcomes where teal would read as "current" |
 
-`--danger-line`, `--ok-line` and `--hold-line` are the matching soft borders. Tooltips use `--tip-bg` / `--tip-ink`.
+`--danger-line`, `--ok-line` and `--hold-line` are the matching soft borders. Tooltips use `--tip-bg` / `--tip-ink` in both themes. The phase-guide hero uses `--hero-bg` / `--hero-ink` so it stays a deep teal instead of a large bright mint block in dark mode.
 
 **Rules**
 
 - MUST use the accent only for primary actions, links, focus and the current or next state.
 - MUST use amber only for hold or waiting semantics, and red only for errors or denials.
+- MUST use sand only for paper-like surfaces, never for status.
 - SHOULD pair each foreground with its `-soft` background (for example `--hold` on `--hold-soft`).
-- Tooltips are the one dark surface: text `#f3f4f1` on `#262724`. Treat these as fixed values and promote them to tokens if you reuse them.
+- The user chooses System, Light or Dark from the topbar or Settings. An explicit choice wins over the device and is stored under `userly.theme.v1`; System follows `prefers-color-scheme`.
+- A theme switch changes every surface in the same frame. `applyDocumentTheme` sets `data-theme-switching` on `<html>` for one frame, and `motion.css` suppresses transitions while it is present, so hover-state colour transitions never stagger the switch. `tests/browser/theme.spec.ts` runs axe on every area in both themes, including after a live switch.
 
-**Measured contrast (WCAG 2.x)**
+**Measured contrast (WCAG 2.x), light**
 
 | Pair | Ratio | Passes |
 | --- | --- | --- |
-| `--ink` on `--canvas` | 13.81 | AAA |
+| `--ink` on `--canvas` | 12.92 | AAA |
 | `--ink-2` on `--surface` | 10.74 | AAA |
-| `--muted` on `--surface` / `--canvas` / `--rail` | 7.07 / 6.16 / 5.69 | AA body text |
-| `--accent` on `--surface` / `--canvas` / `--rail` | 7.65 / 6.66 / 6.16 | AA |
+| `--muted` on `--surface` / `--canvas` / `--rail` | 7.07 / 5.76 / 5.31 | AA body text |
+| `--accent` on `--surface` / `--canvas` / `--rail` | 7.65 / 6.23 / 5.75 | AA |
 | `--accent` on `--accent-soft` | 6.30 | AA |
 | `--accent-strong` on `--accent-soft` | 9.22 | AAA |
 | `--accent-ink` on `--accent` | 7.45 | AAA |
@@ -133,6 +143,24 @@ All colour MUST come from these custom properties in `src/styles/tokens.css`. Do
 | `--danger` on `--danger-soft` | 5.95 | AA |
 | `--ok` on `--ok-soft` | 5.94 | AA |
 | `--line-input` on `--surface` | 3.81 | Passes 1.4.11 for control boundaries |
+| `--ink-2` / `--muted` on `--sand` | 7.28 / 4.79 | AA |
+| `--accent-strong` on `--sand-soft` | 9.70 | AAA |
+
+**Measured contrast (WCAG 2.x), dark**
+
+| Pair | Ratio | Passes |
+| --- | --- | --- |
+| `--ink` on `--canvas` | 16.29 | AAA |
+| `--ink-2` on `--surface` | 9.99 | AAA |
+| `--muted` on `--surface` / `--canvas` / `--rail` | 6.20 / 7.47 / 6.73 | AA body text |
+| `--accent` on `--surface` / `--canvas` / `--rail` | 7.90 / 9.51 / 8.57 | AA |
+| `--accent` on `--accent-soft` | 6.31 | AA |
+| `--accent-strong` on `--accent-soft` | 7.82 | AAA |
+| `--accent-ink` on `--accent` | 9.95 | AAA |
+| `--hold` / `--danger` / `--ok` on their soft fills | 7.21 / 6.96 / 8.08 | AAA |
+| `--line-input` on `--surface` | 4.20 | Passes 1.4.11 for control boundaries |
+| `--ink-2` / `--muted` on `--sand` | 12.07 / 7.49 | AAA / AA |
+| `--accent-strong` on `--sand-soft` | 10.70 | AAA |
 
 MUST NOT lighten text below `--muted`, and MUST NOT fade controls with opacity to make them look secondary. axe rejected a hover-only fade on section actions. Disabled controls (`opacity: .55`) are the one exception, because WCAG exempts disabled controls.
 
@@ -656,7 +684,7 @@ These are recorded differences between this guide and the current code. Tools ge
 | D4 (resolved, U1) | Reduced-motion rule | Duplicated in `studio.css` and `motion.css` | Keep the single rule in `motion.css`. |
 | D5 (resolved, U1) | Input border contrast | `--line-strong` on white is 1.72:1, below the 3:1 required by WCAG 1.4.11 for input boundaries | Darken input borders, for example with a new `--line-input` token at 3:1 or higher. |
 | D6 | Review polish L11–L15 | Open | See `plans/state-management/phases-0612/reviews.md`. |
-| D7 | Dark mode | Not implemented, and tokens are light only | Not planned for the first milestone. Don't generate dark variants. |
+| D7 (resolved) | Dark mode | Not implemented, and tokens are light only | Light and dark token sets under `[data-theme]`, a System/Light/Dark preference in the topbar and Settings, and a pre-paint script that avoids a flash. |
 | D8 (resolved, U1) | Tooltip colours | Hard-coded `#262724` and `#f3f4f1` | Promoted to `--tip-bg` and `--tip-ink`. |
 | D9 (resolved, U2) | Type, weights, radii | About 20 font sizes, six weights and raw `4px`/`5px`/`9px` radii | Seven-step type scale, three weights and radius and layer tokens, enforced by `tests/design-tokens.test.ts` |
 

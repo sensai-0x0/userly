@@ -1,11 +1,16 @@
+// Must stay first: loads .env before any module reads configuration.
+import './env.ts';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { principalsConfig } from './auth.ts';
 import { localProvider } from './assistance.ts';
 import { createWorkflowServer } from './http.ts';
+import { interviewerFromGateway } from './interview-gateway.ts';
+import { InterviewService } from './interview-service.ts';
+import { transcriberFromEnvironment } from './transcription.ts';
 import { readLlmCatalog } from './llm-catalog.ts';
-import type { ModelRuntime } from './model-provider.ts';
+import { createModelGateway, type ModelRuntime } from './model-provider.ts';
 import { createCatalogRuntime } from './llm/catalog-runtime.ts';
 import { createTraceExporter } from './llm/tracing.ts';
 import { WorkflowRunner } from './runner.ts';
@@ -89,6 +94,11 @@ if (interrupted) console.error('Marked ' + interrupted + ' interrupted documenta
 const runner = new WorkflowRunner(store);
 const outcomeStore = new SqliteOutcomeStore(databasePath);
 const outcomes = new OutcomeService({ store: outcomeStore, runner });
+// The interview reaches Claude only through the single model gateway (ADR 0006), whose metadata-only
+// trace export covers it (ADR 0010). Voice is on-device first; Deepgram is an explicit opt-in fallback.
+const interviewGateway = modelConfiguration.mode === 'anthropic' ? createModelGateway(modelConfiguration, invocationStore) : null;
+const interviewer = interviewerFromGateway(modelConfiguration, interviewGateway, process.env);
+const interview = new InterviewService({ stages, primary: interviewer.interviewer, transcriber: transcriberFromEnvironment(process.env) });
 // Product Impact intelligence stays deterministic here: model calls go through the single gateway
 // (ADR 0006), and wiring impact tasks into it is a recorded follow-up.
 const server = createWorkflowServer(
@@ -96,10 +106,11 @@ const server = createWorkflowServer(
   { tenantId: modelConfiguration.tenantId, store: invocationStore, streams },
   { retrievedAt: models.catalog.retrievedAt, default: models.default, providers: models.status.map((provider) => ({ ...provider })) },
   { provider: null, outcomes },
+  interview,
 );
 
 server.listen(port, '127.0.0.1', () => {
-  console.log('Userly workflow API listening at http://127.0.0.1:' + port + '/api/v1 (documentation: ' + stages.generation.provider + ')');
+  console.log('Userly workflow API listening at http://127.0.0.1:' + port + '/api/v1 (documentation: ' + stages.generation.provider + '; interview: ' + interviewer.reason + ')');
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => {

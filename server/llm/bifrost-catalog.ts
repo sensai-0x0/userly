@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { ResearchException, type ExceptionCode } from '../../src/workflow/exceptions.ts';
 import { parseJsonReply, type GenerationProvider } from '../generation.ts';
 import type { BifrostTransport } from '../llm-config.ts';
-import type { ObservedAttempt } from '../model-gateway.ts';
+import { catalogueCallKind, type ObservedAttempt } from '../model-gateway.ts';
 import type { AdapterContext, AdapterFactory } from './adapters.ts';
 import { assertAllowed } from './bifrost-adapter.ts';
 
@@ -36,7 +36,7 @@ function bifrostProvider(endpoint: string, headers: Record<string, string>, cont
     const observe = options.observe;
     if (!observe) return;
     const attempt: ObservedAttempt = {
-      taskId: randomUUID(), attemptId: randomUUID(), traceId: randomUUID(), runId: 'catalogue', status,
+      taskId: randomUUID(), attemptId: randomUUID(), traceId: randomUUID(), runId: 'catalogue', taskKind: catalogueCallKind, status,
       durationMs: Math.max(0, now() - started), usageStatus: usageReported ? 'reported' : 'unknown', failure,
       route: { provider: provider.id, model: model.id, profileId: 'catalogue', transport: 'bifrost' },
     };

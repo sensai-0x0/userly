@@ -9,6 +9,7 @@ import { lifecycleStage, lifecycleStages, type LifecycleStage } from '../src/wor
 import { queueInstructionInput } from '../src/workflow/llm-http-contracts.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
 import { provideInputInput, regenerateSectionInput, startRunInput, stageCommandInput } from '../src/workflow/stage-http-contracts.ts';
+import type { ContextItem } from '../src/workflow/context.ts';
 import type { Project } from '../src/workflow/contracts.ts';
 import type { ModelRef, ModelSelection } from '../src/llm/ref.ts';
 import { requireProjectScope, type Principal } from './auth.ts';
@@ -300,16 +301,28 @@ export class StageService {
   }
 }
 
-/** New context versions for user-supplied answers. Provenance is always the server's to assign. */
-export function contextWrites(snapshot: StageSnapshot, answers: readonly { key: string; value: string }[], at: string) {
+export interface ContextAnswer {
+  readonly key: string;
+  readonly value: string;
+  /** Interview assumptions stay unvalidated; everything else is a user fact. */
+  readonly classification?: 'user_fact' | 'generated_assumption';
+}
+
+export interface ContextProvenance { readonly source: string; readonly stage: LifecycleStage | null }
+
+/** New context versions for supplied answers. Provenance is always the server's to assign. */
+export function contextWrites(snapshot: StageSnapshot, answers: readonly ContextAnswer[], at: string,
+  provenance: ContextProvenance = { source: 'user', stage: null }): ContextItem[] {
   const versions = new Map<string, number>();
   for (const item of snapshot.context) versions.set(item.key, Math.max(versions.get(item.key) ?? 0, item.version));
-  return answers.map(({ key, value }) => {
+  return answers.map(({ key, value, classification = 'user_fact' }) => {
     const version = (versions.get(key) ?? 0) + 1;
     versions.set(key, version);
+    const assumed = classification === 'generated_assumption';
     return {
-      key, projectId: snapshot.project.id, value, source: 'user', version, classification: 'user_fact' as const,
-      evidenceStatus: 'none' as const, validation: 'validated' as const, stage: null, dependencies: [], updatedAt: at,
+      key, projectId: snapshot.project.id, value, source: provenance.source, version, classification,
+      evidenceStatus: 'none' as const, validation: assumed ? 'unvalidated' as const : 'validated' as const,
+      stage: assumed ? provenance.stage : null, dependencies: [], updatedAt: at,
     };
   });
 }

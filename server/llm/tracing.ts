@@ -1,6 +1,8 @@
-// Model-attempt trace export (RF-04). Records are metadata only: identifiers, the actual route,
-// status, timing and usage status. Prompts, inputs, outputs and credentials are never exported.
-// Export is created only when tracing is enabled, which requires explicit approval (RD-04).
+// Model-attempt trace export (RF-04). Records are metadata only: identifiers, the task kind, the
+// actual route, status, timing and usage status. Prompts, inputs, outputs and credentials are never
+// exported. Export is created only when tracing is enabled, which requires explicit approval (RD-04).
+// Each attempt is posted as its own finished root run in the shape the LangSmith SDK sends: id,
+// trace_id and dotted_order from the attempt, start and end times, an error code when it failed.
 import { langSmithHosts } from '../llm-config.ts';
 import type { ObservedAttempt } from '../model-gateway.ts';
 
@@ -9,13 +11,13 @@ const defaultAllowedHosts: readonly string[] = langSmithHosts;
 const exportTimeoutMs = 5_000;
 
 export type TraceRecord = Pick<ObservedAttempt,
-  'traceId' | 'runId' | 'taskId' | 'attemptId' | 'status' | 'durationMs' | 'usageStatus' | 'failure' | 'route'>;
+  'traceId' | 'runId' | 'taskId' | 'taskKind' | 'attemptId' | 'status' | 'durationMs' | 'usageStatus' | 'failure' | 'route'>;
 
 /** Copy only the allowlisted fields, so anything else an observer receives can never leave. */
 export function traceRecord(attempt: ObservedAttempt): TraceRecord {
   const { provider, model, profileId, transport } = attempt.route;
   return {
-    traceId: attempt.traceId, runId: attempt.runId, taskId: attempt.taskId, attemptId: attempt.attemptId,
+    traceId: attempt.traceId, runId: attempt.runId, taskId: attempt.taskId, taskKind: attempt.taskKind, attemptId: attempt.attemptId,
     status: attempt.status, durationMs: attempt.durationMs, usageStatus: attempt.usageStatus, failure: attempt.failure,
     route: { provider, model, profileId, transport },
   };
@@ -41,6 +43,26 @@ function exportUrl(endpoint: string, allowedHosts: readonly string[]): string {
   return url.origin + url.pathname.replace(/\/+$/, '') + '/runs';
 }
 
+/** The LangSmith SDK's root-run ordering key: microsecond timestamp without separators, then the run id. */
+export function dottedOrder(startMs: number, runId: string): string {
+  const stamp = new Date(startMs).toISOString().slice(0, -1) + '001Z';
+  return stamp.replace(/[-:.]/g, '') + runId;
+}
+
+/** The run body: a finished root run per attempt, with no inputs or outputs. */
+export function traceRun(record: TraceRecord, project: string, endMs: number) {
+  const startMs = endMs - (record.durationMs ?? 0);
+  const failed = record.status === 'failed' || record.status === 'cancelled';
+  return {
+    id: record.attemptId, trace_id: record.attemptId, dotted_order: dottedOrder(startMs, record.attemptId),
+    name: 'userly.' + record.taskKind, run_type: 'llm', session_name: project,
+    start_time: new Date(startMs).toISOString(), end_time: new Date(endMs).toISOString(),
+    ...(failed ? { error: record.failure ?? record.status.toUpperCase() } : {}),
+    tags: [record.taskKind, record.route.profileId, record.route.transport],
+    inputs: {}, outputs: {}, extra: { metadata: record },
+  };
+}
+
 export type TraceExporter = (attempt: ObservedAttempt) => Promise<void>;
 
 export function createTraceExporter(tracing: TraceSettings, options: TraceExporterOptions = {}): TraceExporter | null {
@@ -53,18 +75,13 @@ export function createTraceExporter(tracing: TraceSettings, options: TraceExport
     ...(tracing.workspaceId ? { 'x-tenant-id': tracing.workspaceId } : {}),
   };
   return async (attempt) => {
-    const record = traceRecord(attempt);
-    const end = now();
-    const start = end - (record.durationMs ?? 0);
+    // The observer runs as the attempt settles, so now is its end time.
+    const run = traceRun(traceRecord(attempt), tracing.project, now());
     try {
       await doFetch(url, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(exportTimeoutMs),
         headers,
-        body: JSON.stringify({
-          id: record.traceId ?? record.attemptId, name: 'userly.model_attempt', run_type: 'llm', session_name: tracing.project,
-          start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
-          inputs: {}, outputs: {}, extra: { metadata: record },
-        }),
+        body: JSON.stringify(run),
       });
     } catch {
       // A trace outage must never fail or slow a model call; the gateway also isolates observers.

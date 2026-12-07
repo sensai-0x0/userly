@@ -17,6 +17,8 @@ import {
   inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize,
 } from './read-model.ts';
 import { WorkflowRunner } from './runner.ts';
+import type { InterviewService } from './interview-service.ts';
+import { routeInterview } from './interview-http.ts';
 import { routeStages } from './stage-http.ts';
 import type { StageService } from './stage-service.ts';
 
@@ -72,6 +74,7 @@ export function createWorkflowServer(
   llm: LlmHttp | null = null,
   models: ModelAvailability | null = null,
   impact: ImpactServerOptions = {},
+  interview: InterviewService | null = null,
 ) {
   const intelligence = impact.provider ?? null;
   const outcomes = impact.outcomes ?? null;
@@ -124,6 +127,7 @@ export function createWorkflowServer(
       if (stages && method && await routeStages(stages, { method, parts, principal, request, response }, send, readJson)) return;
       if (method && resource === 'impact' && await routeImpact({ runner, stages, provider: intelligence, outcomes },
         { method, parts, principal, request, response, query: queryOf(url.searchParams) }, send, readJson)) return;
+      if (interview && method && await routeInterview(interview, { method, parts, principal, request, response }, send, readJson)) return;
       if (parts.length > 3) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
 
       if (method === 'GET' && (resource === 'journal' || resource === 'audit') && subresource === undefined) {

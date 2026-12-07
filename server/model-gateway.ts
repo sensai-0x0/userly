@@ -68,7 +68,12 @@ export interface AttemptRoute {
   readonly transport: 'direct' | 'bifrost' | 'mock';
 }
 
-export type ObservedAttempt = LlmAttemptTrace & { readonly runId: string; readonly route: AttemptRoute };
+/** Kind reported for a Studio catalogue call observed at the adapter, where the gateway task kind is not known. */
+export const catalogueCallKind = 'catalogue_call';
+
+export type ObservedAttempt = LlmAttemptTrace & {
+  readonly runId: string; readonly taskKind: InvocationTask['kind'] | typeof catalogueCallKind; readonly route: AttemptRoute;
+};
 
 export class ModelGateway {
   readonly #configuration: EnabledConfiguration;
@@ -148,7 +153,7 @@ export class ModelGateway {
         provider: profile.provider, model: profile.model, profileId: profile.id,
         transport: this.#adapter.transport ?? (profile.provider === 'mock' ? 'mock' : 'direct'),
       };
-      if (observe) void Promise.resolve().then(() => observe({ ...attemptTrace(terminal), runId: stored.owner.id, route })).catch(() => undefined);
+      if (observe) void Promise.resolve().then(() => observe({ ...attemptTrace(terminal), runId: stored.owner.id, taskKind: stored.kind, route })).catch(() => undefined);
       if (outcome.status === 'succeeded') return outcome;
 
       if (emitted || outcome.code !== 'RATE_LIMITED' || outcome.usage.status !== 'not_incurred' || index >= this.#configuration.maxRetries) {

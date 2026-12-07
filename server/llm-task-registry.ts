@@ -9,6 +9,8 @@ const taskProfiles = {
   suggest_actions: 'balanced',
   synthesize_evidence: 'reasoning',
   evaluate_synthesis: 'reasoning',
+  // Conversational and latency-sensitive: the default model, not the reasoning one.
+  interview_turn: 'balanced',
 } as const satisfies Record<TaskKind, ModelProfile['id']>;
 
 const studioTasks = {
