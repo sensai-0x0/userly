@@ -322,3 +322,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first, disabled by default: consent before any collection; declared preferences outrank tentative, evidenced, consent-referenced inferences limited to allow-listed dimensions; SSRF-guarded https-only allowlisted retrieval with no redirects, size and time limits; hostile page content cannot trigger calls or sensitive inference; revocation removes inferred profiles. No live collection; a privacy review and DNS pinning are required first.
 - Node 24.7: root unit 295 of 295, typecheck and build pass.
+
+## 2026-12-08 / Claude Code / Graph review findings (from session refactor-bd)
+
+- Test-first fixes for an independent read-only review of RF-06/RF-07: synthesis proposals capture their base version at assessment, so a later approval holds (`VERSION_CONFLICT`) instead of overwriting a newer reviewed draft; assessment errors no longer strand a run in `dispatch` (a workflow denial is a gate outcome, anything else is `ASSESS_FAILED` and recoverable, and retry re-enters at the failed step); BLOCK and HOLD are refused before any human decision, with the workflow handler reporting a permissible human-approval proposal as PASS plus needsHuman.
+- Node 24.7: root unit 299 of 299, typecheck pass. `api/` 92 of 92.

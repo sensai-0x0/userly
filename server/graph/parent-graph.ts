@@ -100,15 +100,25 @@ export function buildParentGraph({ outbox, principalOf, checkpointer, capabiliti
       return allowed ? { path: ['evaluate_policy'] } : { path: ['evaluate_policy'], decision: 'deny' as const, ...fail('POLICY_DENIED', 'The actor is not authorised for this project.') };
     })
     .addNode('dispatch', async (state) => {
-      const assessment = await handlerOf(state).assess({ activation: state.activation, principal: actorOf(state)!, input: state.input });
-      return { path: ['dispatch'], gate: assessment };
+      try {
+        const assessment = await handlerOf(state).assess({ activation: state.activation, principal: actorOf(state)!, input: state.input });
+        return { path: ['dispatch'], gate: assessment, status: 'running' as const, errors: [], recovery: 'none' as const };
+      } catch (error) {
+        // A workflow denial is a deterministic gate outcome; anything else is recoverable by retry.
+        if (error instanceof WorkflowError) {
+          const gate = { status: error.gate, reasons: [error.code], stage: null, needsHuman: false, outcomes: [] };
+          return { ...refused(gate, 'dispatch'), gate };
+        }
+        return { path: ['dispatch'], ...fail('ASSESS_FAILED', 'The capability could not assess the request; retry the run.', 'recoverable') };
+      }
     })
     .addNode('route_result', (state) => {
       const assessment = state.gate!;
+      // BLOCK and HOLD are refused before any human decision is offered, whatever a handler reports.
+      if (assessment.status !== 'PASS') return refused(assessment, 'route_result', assessment.outcomes);
       if (assessment.needsHuman) {
         return { path: ['route_result'], decision: 'await_decision' as const, status: 'awaiting_approval' as const, outcomes: [...assessment.outcomes, 'proposal:awaiting_decision'] };
       }
-      if (assessment.status !== 'PASS') return refused(assessment, 'route_result', assessment.outcomes);
       return { path: ['route_result'], decision: 'commit' as const, outcomes: [...assessment.outcomes] };
     })
     .addNode('await_decision', (state) => {
@@ -156,7 +166,7 @@ export function buildParentGraph({ outbox, principalOf, checkpointer, capabiliti
     .addEdge(START, 'validate_activation')
     .addConditionalEdges('validate_activation', (state) => (state.decision === 'deny' ? END : 'evaluate_policy'), ['evaluate_policy', END])
     .addConditionalEdges('evaluate_policy', (state) => (state.decision === 'deny' ? END : 'dispatch'), ['dispatch', END])
-    .addEdge('dispatch', 'route_result')
+    .addConditionalEdges('dispatch', (state) => (state.status === 'running' && state.gate !== null ? 'route_result' : END), ['route_result', END])
     .addConditionalEdges('route_result', routeAfterResult, ['commit', 'await_decision', END])
     .addConditionalEdges('await_decision', (state) => (state.status === 'cancelled' ? END : 'commit'), ['commit', END])
     .addConditionalEdges('commit', (state) => (state.status === 'running' && state.committed !== null ? 'publish' : END), ['publish', END])

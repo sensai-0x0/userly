@@ -110,8 +110,10 @@ export function createGraphOrchestrator(deps: GraphOrchestratorDeps): GraphOrche
       const checked = valid(activation);
       const { values } = await snapshot(checked, runId);
       if (values.status !== 'failed' || values.recovery !== 'recoverable') throw new Error('RUN_NOT_RECOVERABLE: only a recoverable failure can be retried.');
-      // Re-enter from the routing decision; commit is idempotent by command key in the runner journal.
-      await graph.updateState(configFor(runId), { status: 'running', errors: [], recovery: 'none' }, 'route_result');
+      // Re-enter just before the failed step: a failed assessment re-runs dispatch; a failed commit
+      // re-runs commit (idempotent by key in the runner journal and the change-set store).
+      const resumeAfter = values.errors[0]?.code === 'ASSESS_FAILED' ? 'evaluate_policy' : 'route_result';
+      await graph.updateState(configFor(runId), { status: 'running', errors: [], recovery: 'none' }, resumeAfter);
       await graph.invoke(null, configFor(runId));
       return state(checked, runId);
     },
