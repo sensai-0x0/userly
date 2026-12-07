@@ -1,6 +1,6 @@
 # Userly project state
 
-Updated 2026-12-07. The engineering transition is tracked in the [refactor register](refactor/README.md): RF-00 is accepted, the LLM wiring repair is merged, and RF-01 is in review. The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. Verification uses synthetic fixtures without participant data.
+Updated 2026-12-07. The engineering transition is tracked in the [refactor register](refactor/README.md): RF-00 to RF-02 are accepted and the LLM wiring repair is merged. The Userly research workbench and loopback API are available. The first milestone is a local end-to-end research workflow for one authorised repo, one pinned commit and one journey. The milestone remains open. Verification uses synthetic fixtures without participant data.
 
 ## LLM models — selection (A2), live adapters (A3) and backend handover
 
@@ -39,14 +39,18 @@ The backend starts a new project at revision `0` with an empty artifact collecti
 
 | Phase | Gate | Initial state |
 | --- | --- | --- |
-| Context | G01 | `unscoped` |
-| Survey | G02 | `planning` |
-| PMF | G03 | `hypothesis` |
+| Ideation | G01 | `idea` |
+| Current state and intent | G01 | `unscoped` |
+| User survey | G02 | `planning` |
+| PMF exploration | G03 | `hypothesis` |
 | Design | G04 | `briefing` |
 | Development | G04 | `scoping` |
-| Usability | G04 | `protocol` |
-| Synthesis | G04 | `synthesis` |
-| Live planning | G05 | `planning` |
+| Usability research | G04 | `protocol` |
+| UX research synthesis | G04 | `synthesis` |
+| Deployment | G04 | `planning` |
+| Live UX planning | G05 | `planning` |
+
+Live UX planning is post-POC; every other phase is in POC scope. This table is checked against `src/workflow/machine.ts` by `tests/contract-docs.test.ts`.
 
 A successful command advances the project revision and appends a journal entry. The runner rejects denied writes and emits redacted audit records for failures caught during execution. Reopening or withdrawing consent can supersede dependent artifacts and set affected phases stale. Preserve historical revisions when changing project state.
 

@@ -282,3 +282,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Documentation only. Added the refactor register (`plans/refactor/README.md`: RF-00…RF-10, naming, plan catalogue), the decision log (`DECISIONS.md`: RD-00…RD-08), the RF-01 handoff record (ownership matrix, 13-item conflict register, recovered G01–G05, PASS/HOLD/BLOCK and option B definitions), and a draft root `SUPERVISOR.md` limited to runtime advisory authority with no runtime effect. `AGENTS.md` now separates the research-product specification from the engineering-transition register (RD-07).
 - No files were moved or deleted, and no code or contracts changed. Relative links in all changed Markdown resolve. Owner decisions RD-01…RD-05 are recorded as explicit blockers for RF-04, RF-06, RF-07, RF-09 and RF-10. None blocks RF-02.
+
+## 2026-12-08 / Claude Code / Refactor RF-02 integrated contracts
+
+- Test-first: added the versioned `capability-1` contracts (`src/workflow/capability-contracts.ts`), field-level accounting (`field-mapping.ts`), a reader/producer compatibility checker (`contract-compat.ts`), an `api/` consumer contract test, and documentation drift guards for the CONTRACTS route table and the STATE lifecycle table. The catalogue export now includes `capability`.
+- Node 24.7: root unit 204 of 204, typecheck and build pass. `api/`: 92 tests, typecheck and the 33-path contract check pass. No persistence or UI change.

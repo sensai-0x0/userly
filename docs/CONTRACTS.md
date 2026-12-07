@@ -70,6 +70,8 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | --- | --- |
 | `GET /health` | Service status and workflow policy version |
 | `GET /contracts` | JSON Schema of the HTTP transport and workflow |
+| `GET /contracts/lifecycle` | The project lifecycle contract: stages, phases and their gates |
+| `GET /health/ready` | Model readiness (`ready` returns 200, otherwise 503) for the LLM layer |
 | `POST /projects` | Create an explicitly synthetic fixture with a scoped author credential |
 | `GET /projects/:id` | Project identity, mode and revision, role, phase summaries, and artifact and phase counts |
 | `GET /projects/:id/phases/:phase` | Dependencies and current actions with stages, roles and reviewed artifact requirements. Eligibility remains with the gate. |
@@ -80,6 +82,8 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | `GET /projects/:id/audit` | Redacted denied-attempt metadata for a scoped reviewer |
 | `POST /projects/:id/assess` | Evaluate a fixture command against its expected revision without writing |
 | `POST /projects/:id/commands` | Execute through the runner for a fixture project. Identical retries from the same authorized actor return the original journal outcome and the current summary. Operators are denied with `ROLE_DENIED`. |
+| `POST /projects/:id/assistance` | Deterministic or local-model suggestions for a fixture project. Operators are denied; research projects are blocked (`RESEARCH_ASSISTANCE_UNAVAILABLE`) |
+| `GET /projects/:id/revision-targets/:artifactId` | Active artifact content for a fixture author preparing a revision; otherwise `REVISION_TARGET_UNAVAILABLE` |
 | `GET /session` | The caller's own principal (`id`, `role`, `projects`), never the token digest. Used by other services to resolve a bearer token. |
 | `GET /models` | Public model availability: the deployment default pair (or null) and which catalogue providers have an adapter and credential. The catalogue itself is bundled at build time, not re-sent. |
 | `GET /projects/:id/findings` | Findings of active `ux_report` artifacts with artifact ID, digest, revision and author. `status` is `approved` only when the artifact was reviewed at its current digest. |
