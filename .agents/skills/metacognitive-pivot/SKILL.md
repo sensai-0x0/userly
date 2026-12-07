@@ -16,9 +16,10 @@ Use this skill when an agent encounters a fast event (anomaly, stall, unexpected
    - Call `runtime.ingestInnerEvent({ state, event, idempotencyKey })` from `packages/metacognitive-memory/src/index.ts`.
    - Inspect `evaluation.recommended`, `evaluation.alternatives`, `evaluation.sunkCostRisk`, `stats`, and `patterns`.
    - When `stats.status === 'unknown'`, treat statistical rates as unknown (do not invent probabilities).
-3. **Apply Authoritative State Transition**
+3. **Invoke Pathway & Apply Authoritative State Transition**
+   - Gate pathway execution through `createPathwayInvoker(handlers).invoke(...)`: actions with `requiresHumanApproval: true` (e.g. `escalate`) return `HOLD` until an independent `human` approval record is supplied — never self-authorize.
    - State changes MUST go through `reduceMetacognitiveState` (via `ingestInnerEvent`) using `expectedRevision` and a unique `idempotencyKey`.
-   - If `evaluation.alternatives[0].requiresHumanApproval` is `true` (e.g. `escalate`), emit a `HOLD`/escalation request and wait for independent human approval — never self-authorize.
+   - For quick shell/scripted triage, run `bun run packages/metacognitive-memory/src/cli.ts triage < payload.json`.
 4. **Checkpoint Middle Loop & Synthesize Outer Loop**
    - Persist bounded session state via `runtime.checkpointSession(...)`.
    - Record cross-epoch interpretations via `runtime.synthesizeOuterTheme(...)`. Outer themes are always appended as `provisional` or `challenged` — never overwrite prior records and never self-promote to `validated`.
