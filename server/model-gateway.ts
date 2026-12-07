@@ -60,13 +60,20 @@ interface GatewayDependencies {
 
 /** The route an attempt actually took, reported to telemetry (RF-04 gate: actual route visible). */
 export interface AttemptRoute {
-  readonly provider: ModelProfile['provider'];
+  /** The provider actually called: a gateway profile provider or any catalogue provider. */
+  readonly provider: string;
   readonly model: string;
-  readonly profileId: ModelProfile['id'];
+  /** A gateway profile, or `catalogue` for a Studio run on a selected catalogue model. */
+  readonly profileId: string;
   readonly transport: 'direct' | 'bifrost' | 'mock';
 }
 
-export type ObservedAttempt = LlmAttemptTrace & { readonly runId: string; readonly taskKind: InvocationTask['kind']; readonly route: AttemptRoute };
+/** Kind reported for a Studio catalogue call observed at the adapter, where the gateway task kind is not known. */
+export const catalogueCallKind = 'catalogue_call';
+
+export type ObservedAttempt = LlmAttemptTrace & {
+  readonly runId: string; readonly taskKind: InvocationTask['kind'] | typeof catalogueCallKind; readonly route: AttemptRoute;
+};
 
 export class ModelGateway {
   readonly #configuration: EnabledConfiguration;

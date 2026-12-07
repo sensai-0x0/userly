@@ -1,6 +1,6 @@
 # ADR 0008 — Deterministic orchestration with LangGraph.js in the existing runtime
 
-**Status:** Proposed. It records refactor decision RD-02, which is implemented provisionally and reversibly in RF-06. The owner accepts or rejects it.
+**Status:** **Accepted** by the project owner on 2026-12-08. It records refactor decision RD-02.
 **Date:** 2026-12-08
 **Related:** [ADR 0003](0003-execution-state-dimension.md), [ADR 0006](0006-model-gateway-boundary.md), [ADR 0007](0007-postgresql-drizzle-storage-and-etl.md) (storage), [RF-06 record](../../plans/refactor/phase-06-graph.md)
 

@@ -82,6 +82,32 @@ test('only an https, allowlisted trace endpoint can be used', () => {
   assert.ok(createTraceExporter(enabled, { endpoint: 'https://eu.api.smith.langchain.com', allowedHosts: ['eu.api.smith.langchain.com'] }));
 });
 
+test('exported runs carry start and end times, as the LangSmith run API expects', async () => {
+  const { calls, doFetch } = capture();
+  await createTraceExporter(enabled, { fetch: doFetch, now: () => Date.parse('2026-12-08T00:00:01.000Z') })!(attempt);
+  const body = JSON.parse(String(calls[0].init.body));
+  assert.equal(body.end_time, '2026-12-08T00:00:01.000Z');
+  assert.equal(body.start_time, '2026-12-08T00:00:00.160Z', 'start is end minus the attempt duration (840 ms)');
+});
+
+test('a regional endpoint and a workspace are honoured; the workspace is sent as x-tenant-id', async () => {
+  const { calls, doFetch } = capture();
+  const regional = { ...enabled, endpoint: 'https://eu.api.smith.langchain.com', workspaceId: 'ws-123' };
+  await createTraceExporter(regional, { fetch: doFetch })!(attempt);
+  assert.equal(calls[0].url, 'https://eu.api.smith.langchain.com/runs');
+  assert.equal(new Headers(calls[0].init.headers).get('x-tenant-id'), 'ws-123');
+});
+
+test('configuration accepts LangSmith region endpoints and refuses others', async () => {
+  const { loadLlmConfiguration, LlmConfigError } = await import('../server/llm-config.ts');
+  const base = { APP_ENV: 'test', LANGSMITH_TRACING: 'true', LANGSMITH_API_KEY: 'lsv2_tr_test', LANGSMITH_PROJECT: 'userly-test', USERLY_TRACE_EXPORT_APPROVED: 'true' };
+  const eu = loadLlmConfiguration({ ...base, LANGSMITH_ENDPOINT: 'https://eu.api.smith.langchain.com', LANGSMITH_WORKSPACE_ID: 'ws-123' });
+  assert.deepEqual(eu.tracing, { enabled: true, apiKey: 'lsv2_tr_test', project: 'userly-test', endpoint: 'https://eu.api.smith.langchain.com', workspaceId: 'ws-123' });
+  assert.throws(() => loadLlmConfiguration({ ...base, LANGSMITH_ENDPOINT: 'https://collector.example.com' }),
+    (error: unknown) => error instanceof LlmConfigError && error.fields.includes('LANGSMITH_ENDPOINT'));
+  assert.deepEqual(loadLlmConfiguration(base).tracing, { enabled: true, apiKey: 'lsv2_tr_test', project: 'userly-test', endpoint: 'https://api.smith.langchain.com', workspaceId: null });
+});
+
 test('a configured gateway exports one metadata trace per attempt when export is approved', async () => {
   const { loadLlmConfiguration } = await import('../server/llm-config.ts');
   const { SqliteInvocationStore } = await import('../server/llm-sqlite-store.ts');
@@ -111,4 +137,16 @@ test('a configured gateway exports one metadata trace per attempt when export is
   assert.equal(calls.length, 1);
   assert.equal(JSON.parse(String(calls[0].init.body)).extra.metadata.route.transport, 'mock');
   store.close();
+});
+
+test('a catalogue call exports as its own kind, with the workspace header when one is set', async () => {
+  const { calls, doFetch } = capture();
+  const exporter = createTraceExporter({ ...enabled, workspaceId: 'ws_fixture' }, { fetch: doFetch, now: () => 1_000_000 });
+  assert.ok(exporter);
+  await exporter({ ...attempt, taskKind: 'catalogue_call', route: { ...attempt.route, profileId: 'catalogue' } });
+  const body = JSON.parse(String(calls[0].init.body));
+  assert.equal(body.name, 'userly.catalogue_call');
+  assert.equal(body.id, attempt.attemptId);
+  assert.deepEqual(body.tags, ['catalogue_call', 'catalogue', 'bifrost']);
+  assert.equal((calls[0].init.headers as Record<string, string>)['x-tenant-id'], 'ws_fixture');
 });

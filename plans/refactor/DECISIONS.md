@@ -10,7 +10,7 @@ Append-only. Each decision records its source, its status, and who decided. `OPE
 | RD-02 | **Runtime language for the orchestration graph.** The master prompt (v0.3 :253) and ADRs 0003/0006 imply TypeScript inside the existing server (LangGraph.js). `agents/metacogna/README.md` and `LANGGRAPH.md` assume Python, Pydantic and PostgreSQL. No ADR approves Python or a new database. | PROVISIONAL (RD-09): implemented as TypeScript LangGraph.js in the existing runtime (pinned 1.7.7 / core 1.5.2); no Python, no new database. An ADR confirming this is still owed. | Owner to confirm | — |
 | RD-03 | **Bifrost against ADR 0006.** ADR 0006 places one TypeScript gateway in `server/` with no extra deployment. Bifrost adds a process behind it. Proposal: Bifrost is an adapter behind `server/model-gateway.ts`, recorded as an ADR 0006 amendment. | PROVISIONAL (RD-09): implemented as a transport adapter behind `server/model-gateway.ts`, off by default; owner may still amend ADR 0006 | Owner to confirm | — |
 | RD-04 | **LangSmith tracing.** ADR 0006 keeps LangSmith export off until approved. v0.3 and metacogna ADR-008 require it. | PROVISIONAL (RD-09): export requires `USERLY_TRACE_EXPORT_APPROVED=true` and is metadata only (no prompts or outputs) | Owner to approve before enabling | — |
-| RD-05 | **Supervisor authority and runtime agents.** v0.3 and `agents/metacogna/SUPERVISOR.md` make the Supervisor advisory only. `agents/metacogna/architecture/03-graphs.md` and `02-authority.md` give it authorisation. ADR 0003 rejects multiple runtime agents. Proposal: advisory only, as in the root [SUPERVISOR.md](../../SUPERVISOR.md), plus an ADR that supersedes ADR 0003's "no runtime agents" clause before RF-07. | OPEN. The root `SUPERVISOR.md` is drafted as advisory only and has no runtime effect. | Owner | RF-07, RF-09 |
+| RD-05 | **Supervisor authority and runtime agents.** v0.3 and `agents/metacogna/SUPERVISOR.md` make the Supervisor advisory only. `agents/metacogna/architecture/03-graphs.md` and `02-authority.md` give it authorisation. ADR 0003 rejects multiple runtime agents. Proposal: advisory only, as in the root [SUPERVISOR.md](../../SUPERVISOR.md), plus an ADR that supersedes ADR 0003's "no runtime agents" clause before RF-07. | ACCEPTED (owner, 2026-12-08): advisory only, as [ADR 0011](../../docs/adr/0011-advisory-runtime-supervisor.md). Nothing is activated; the root `SUPERVISOR.md` has no runtime effect. Revising `03-graphs.md` and `02-authority.md` is outstanding. | Owner | — |
 | RD-06 | **Phase namespace.** Use `RF-00…RF-10` and the prefixes in [README.md](README.md#naming). | ADOPTED (coordinator; reversible) | Coordinator | — |
 | RD-07 | **Active-plan pointer.** Root `AGENTS.md` names `.archive/active-plan/` as the active plan, and `CLAUDE.md` names the master prompt. Resolution: `.archive/active-plan/` remains the research-product specification, and `plans/refactor/` is the engineering-transition register. `AGENTS.md` now says so. | ADOPTED (coordinator; no authority change) | Coordinator | — |
 | RD-08 | **Contract source of truth for RF-02.** TypeScript and Zod in `src/workflow/` are authoritative for workflow, stage and LLM transport (ADR 0004/0005). `api/` must derive from these schemas instead of hand-copying them. The external OpenAPI file stays authoritative for `api/`. | ACCEPTED (amended): `api/` keeps tolerant readers, and a consumer contract test enforces compatibility with `src/workflow` producers | Coordinator | — |
@@ -27,3 +27,15 @@ Append-only. Each decision records its source, its status, and who decided. `OPE
 | RD-04 trace export | [ADR 0010](../../docs/adr/0010-trace-export-policy.md) | Implemented, export off until approved |
 | RD-05 Supervisor and runtime agents | [ADR 0011](../../docs/adr/0011-advisory-runtime-supervisor.md) | Not activated |
 | RD-01 push and merge rules | No ADR: a repository setting | Owner to configure branch protection |
+
+## Owner decisions recorded (2026-12-08)
+
+The owner, in this session, confirmed ADR 0011 and accepted ADRs 0008, 0009 and 0010.
+
+| Decision | Status |
+| --- | --- |
+| RD-02 runtime language | **ACCEPTED** (owner, 2026-12-08): [ADR 0008](../../docs/adr/0008-typescript-langgraph-orchestration.md) |
+| RD-03 Bifrost transport | **ACCEPTED** (owner, 2026-12-08): [ADR 0009](../../docs/adr/0009-bifrost-transport-behind-gateway.md); still off by default |
+| RD-04 trace export | **ACCEPTED** (owner, 2026-12-08): [ADR 0010](../../docs/adr/0010-trace-export-policy.md); export stays off until the deployment flag and a LangSmith project are set |
+| RD-05 Supervisor and runtime agents | **ACCEPTED** (owner, 2026-12-08): [ADR 0011](../../docs/adr/0011-advisory-runtime-supervisor.md); nothing activated; `03-graphs.md` and `02-authority.md` revisions outstanding |
+| RD-01 push and merge rules | Branch protection on `main` set at the owner's instruction (see the build log) |

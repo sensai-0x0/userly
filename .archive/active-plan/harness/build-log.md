@@ -465,3 +465,25 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: applied the theme commits from the opencode `feat/dark-mode` branch (`d009134` theme, `67149a9` docs) to this worktree, uncommitted. The branch's unrelated Home accordion commit (`d324e29`) was not applied. Its separate worktree (`userly-dark`) was already gone from disk. The one conflict, in `Icon.tsx`, kept both the interview `mic`/`stop` glyphs and the theme `sun`/`moon` glyphs.
 - Finished: the axe sweep now covers every area (home, settings, studio, knowledge, impact, library, models) in both themes, plus the interview in dark mode. It found a real defect: after a live switch, elements with colour transitions (and `<html>` under reduced motion) briefly kept light colours, which produced 1.1:1 contrast and a staggered switch. `applyDocumentTheme` and a `data-theme-switching` rule in `motion.css` now suppress transitions for the switching frame.
 - Observed results on Node 24.7: `bun run typecheck` and `bun run build` passed. `bun run test` passed 414. Playwright (Chrome, ports 4285/4286) passed 51 and skipped 1. `theme.spec.ts` passed 10 of 10 consecutive runs after the fix (it failed 5 of 5 before it).
+
+
+## 2026-12-08 / Claude Code / Refactor RF-10 released
+
+- The owner merged release PR #17 (`develop` `77f1443` → `main` `4172d58`). At that head, typecheck was clean and the root suite passed 354/354. No agent merged or pushed `main`. Still owner decisions: ADRs 0008–0011 (Proposed), branch protection, and the staging live smoke tests.
+
+## 2026-12-08 / Claude Code / Owner decisions, branch protection and live smoke
+
+- The owner confirmed ADR 0011 and accepted ADRs 0008, 0009 and 0010 (RD-02 to RD-05) in this session. ADR statuses and `plans/refactor/DECISIONS.md` updated. Nothing was activated: Bifrost and trace export remain off by default, and no Supervisor handler is registered.
+- On the owner's instruction, `main` is protected: pull request with one approving review and stale approvals dismissed, resolved conversations required, force pushes and deletion blocked. Admins are not enforced, so the owner can still merge releases. There are no required status checks, because `main` has no CI yet (the `codex/ci-gates` branch is unmerged).
+- Owner-approved live smoke (direct transport): one synthetic request through `createModelGateway` to Claude Haiku 5.5 validated structured output, streamed 2 deltas, and reported 256 input and 16 output tokens, billed US$0.000034, in 1.8 s. Bifrost and LangSmith export smoke were **not run**: no Bifrost instance or URL and no LangSmith key or project are configured.
+
+## 2026-12-08 / Claude Code / Bifrost in the live data flow and trace export fixes
+
+- Test-first: live Studio catalogue calls go through Bifrost when `LLM_TRANSPORT=bifrost` (`server/llm/bifrost-catalog.ts`; every catalogue provider as `provider/model`; credentials held by Bifrost; `x-bf-vk` per Bifrost docs). `server/llm/catalog-runtime.ts` chooses the transport and attaches metadata-only telemetry to every live call, direct or Bifrost, and `server/start.ts` uses it. Trace export now sends `start_time`/`end_time` (per the LangSmith run API) and honours `LANGSMITH_ENDPOINT` (LangSmith region hosts only) and `LANGSMITH_WORKSPACE_ID` (`x-tenant-id`).
+- Node 24.7: root unit 364 of 364, typecheck pass, `api/` 92 of 92. A live Bifrost smoke was not run: starting a local Bifrost with the Anthropic key was denied by the permission classifier and is left to the owner.
+
+## 2026-12-08 / Claude / Merge develop (4c3a7fd) into feat/2.0-agent-interview
+
+- Conflicts: `server/llm/tracing.ts` was fixed independently on both sides and is now combined. It keeps this branch's SDK-shaped run (per-attempt `id`, `dotted_order`, error and `userly.<task kind>` name) and develop's `TraceSettings`, configurable endpoint and `x-tenant-id` workspace header. `server/start.ts` keeps `createModelGateway` for the interview and develop's `createCatalogRuntime` with Bifrost and the trace observer for Studio. `plans/STATE.md` takes develop's RF-10 release wording. This log keeps both sides.
+- Semantic conflict: develop's catalogue observers (`catalog-runtime.ts`, `bifrost-catalog.ts`) built attempts without the `taskKind` this branch requires. They now report `catalogue_call`, which is a new constant in `model-gateway.ts`, rather than guessing a gateway task kind. Regression assertions were added in `llm-tracing.test.ts` and `catalog-bifrost.test.ts`.
+- Observed results on Node 24.7: `bun run typecheck` passed. `bun run test` passed 425. Playwright (Chrome, ports 4285/4286) passed 51 and skipped 1. Not run: the `api/` suites, because neither side changed `api/`.
