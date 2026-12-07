@@ -8,10 +8,13 @@ import {
   keyConflict, pageSize, projectExists, revisionConflict,
   type AuditRecord, type PageQuery, type WorkflowStore,
 } from './store.ts';
+import { migrateComponent } from './sqlite-migrations.ts';
 
-const schema = `
-  PRAGMA journal_mode = WAL;
-  PRAGMA foreign_keys = ON;
+/**
+ * Ordered workflow migrations (component `workflow`). Migration 1 adopts the v1.0 tables with
+ * `IF NOT EXISTS`, so databases created before versioning load unchanged. Append; never edit.
+ */
+export const workflowMigrations: readonly string[] = [`
   CREATE TABLE IF NOT EXISTS projects (
     id TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS journal (
@@ -21,7 +24,7 @@ const schema = `
     id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, actor TEXT NOT NULL, phase TEXT NOT NULL,
     action TEXT NOT NULL, status TEXT NOT NULL, code TEXT NOT NULL, at TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS audit_project ON audit(project_id, id);
-`;
+`];
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Error && /UNIQUE|PRIMARY KEY/i.test(error.message);
@@ -45,7 +48,8 @@ export class SqliteStore implements WorkflowStore {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.#db = new DatabaseSync(path);
-    this.#db.exec(schema);
+    this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    migrateComponent(this.#db, 'workflow', workflowMigrations);
   }
 
   async createProject(project: Project) {

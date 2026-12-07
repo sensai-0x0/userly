@@ -128,3 +128,20 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
 - **Result:** D2 is resolved by evidence. `develop` already carries the backend's `src/workflow/llm-http-contracts.ts` (blob `18cef9f`, as in `94e30c6`), and with the server rewired both the backend and frontend suites pass: unit 181/181 (5 new policy tests), Chrome 37 passed with 1 opt-in skip. D1 is confirmed: the catalogue runtime (`cffa640`) and the BE gateway coexist. Wave 5 moves from landed-unverified to verified once this fix merges.
 - **Evidence:** `plans/STATE.md` verification row "LLM backend wiring restored"; strict `tsconfig.server.json` check clean.
 - **Next:** Merge the fix PR to `develop`. Waves 1–4 still need §4 re-checked in the owning worktrees.
+
+### GC-0012 — 2026-12-08 — Claude Code — merge `feat/2.0-backend` into `develop`
+
+- **Type:** merge, authorised by the owner ("merge straight into develop"), with no PR
+- **Refs:** `develop` `e0e0cd5`, plus `feat/2.0-backend` `4e10a48` (base `4c0b091`, 9 commits), merged on local branch `merge/2.0-backend-into-develop`
+- **Action:** Resolved 9 conflicts keeping both sides, never one side wholesale:
+  - `server/http.ts`, `start.ts` and `src/workflow/http-contracts.ts`: kept `develop`'s readiness, LLM routes and model catalogue, and added the Product Impact routes as a trailing `impact` options argument.
+  - `server/stage-sqlite-store.ts`: kept both imports.
+  - `package.json` and `scripts/export-contracts.ts`: kept both scripts and contracts.
+  - `docs/CONTRACTS.md`: kept both sets of rows.
+  - `plans/design-2.0/PROMPT.md`: same text; kept the unindented copy.
+  - Build log: `develop`'s file with the 8 backend entries appended.
+- **Integration fixes:**
+  - Impact intelligence now uses its own narrow `ImpactIntelligenceProvider`, because `develop`'s `GenerationProvider` is bound to Studio tasks. The server passes none (deterministic answers), and routing through the ADR 0006 gateway is a follow-up.
+  - `tests/restore-rehearsal.test.ts` (RF-10) now also covers the `workflow` component (versioned in v1.1 phase 2) and the new `outcomes` component.
+- **Result:** root unit 353/353, `api/` 92/92 with the 33-path contract check, both typechecks (including strict `tsconfig.server.json`), contract and OpenAPI exports, and Chrome 39 passed with 1 opt-in skip.
+- **Observation:** `develop`'s build log no longer contains the 2026-12-07 Codex entry "Research engine and runtime ownership", which the merge base had. It was not restored here. The owner should decide whether to restore it.

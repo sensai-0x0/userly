@@ -1,5 +1,5 @@
 // RF-10: backup and restore rehearsal for the shared workflow database. Every component that
-// writes to the file (workflow, documents, LLM invocations, domain outbox, graph checkpoints) is
+// writes to the file (workflow, documents, LLM invocations, domain outbox, graph checkpoints, outcomes) is
 // populated, a consistent snapshot is taken while the stores are open, the snapshot is restored to
 // a new path, and each component reopens with its records and schema versions intact.
 import assert from 'node:assert/strict';
@@ -12,6 +12,7 @@ import { tokenDigest, type Principal } from '../server/auth.ts';
 import { createGraphOrchestrator } from '../server/graph/orchestrator.ts';
 import { SqliteCheckpointSaver } from '../server/graph/sqlite-saver.ts';
 import { SqliteInvocationStore } from '../server/llm-sqlite-store.ts';
+import { SqliteOutcomeStore } from '../server/outcome-sqlite-store.ts';
 import { SqliteEventOutbox } from '../server/ports/event-outbox.ts';
 import { WorkflowRunner } from '../server/runner.ts';
 import { SqliteStageStore } from '../server/stage-sqlite-store.ts';
@@ -49,8 +50,14 @@ test('a consistent snapshot of the live workflow database restores every compone
   const invocations = new SqliteInvocationStore(live);
   const outbox = new SqliteEventOutbox(live);
   const checkpointer = new SqliteCheckpointSaver(live);
+  const outcomes = new SqliteOutcomeStore(live);
   const runner = new WorkflowRunner(projects, () => now);
   await runner.createProject(author, { id: 'fixture', name: 'Restore fixture', mode: 'fixture' });
+  const measurement = await outcomes.append({
+    projectId: 'fixture', key: 'restore-1', metric: 'Completion', value: 1,
+    period: { from: '2026-12-01T00:00:00.000Z', to: '2026-12-07T00:00:00.000Z' }, source: 'fixture',
+    attribution: 'association', comparisonRef: null, limitations: ['Restore rehearsal'], actor: 'author', recordedAt: now,
+  });
   const orchestrator = createGraphOrchestrator({ runner, outbox, principalOf: () => author, checkpointer });
   const committed = await orchestrator.activate({ activation, capabilityId: 'workflow.command',
     input: { key: 'command-1', expectedRevision: 0, phase: 'ideation', action: 'draft_research_intent', data: intentData, inputs: [] } });
@@ -63,7 +70,7 @@ test('a consistent snapshot of the live workflow database restores every compone
   writer.exec(`VACUUM INTO '${snapshot.replaceAll("'", "''")}'`);
   writer.close();
   for (const store of [checkpointer, outbox, invocations]) store.close();
-  await Promise.all([projects.close(), stages.close()]);
+  await Promise.all([projects.close(), stages.close(), outcomes.close()]);
 
   // Restore to a new location and reopen every component.
   const restored = join(dir, 'restored.sqlite');
@@ -71,13 +78,15 @@ test('a consistent snapshot of the live workflow database restores every compone
   copier.exec(`VACUUM INTO '${restored.replaceAll("'", "''")}'`);
   copier.close();
   assert.deepEqual(components(restored), before, 'schema versions are identical after restore');
-  // The workflow store versions itself outside schema_version; its records are checked below.
-  assert.deepEqual(before, { documents: 1, domain_outbox: 1, graph_checkpoints: 1, llm_invocations: 2 });
+  // Every component that writes to the file, including the workflow store (v1.1 phase 2) and outcomes (v1.1 phase 6).
+  assert.deepEqual(before, { documents: 1, domain_outbox: 1, graph_checkpoints: 1, llm_invocations: 2, outcomes: 1, workflow: 1 });
 
   const restoredProjects = new SqliteStore(restored);
   const restoredOutbox = new SqliteEventOutbox(restored);
   const restoredSaver = new SqliteCheckpointSaver(restored);
-  t.after(async () => { restoredOutbox.close(); restoredSaver.close(); await restoredProjects.close(); });
+  const restoredOutcomes = new SqliteOutcomeStore(restored);
+  t.after(async () => { restoredOutbox.close(); restoredSaver.close(); await Promise.all([restoredProjects.close(), restoredOutcomes.close()]); });
+  assert.deepEqual(await restoredOutcomes.list('fixture'), [measurement], 'outcome measurements restored');
   const restoredRunner = new WorkflowRunner(restoredProjects, () => now);
   assert.equal((await restoredRunner.getProject(author, 'fixture')).project.revision, 1, 'workflow records restored');
   assert.deepEqual((await restoredOutbox.pending('local')).map((event) => event.type), ['workflow.committed'], 'undelivered events restored');

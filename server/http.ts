@@ -3,7 +3,11 @@ import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts'
 import type { ModelAvailability } from '../src/llm/catalog.ts';
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
 import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery, type ReadinessResponse } from '../src/workflow/http-contracts.ts';
+import { impactContract } from '../src/workflow/impact.ts';
 import { llmHttpContract } from '../src/workflow/llm-http-contracts.ts';
+import type { ImpactIntelligenceProvider } from './impact-intelligence.ts';
+import { routeImpact } from './impact-http.ts';
+import type { OutcomeService } from './outcomes.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
@@ -17,6 +21,12 @@ import { routeStages } from './stage-http.ts';
 import type { StageService } from './stage-service.ts';
 
 const maxBodyBytes = 512 * 1024;
+
+/** Product Impact wiring: an optional generation provider for intelligence tasks and the outcome service. */
+export interface ImpactServerOptions {
+  readonly provider?: ImpactIntelligenceProvider | null;
+  readonly outcomes?: OutcomeService | null;
+}
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
   if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -61,7 +71,10 @@ export function createWorkflowServer(
   readiness: () => ReadinessResponse = () => ({ status: 'ready', model: 'disabled' }),
   llm: LlmHttp | null = null,
   models: ModelAvailability | null = null,
+  impact: ImpactServerOptions = {},
 ) {
+  const intelligence = impact.provider ?? null;
+  const outcomes = impact.outcomes ?? null;
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
       const url = new URL(request.url ?? '/', 'http://localhost');
@@ -78,7 +91,7 @@ export function createWorkflowServer(
         return send(response, 200, models);
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts') {
-        return send(response, 200, { ...httpContract(), workflow: apiContract(), llm: llmHttpContract() });
+        return send(response, 200, { ...httpContract(), workflow: apiContract(), llm: llmHttpContract(), impact: impactContract() });
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts/lifecycle') {
         return send(response, 200, lifecycleContract());
@@ -109,6 +122,8 @@ export function createWorkflowServer(
       const [, resource, subresource] = parts;
       if (llm && stages && method && await routeLlm(llm, stages, { method, parts, principal, request, response }, send, readJson, readiness)) return;
       if (stages && method && await routeStages(stages, { method, parts, principal, request, response }, send, readJson)) return;
+      if (method && resource === 'impact' && await routeImpact({ runner, stages, provider: intelligence, outcomes },
+        { method, parts, principal, request, response, query: queryOf(url.searchParams) }, send, readJson)) return;
       if (parts.length > 3) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
 
       if (method === 'GET' && (resource === 'journal' || resource === 'audit') && subresource === undefined) {

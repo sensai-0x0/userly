@@ -1,0 +1,43 @@
+{
+  "contractVersion": "impact-1",
+  "evaluatedAt": "2026-01-01T00:00:00.000Z",
+  "role": "author",
+  "synthetic": true,
+  "scenarios": [
+    {
+      "name": "empty",
+      "description": "A new fixture project with no artifacts.",
+      "file": "empty.json"
+    },
+    {
+      "name": "intent-drafted",
+      "description": "The product intent is drafted and awaits independent review.",
+      "file": "intent-drafted.json"
+    },
+    {
+      "name": "evidence-partial",
+      "description": "Survey and PMF evidence are recorded. The PMF readout awaits review, and usability research has not started.",
+      "file": "evidence-partial.json"
+    },
+    {
+      "name": "decision-reviewed",
+      "description": "Evidence is reviewed and the decision report is approved. The follow-up change is next.",
+      "file": "decision-reviewed.json"
+    },
+    {
+      "name": "delivered",
+      "description": "The change is deployed and the measurement plan is reviewed. No analytics source is connected.",
+      "file": "delivered.json"
+    },
+    {
+      "name": "intent-revised",
+      "description": "The product intent was revised after delivery. Downstream work is stale.",
+      "file": "intent-revised.json"
+    },
+    {
+      "name": "assumption-contradicted",
+      "description": "A reviewed PMF signal misses the experiment threshold, so the assumption is contradicted.",
+      "file": "assumption-contradicted.json"
+    }
+  ]
+}
