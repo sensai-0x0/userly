@@ -332,3 +332,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first: deterministic quality and safety evaluators over a versioned dataset; bounded proposals compared with the baseline and rejected on regression; findings recorded as provisional observations through the owner's metacognitive-memory port (ADR-004 option B); independent human review; human-only apply as a new version; reversible rollback; trace records readable only by human operators and reviewers, metadata only.
 - Node 24.7: root unit 306 of 306, typecheck and build pass. `api/` 92 of 92.
+
+## 2026-12-08 / Claude Code / Refactor RF-10 integrated verification
+
+- Full matrix on `release/userly-refactor-validation`: clean install; typecheck and build; root unit 307 of 307 (including a new backup and restore rehearsal over all versioned components); `api/` 92 of 92 with the 33-path contract check; research engine 260 of 260; metacognitive memory 21 of 21; db typecheck; contract and OpenAPI exports; Chrome 39 passed with 1 opt-in skip; specification and evaluation validators; secret scan.
+- Restart and fault: the real server ran the six-stage journey, was killed with SIGKILL, restarted on the same database with readiness 200 and identical stage states, then shut down cleanly on SIGTERM. Live provider, Bifrost and LangSmith smoke were not run (staging with owner approval). Promotion to `main` awaits a human release decision.
