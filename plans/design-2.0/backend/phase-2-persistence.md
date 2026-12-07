@@ -11,3 +11,7 @@
 ## Acceptance
 
 Existing rows load unchanged, and all previous tests pass.
+
+## Outcome
+
+**Status:** done. Migration logic moved into `server/sqlite-migrations.ts` and is shared by both stores. The documents store keeps its `migrate` and `migrations` exports and behaves exactly as before. The PRAGMAs now run outside the migration transaction, because SQLite cannot change the journal mode inside one. Isolation is proven at the runner and in the derivation. HTTP route isolation for the trace is tested in phase 3, when the routes exist.

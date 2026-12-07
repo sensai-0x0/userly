@@ -10,6 +10,7 @@ import { executionRecord, stageExecution } from '../src/workflow/execution.ts';
 import type { LifecycleStage } from '../src/workflow/lifecycle.ts';
 import { runRecord } from '../src/workflow/runs.ts';
 import { hold } from './errors.ts';
+import { migrateComponent } from './sqlite-migrations.ts';
 import { stageConflict, type StageBatch, type StageStore, type StoredCommand } from './stage-store.ts';
 
 /** Ordered migrations. Never edit an applied migration; append a new one. */
@@ -40,23 +41,7 @@ export const migrations: readonly string[] = [
 ];
 
 export function migrate(db: DatabaseSync): number {
-  db.exec('CREATE TABLE IF NOT EXISTS schema_version (component TEXT PRIMARY KEY, version INTEGER NOT NULL)');
-  const row = db.prepare("SELECT version FROM schema_version WHERE component = 'documents'").get() as { version: number } | undefined;
-  const current = row?.version ?? 0;
-  if (current > migrations.length) throw new Error('The database was written by a newer Userly version.');
-  for (let index = current; index < migrations.length; index += 1) {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      db.exec(migrations[index]);
-      db.prepare("INSERT INTO schema_version (component, version) VALUES ('documents', ?) ON CONFLICT(component) DO UPDATE SET version = excluded.version")
-        .run(index + 1);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-  }
-  return migrations.length;
+  return migrateComponent(db, 'documents', migrations);
 }
 
 function read<T>(contract: ZodType<T>, body: string): T {
