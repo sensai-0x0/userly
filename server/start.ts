@@ -34,7 +34,7 @@ const provider = providerFromEnvironment(process.env);
 const stages = new StageService({ store: stageStore, projects: store, provider });
 const interrupted = await stages.executor.recoverInterrupted();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
-const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages);
+const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages, provider);
 
 server.listen(4176, '127.0.0.1', () => {
   console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + ')');

@@ -56,6 +56,8 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | `GET /session` | The caller's own principal (`id`, `role`, `projects`), never the token digest. Used by other services to resolve a bearer token. |
 | `GET /projects/:id/impact` | The Product Impact trace (`impact-1`), derived at the server clock for the caller's role. Read-only for every scoped principal. Operators see all actions disabled. |
 | `GET /projects/:id/impact/:step` | One trace step, with each active artifact's lineage (inputs, dependents, unresolved inputs) and its artifact route. |
+| `GET /projects/:id/impact/events` | Committed research commands mapped to trace steps (`after` revision cursor, `limit`), plus up to 10 recent documentation runs. Only recorded activity appears. Clients poll, because push streaming is deferred. |
+| `POST /projects/:id/impact/:step/intelligence` | `{ task: explain \| challenge \| next_step, expectedRevision }`. Authors and reviewers only, and fixture projects only. With no `USERLY_MODEL_PROVIDER`, the answer is composed deterministically (`source: deterministic`). Model output is schema-checked, and every citation must resolve in the bounded step context. It is returned as `untrusted` and never stored. Failures carry a classified `code` and never echo provider text. |
 | `GET /projects/:id/findings` | Findings of active `ux_report` artifacts with artifact ID, digest, revision and author. `status` is `approved` only when the artifact was reviewed at its current digest. |
 
 ### Stage documentation routes

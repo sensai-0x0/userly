@@ -5,6 +5,8 @@ import {
   assistanceResponse, suggestionInput, phaseStatus, workflow, registeredEvidence,
 } from './contracts.ts';
 import { impactTrace, traceNode } from './impact.ts';
+import { impactEventsResponse } from './impact-events.ts';
+import { intelligenceRequest, intelligenceResponse } from './impact-intelligence.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
@@ -99,6 +101,7 @@ export function httpContract() {
       assistance: z.toJSONSchema(suggestionInput),
       pageQuery: z.toJSONSchema(pageQuery, { io: 'input' }),
       artifactQuery: z.toJSONSchema(artifactQuery, { io: 'input' }),
+      impactIntelligence: z.toJSONSchema(intelligenceRequest),
     },
     responses: {
       health: z.toJSONSchema(healthResponse), project: z.toJSONSchema(projectSummary),
@@ -110,6 +113,7 @@ export function httpContract() {
       session: z.toJSONSchema(sessionResponse), findings: z.toJSONSchema(findingsResponse),
       evidence: z.toJSONSchema(registeredEvidence),
       impact: z.toJSONSchema(impactTrace), impactStep: z.toJSONSchema(impactStepResponse),
+      impactIntelligence: z.toJSONSchema(intelligenceResponse), impactEvents: z.toJSONSchema(impactEventsResponse),
     },
     stages: stageHttpContract(),
   };

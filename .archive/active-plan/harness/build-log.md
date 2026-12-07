@@ -224,3 +224,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: BE-H07, H08, H09 and H11. Added `GET /api/v1/projects/:id/impact` and `/impact/:step` (with step lineage through `inspectLineage`), plus `impact` and `impactStep` response schemas in `/contracts`. Existing routes and schemas are unchanged.
 - Observed on Node 24.7: `bun run test` passed 132. The strict backend and app typechecks and the contract export passed. `PLAYWRIGHT_CHANNEL=chrome` on ports 4375/4376 passed 29 and skipped the opt-in audit capture. `api/` passed 86, and `contract:check` matched 33 paths.
 - The backend HIGH priority gate is met. Synthetic fixtures only.
+
+## 2026-12-08 / Claude / v1.1 backend phase 4: contextual intelligence foundations
+
+- Scope: BE-M03 to M06. Added bounded step context, grounded `explain`, `challenge` and `next_step` tasks through the existing `GenerationProvider` (deterministic by default), schema and citation checks, and `GET /impact/events`. Added `POST /impact/:step/intelligence`, which allows no operators and fixture projects only.
+- Observed on Node 24.7: `bun run test` passed 140. The strict and app typechecks passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86, and `contract:check` matched 33 paths.
+- Fake providers only. Live-model behaviour is unverified, and no provider SDK was added.
