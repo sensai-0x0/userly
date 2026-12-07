@@ -12,7 +12,7 @@ Bun is the only package manager. Run unit tests and the SQLite workflow server o
 
 ```sh
 bun install --frozen-lockfile          # also run inside api/ and packages/research-engine/
-bun run typecheck                      # tsc for src/ only; server/ is not covered by default
+bun run typecheck                      # src/ (browser) + tsconfig.server.json (strict server/, workflow, llm, tests)
 bun run build                          # typecheck + vite build
 bun run test                           # node --test tests/*.test.ts
 node --test tests/llm-http.test.ts     # a single file
@@ -47,7 +47,7 @@ Key invariants that span files:
 
 ## Refactor programme and git state
 
-- The active brief is `MASTER_PROMPT_v0.3.md` (currently untracked in the primary checkout's `agents/`). Its phases 00–10 run in order, and the status lives in [`plans/refactor/`](plans/refactor/phase-00-baseline.md). Do not install LangGraph, replace the gateway, move directories or add databases before that phase's gate passes.
+- The active brief is [`agents/MASTER_PROMPT_v0.3.md`](agents/MASTER_PROMPT_v0.3.md). Its phases 00–10 run in order, and the status lives in [`plans/refactor/`](plans/refactor/phase-00-baseline.md). Do not install LangGraph, replace the gateway, move directories or add databases before that phase's gate passes.
 - Branch from `develop` and target PRs at `develop`. `main` is release-only and needs human approval. Do not commit, push or merge without explicit authorisation.
 - Many worktrees are active, owned by Codex and other Claude sessions. Never reset, clean, stash-pop, or remove a worktree or branch. Record git observations in `plans/git-cleanup.interactions.md` (append-only ledger), and record verification results in `.archive/active-plan/harness/build-log.md`.
-- Known baseline failures on `develop` `539d8db`: 19 unit tests (`llm-orchestration`, `stage-http`, `llm-http`, `llm-config`) and 5 `llm-stream` browser tests, after the `codex/llm-userly-front` merge (decision D2). Do not disable these tests.
+- The server has two model paths that must stay wired together: the catalogue runtime (`models`, A2/A3: `/models`, per-run model selection) and the BE-00–BE-12 LLM layer (`llm-http.ts` routes, `/health/ready`, invocation store, run streams, fixture `StageModel` for `LLM_MODE=mock`). A merge once silently dropped the second. Keep `bun run typecheck` green, and never resolve a server conflict by taking one side wholesale.

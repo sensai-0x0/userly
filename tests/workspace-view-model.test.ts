@@ -24,7 +24,7 @@ function view(state: ExecutionState, reason: StatusReason, overrides: Partial<St
     },
     prerequisites: { met: true, missing: [] },
     collaborator: { role: 'UX researcher', objective: 'o', interactionStyle: 'i', expectedArtifacts: ['research_brief'] },
-    document: null, questions: [], generation: { provider: 'Local templates', source: 'deterministic' },
+    document: null, questions: [], generation: { provider: 'Local templates', source: 'deterministic', model: null },
     ...overrides,
   };
 }
