@@ -411,3 +411,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Scope on `feat/2.0-frontend` (from `develop` `77f1443`): the Product impact trace now leads with one *Up next* link and a single primary action. Pending links after it fold to one line and open in place. Delivery says what is not connected once. The rules are in `src/research/trace-view.ts`, and no backend assumption was added.
 - Observed on Node 24.7: `bun run test` passed 359. `bun run typecheck` passed (app and strict server). `PLAYWRIGHT_CHANNEL=chrome` on ports 4375/4376 passed 39 and skipped 1 opt-in case, including the extended `product-impact.spec.ts` (keyboard expansion and axe). The running app was inspected at 1280px and 390px. No captures were committed.
+
+## 2026-12-08 / Claude / v1.1 frontend FE-01: contract-driven recorded trace
+
+- Added the recorded trace for `impact-1` (`src/components/impact/`, `src/research/impact-view.ts`, `src/research/impact-client.ts`) beside the browser trace. It has blocker and unavailable-action explanations, dependency-true connectors, empty, loading, error and disconnected states, and `#impact/trace/<step>` deep links. Fixtures load only in `test` and opted-in dev builds, and production contains no fixture chunks.
+- Observed on Node 24.7: `bun run test` passed 363. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 41 and skipped 1 opt-in case, including `impact-recorded.spec.ts` with axe. `bun run build` passed.

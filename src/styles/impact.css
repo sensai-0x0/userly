@@ -1,0 +1,35 @@
+/* Product impact v1.1: the recorded trace (impact-1) beside the browser study trace. Tokens only. */
+.impact-area { display: grid; gap: 28px; max-width: 900px; }
+.recorded-area { display: grid; gap: 14px; }
+.recorded-empty, .recorded-summary { display: grid; gap: 6px; }
+.recorded-empty { padding: 18px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
+.recorded-empty h2, .recorded-summary h2 { font-size: var(--text-xl); }
+.recorded-source { color: var(--muted); font-size: var(--text-xs); }
+.recorded-error { color: var(--danger); }
+.recorded-fixture { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-sm); }
+.recorded-trace { display: grid; gap: 14px; }
+
+/* Tones: stale and blocked are named in amber, finished in the accent; nothing else is coloured. */
+.recorded-node .trace-head h3 { flex: 1 1 auto; font-size: var(--text-lg); }
+.recorded-node[data-display="compact"] .trace-head h3 { font-size: var(--text-md); font-weight: 500; }
+.recorded-node[data-tone="done"] .trace-mark { border-color: var(--accent); color: var(--accent-ink); background: var(--accent); }
+.recorded-node[data-tone="blocked"] .trace-mark, .recorded-node[data-tone="stale"] .trace-mark { border-style: dashed; border-color: var(--hold); color: var(--hold); background: var(--hold-soft); }
+.recorded-node[data-connector="solid"]::before { background: var(--accent); }
+.recorded-node[data-connector="dashed"]::before { background: repeating-linear-gradient(to bottom, var(--line-strong) 0 4px, transparent 4px 8px); }
+.trace-status[data-tone="done"] { border-color: var(--ok-line); color: var(--ok); background: var(--ok-soft); }
+.trace-status[data-tone="blocked"], .trace-status[data-tone="stale"], .trace-status[data-tone="waiting"] { border-color: var(--hold-line); color: var(--hold); background: var(--hold-soft); }
+.recorded-node .trace-head h3:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.recorded-dimensions { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 16px; margin: 6px 0 2px; }
+.recorded-dimensions dt { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.recorded-dimensions dd { display: grid; gap: 2px; margin: 0; font-size: var(--text-sm); font-weight: 500; }
+.recorded-reason { color: var(--ink-2); font-size: var(--text-xs); font-weight: 400; }
+.recorded-depends { color: var(--ink-2); font-size: var(--text-sm); }
+.recorded-blockers, .recorded-actions { display: grid; gap: 4px; }
+.recorded-blockers h4, .recorded-actions h4 { font-size: var(--text-sm); }
+.recorded-blockers ul, .recorded-actions ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: var(--text-sm); }
+.recorded-actions li { display: grid; gap: 1px; }
+.recorded-actions li[data-enabled="false"] span { color: var(--muted); }
+.recorded-artifacts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.recorded-artifacts li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-sunk); }
+.recorded-artifacts code { font-size: var(--text-xs); }
