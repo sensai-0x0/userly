@@ -1,0 +1,2 @@
+Respect approved origins and protocols; automated accessibility is not human accessibility testing.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.

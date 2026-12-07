@@ -1,28 +1,32 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import type { StageView } from '@src/workflow/stage-http-contracts';
 import { Panel } from '../ui/Panel';
 
 const humanize = (value: string) => value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
 
 /** The stage's AI collaborator: its responsibility, expected output and decision-critical questions. */
-export function CollaboratorPanel({ view, onAnswer }: {
-  view: StageView; onAnswer: (answers: { key: string; value: string }[]) => Promise<void>;
+export function CollaboratorPanel({ view, canAnswer, draft, onDraft, onAnswer }: {
+  view: StageView; canAnswer: boolean;
+  draft: Record<string, string>; onDraft: (key: string, value: string) => void;
+  onAnswer: (answers: { key: string; value: string }[]) => Promise<void>;
 }) {
+  const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const errorId = useId();
-  const asking = view.execution.state === 'ACTIVE' && view.execution.reason === 'AWAITING_INPUT' && view.questions.length > 0;
+  const asking = canAnswer && view.execution.state === 'ACTIVE' && view.execution.reason === 'AWAITING_INPUT' && view.questions.length > 0;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = new FormData(event.currentTarget);
+    if (submitting.current) return;
     const answers = view.questions
-      .map(({ key }) => ({ key, value: String(values.get(key) ?? '').trim() }))
+      .map(({ key }) => ({ key, value: (draft[key] ?? '').trim() }))
       .filter(({ value }) => value.length > 0);
     if (!answers.length) {
       setError('Answer at least one question, or cancel the run to continue later.');
       return;
     }
+    submitting.current = true;
     setPending(true);
     setError('');
     try {
@@ -30,6 +34,7 @@ export function CollaboratorPanel({ view, onAnswer }: {
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'The answers could not be saved.');
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }
@@ -52,7 +57,8 @@ export function CollaboratorPanel({ view, onAnswer }: {
               {view.questions.map((question) => (
                 <label key={question.key} className="wide">
                   {question.prompt}{question.required ? '' : ' (optional)'}
-                  <textarea name={question.key} rows={2} maxLength={4000} aria-describedby={error ? errorId : undefined} />
+                  <textarea name={question.key} rows={2} maxLength={4000}
+                    value={draft[question.key] ?? ''} onChange={(event) => onDraft(question.key, event.target.value)} aria-describedby={error ? errorId : undefined} />
                 </label>
               ))}
             </fieldset>

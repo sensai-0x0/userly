@@ -7,9 +7,9 @@ import {
 } from './llm-provider-contracts.ts';
 
 const messageUrl = 'https://api.anthropic.com/v1/messages';
-const maxReplyChars = 512 * 1024;
-const unknown: InvocationUsage = { status: 'unknown' };
-const notIncurred: InvocationUsage = { status: 'not_incurred' };
+export const maxReplyChars = 512 * 1024;
+export const unknown: InvocationUsage = { status: 'unknown' };
+export const notIncurred: InvocationUsage = { status: 'not_incurred' };
 type Outcome = Pick<ProviderFailure, 'status' | 'code' | 'finishReason'>;
 
 const usageCounters = z.object({
@@ -20,7 +20,7 @@ const usageCounters = z.object({
 });
 type Counters = z.infer<typeof usageCounters>;
 
-function usageFor(profile: ModelProfile, received: Counters): InvocationUsage {
+export function usageFor(profile: ModelProfile, received: Counters): InvocationUsage {
   const { input_tokens: input, output_tokens: output } = received;
   if (input === undefined || output === undefined || received.cache_creation_input_tokens || received.cache_read_input_tokens) {
     return unknown;
@@ -28,11 +28,11 @@ function usageFor(profile: ModelProfile, received: Counters): InvocationUsage {
   return { status: 'reported', inputTokens: input, outputTokens: output, billedUsdMicros: priceUsage(profile, input, output) };
 }
 
-function failure(code: ProviderFailure['code'], finishReason: ProviderFailure['finishReason'] = 'error'): Outcome {
+export function failure(code: ProviderFailure['code'], finishReason: ProviderFailure['finishReason'] = 'error'): Outcome {
   return { status: 'failed', code, finishReason };
 }
 
-function complete(
+export function complete(
   request: ProviderRequest, profile: ModelProfile, text: string, stop: string | null, usage: InvocationUsage,
 ): ProviderResult {
   const receipt = providerReceipt(request, profile, usage);

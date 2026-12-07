@@ -24,19 +24,22 @@ export function StudioConnect({ onConnect, studyId }: { onConnect: (session: Run
       setError('Use a study ID with up to 63 lowercase letters, digits, hyphens, or underscores.');
       return;
     }
-    const session = { token, projectId };
     setPending(true);
     setError('');
     try {
-      const [identity] = await Promise.all([
+      const [identity, summary] = await Promise.all([
         requestApi('/session', sessionResponse, { token }),
-        create
-          ? requestApi('/projects', projectSummary, {
-            token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
-          })
-          : requestApi(projectPath(session), projectSummary, { token }),
+        create ? requestApi('/projects', projectSummary, {
+          token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
+        }) : requestApi(projectPath({ projectId }), projectSummary, { token }),
       ]);
-      onConnect({ ...session, userId: identity.id });
+      if (summary.project.id !== projectId) throw new Error('The workflow service returned a different project.');
+      const role = summary.actorRole;
+      if (role === 'operator') throw new Error('Service credentials cannot open a Studio session.');
+      onConnect({
+        token, projectId, userId: identity.id, mode: summary.project.mode, role,
+        connectionId: crypto.randomUUID(),
+      });
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {

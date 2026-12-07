@@ -1,0 +1,361 @@
+{
+  "version": "0.6-proposed",
+  "notes": "Related spec IDs are source anchors, not hard prerequisites to optional/post-POC implementation. RF-BASE requires actual baseline inventory; RF-CONTRACT requires reviewed schema and fixture validation. RF-EVAL verified means executable independent test infrastructure and fixtures; application test passes occur when the feature is integrated. No circular test-as-implementation dependencies. Scope paths are illustrative; narrow to real repo paths.",
+  "tasks": [
+    {
+      "id": "RF-BASE",
+      "title": "Baseline and ownership inventory",
+      "description": "Establish actual checkout, build/test baseline, accepted ADRs, legacy owners and rollback constraints.",
+      "owner": "architect",
+      "status": "proposed",
+      "related_spec_ids": [
+        "CONFIG",
+        "PACKAGES",
+        "UI_PACKAGES",
+        "EVALS"
+      ],
+      "dependencies": [],
+      "candidate_write_scope": [
+        "plans/",
+        "harness/"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": []
+    },
+    {
+      "id": "RF-CONTRACT",
+      "title": "Canonical documentation contracts",
+      "description": "Define stage/run/section/revision/event/error/API contracts; reconcile and generate validated fixtures.",
+      "owner": "architect",
+      "status": "proposed",
+      "related_spec_ids": [
+        "RUN_SCHEMA",
+        "ARTIFACT_SCHEMA",
+        "APPROVAL_SCHEMA",
+        "RESEARCH_SCHEMA",
+        "APP_API"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-BASE",
+          "type": "hard",
+          "required_state": "verified"
+        }
+      ],
+      "candidate_write_scope": [
+        "contracts/",
+        "config/"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": []
+    },
+    {
+      "id": "RF-STATE",
+      "title": "Authoritative execution service",
+      "description": "Implement state/event guards, run identity, atomic promotion and API projection.",
+      "owner": "backend",
+      "status": "proposed",
+      "related_spec_ids": [
+        "GATES",
+        "RUNNER",
+        "ROUTER",
+        "STORE",
+        "AUDIT"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-CONTRACT",
+          "type": "contract",
+          "required_state": "contract_ready"
+        }
+      ],
+      "candidate_write_scope": [
+        "backend/domain/documentation/",
+        "backend/api/"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-01",
+        "EV-RF-02",
+        "EV-RF-03",
+        "EV-RF-04",
+        "EV-RF-13"
+      ]
+    },
+    {
+      "id": "RF-DATA",
+      "title": "Revision persistence and migration rehearsal",
+      "description": "Extend existing DB and artifact store; preserve history and demonstrate reversible fixture migration.",
+      "owner": "data",
+      "status": "proposed",
+      "related_spec_ids": [
+        "DB",
+        "DB_PRIVACY",
+        "STORE",
+        "EVIDENCE",
+        "RETENTION"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-CONTRACT",
+          "type": "contract",
+          "required_state": "contract_ready"
+        }
+      ],
+      "candidate_write_scope": [
+        "db/",
+        "backend/persistence/"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-14",
+        "EV-RF-15"
+      ]
+    },
+    {
+      "id": "RF-AI",
+      "title": "Stage behaviour and context service",
+      "description": "Version profiles, structured generation and deterministic fallback; one model port, redacted traces.",
+      "owner": "backend",
+      "status": "proposed",
+      "related_spec_ids": [
+        "MODEL_PORT",
+        "TEMPLATES",
+        "PROVENANCE",
+        "REDACT",
+        "LANGSMITH"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-CONTRACT",
+          "type": "contract",
+          "required_state": "contract_ready"
+        }
+      ],
+      "candidate_write_scope": [
+        "backend/adapters/model/",
+        "backend/services/"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-07",
+        "EV-RF-08",
+        "EV-RF-09",
+        "EV-RF-10",
+        "EV-RF-11",
+        "EV-RF-12",
+        "EV-RF-26"
+      ]
+    },
+    {
+      "id": "RF-UI",
+      "title": "Artifact-first frontend",
+      "description": "Implement stage rail, editor, assistant, inspector, recovery and accessible projection against validated fixtures.",
+      "owner": "frontend",
+      "status": "proposed",
+      "related_spec_ids": [
+        "WEB_BOOT",
+        "GRAPH_PAGE",
+        "GRAPH_VIEW"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-CONTRACT",
+          "type": "mock",
+          "required_state": "mock_ready"
+        }
+      ],
+      "candidate_write_scope": [
+        "src/features/research/",
+        "src/api/",
+        "src/components/"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-21"
+      ]
+    },
+    {
+      "id": "RF-EVAL",
+      "title": "Independent acceptance tests",
+      "description": "Implement refactor evals with actual entrypoints, fixtures and baseline regression mapping.",
+      "owner": "eval",
+      "status": "proposed",
+      "related_spec_ids": [
+        "TEST_CORE",
+        "TEST_PRIVACY",
+        "TEST_GATES",
+        "TEST_POC",
+        "CI"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-CONTRACT",
+          "type": "contract",
+          "required_state": "contract_ready"
+        }
+      ],
+      "candidate_write_scope": [
+        "tests/",
+        "browser/tests/"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": []
+    },
+    {
+      "id": "RF-IDEATION",
+      "title": "First integrated vertical slice",
+      "description": "Run ideation with actual frontend/API/store, deterministic mode and optional configured AI; reload and recover.",
+      "owner": "orchestrator",
+      "status": "proposed",
+      "related_spec_ids": [
+        "INTENT",
+        "TEMPLATES",
+        "RUNNER",
+        "APP_API"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-STATE",
+          "type": "integration",
+          "required_state": "verified"
+        },
+        {
+          "id": "RF-DATA",
+          "type": "integration",
+          "required_state": "verified"
+        },
+        {
+          "id": "RF-AI",
+          "type": "integration",
+          "required_state": "verified"
+        },
+        {
+          "id": "RF-UI",
+          "type": "integration",
+          "required_state": "verified"
+        },
+        {
+          "id": "RF-EVAL",
+          "type": "integration",
+          "required_state": "verified"
+        }
+      ],
+      "candidate_write_scope": [
+        "assigned cross-layer integration paths"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-16",
+        "EV-RF-22"
+      ]
+    },
+    {
+      "id": "RF-EXPAND",
+      "title": "All six documentation profiles",
+      "description": "Extend verified engine and document templates to discovery, PMF, POC, usability and deployment plan; preserve research gates.",
+      "owner": "orchestrator",
+      "status": "proposed",
+      "related_spec_ids": [
+        "PHASE1",
+        "PHASE2",
+        "PHASE3",
+        "PHASE4",
+        "EVENT_PLAN",
+        "ARTIFACT_INDEX"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-IDEATION",
+          "type": "hard",
+          "required_state": "verified"
+        }
+      ],
+      "candidate_write_scope": [
+        "assigned existing domain and UI paths"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-17",
+        "EV-RF-18",
+        "EV-RF-19",
+        "EV-RF-24"
+      ]
+    },
+    {
+      "id": "RF-RECOVER",
+      "title": "Revision-safe recovery and backfill",
+      "description": "Implement and verify stale/late rejection, diffed regeneration, cancel/retry/reopen, dependency-aware invalidation.",
+      "owner": "orchestrator",
+      "status": "proposed",
+      "related_spec_ids": [
+        "GRAPH",
+        "STALE",
+        "REFRESH",
+        "CONSENT",
+        "APPROVAL"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-IDEATION",
+          "type": "hard",
+          "required_state": "verified"
+        }
+      ],
+      "candidate_write_scope": [
+        "assigned state, artifact, graph and UI paths"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-05",
+        "EV-RF-06",
+        "EV-RF-20"
+      ]
+    },
+    {
+      "id": "RF-CUTOVER",
+      "title": "Cutover, regression and independent review",
+      "description": "Prove actual integrated parity, migration/rollback and independent review; remove obsolete paths safely.",
+      "owner": "orchestrator",
+      "status": "proposed",
+      "related_spec_ids": [
+        "TEST_POC",
+        "TEST_PRIVACY",
+        "TEST_GATES",
+        "CI",
+        "PROMOTE"
+      ],
+      "dependencies": [
+        {
+          "id": "RF-EXPAND",
+          "type": "integration",
+          "required_state": "verified"
+        },
+        {
+          "id": "RF-RECOVER",
+          "type": "integration",
+          "required_state": "verified"
+        }
+      ],
+      "candidate_write_scope": [
+        "approved cleanup and documentation paths"
+      ],
+      "scope": "documentation-refactor",
+      "completion": "Observed required tests + affected regression; actual scope and contract reconciliation recorded; integrated check where applicable.",
+      "eval_ids": [
+        "EV-RF-23",
+        "EV-RF-25"
+      ]
+    }
+  ]
+}

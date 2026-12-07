@@ -19,7 +19,7 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 | Context, readiness and invalidation | [Context](../src/workflow/context.ts), [questions](../src/workflow/questions.ts), [readiness](../src/workflow/readiness.ts), [staleness](../src/workflow/staleness.ts) | Context items are versioned and carry provenance and classification. Readiness separates documentation from research, evidence, approval and publication. Changing an input moves only the dependent `FINISHED` stages to `INACTIVE/STALE`. |
 | LLM invocation domain | [Invocation schemas](../server/llm-domain.ts), [ADR 0006](adr/0006-model-gateway-boundary.md) | Tasks and attempts are tenant/project-scoped and reference existing stage runs, assistance requests or API jobs. Versioned snapshots record input provenance. Usage reservations and failures are separate from document execution and approval state. |
 | Documentation runs and storage | [Service](../server/stage-service.ts), [executor](../server/stage-executor.ts), [store port](../server/stage-store.ts), [SQLite](../server/stage-sqlite-store.ts), [exceptions](../src/workflow/exceptions.ts) | One dispatcher handles idempotent, revision-checked commands, bounded retries, a single repair attempt, cancellation through `AbortSignal` and recovery of interrupted runs. Tables are versioned by `schema_version` (`documents` component) with forward-only migrations. |
-| Model catalogue and generation adapters | [Catalogue schema](../src/llm/catalog.ts), [model reference](../src/llm/ref.ts), [runtime](../server/model-provider.ts), [adapters](../server/llm/adapters.ts) | `config/llm/providers.yaml` and `config/llm/models.yaml` are the only selectable model list; the browser receives a JSON projection without adapter or credential names. A run records its exact provider/model pair. A missing adapter or credential fails `MODEL_UNAVAILABLE`; an explicit choice is never substituted. Vendor calls use a bounded timeout with SDK retries disabled, and the executor owns the single repair/retry loop. |
+| Model catalogue and generation adapters | [Catalogue schema](../src/llm/catalog.ts), [model reference](../src/llm/ref.ts), [runtime](../server/model-provider.ts), [adapters](../server/llm/adapters.ts) | `config/llm/providers.yaml` and `config/llm/models.yaml` are the only selectable model list; the browser receives a JSON projection without adapter or credential names. A run records its exact provider/model pair. A missing adapter or credential fails `MODEL_UNAVAILABLE`; an explicit choice is never substituted. Vendor calls use a bounded timeout with SDK retries disabled, and the executor owns the single repair/retry loop. **Data rule:** free-text Studio input has no external-transfer approval, so only `fixture` projects can resolve a catalogue or legacy provider. Research projects run deterministic templates, and an explicit model there is held with `EXTERNAL_TRANSFER_NOT_APPROVED` (enforced in `StageService` and again in `StageExecutor`). With `LLM_MODE=mock`, fixture projects run on the local fixture model, and an explicit selection is held with `MODEL_SELECTION_UNSUPPORTED`. |
 
 ## Intake and evidence commands
 
@@ -29,7 +29,7 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 
 ## LLM contract exports
 
-`bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../llm/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
+`bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../plans/.archive/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
 
 ## LLM invocation persistence
 
@@ -38,6 +38,20 @@ The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and
 ## Studio task preparation
 
 [Stage instructions](../src/workflow/instructions.ts) attach prompt and output schema versions and the revisions of inputs actually included in the prompt. [Task routing](../server/llm-task-registry.ts) maps supported operations to configured profile IDs. The stage prompt budget applies to the UTF-8 bytes in the system and user messages. The gateway also checks its configured input, output and cost limits. The section service validates the exact requested section IDs before persistence. The gateway accepts evidence references only when kind, ID and digest match its scoped input snapshot. Research gates and consent-aware evidence resolution remain with their existing owners.
+
+## Studio intelligence transport
+
+The frontend consumes the backend-owned [BE-02 schemas](../src/workflow/llm-http-contracts.ts) and [synthetic frames](../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/events-v1.json) from commit `b46b65f`. Both files are unchanged from that commit. `bun run --silent contracts` exports the transport under `llm.transport`. The [external research OpenAPI](../api/openapi/external_openapi.yaml) owns the separate Bun/Hono research API. The Node Studio currently publishes JSON Schemas and a route inventory. Production OpenAPI for the Studio LLM routes and their operational semantics belong to BE-08/BE-12.
+
+| Boundary | Canonical authority and frontend behavior |
+| --- | --- |
+| Start, status, cancel, retry and clarification | The existing [stage API](../src/workflow/stage-http-contracts.ts) owns these operations. Commands use expected revisions and idempotency keys. An ambiguous response can be retried with the original key and input while the same stage is open. A revision conflict triggers a fresh read. |
+| Event stream | `GET /projects/:id/runs/:runId/events` uses scoped bearer fetch and validates `llm-event-1` envelopes. Durable frame IDs match the sequence. Provisional frames carry no ID and can leave replay gaps. The UI tracks the last durable cursor, discards incomplete text on interruption, and reads authoritative status and document revisions after reconnect or a terminal event. |
+| Input and conversation | `POST /projects/:id/runs/:runId/instructions` accepts an idempotency key and text. A receipt reports the server's known delivery status. BE-02 provides no transcript read, attachment upload/reference contract, instruction-edit route, or delivery event. Clarification answers continue through the existing structured input contract. Drafts are kept in the credential connection's memory. |
+| Artifacts, evidence and approval | Canonical documents and lineage are read from the workflow API. Versions change only via stage commands. Source revision links use owning stage IDs and exact revisions. Unknown evidence is labelled unavailable. Server-enforced independent approval remains separate from structure validation and generation. |
+| Identity and isolation | The browser reads actor role and project mode from the authenticated project summary. A new credential connection resets all role, project, stage and run UI state. The backend owns authorization. BE-02 does not publish tenant enumeration or concurrent-tenant browser authentication. |
+| Capability and usage | The proposed scoped capability and usage routes report mode, streaming, queue availability and usage totals. The frontend keeps secrets out of client configuration. Profile editing, limits and provider diagnostics have no frontend contract. |
+| Availability | The existing local stage API supports documentation and snapshots. The four new LLM routes are exercised by the [loopback Playwright service](../tests/browser/support/llm-fixture-api.ts) for named synthetic studies. Fixture presentation requires the Playwright build or explicit Vite development opt-in. Live presentation requires the explicit `VITE_USERLY_LLM_LIVE=true` build setting and a scoped live capability response. FE-11 handover and authorization are pending. |
 
 ## Integration gaps that affect correctness
 
@@ -56,6 +70,8 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | --- | --- |
 | `GET /health` | Service status and workflow policy version |
 | `GET /contracts` | JSON Schema of the HTTP transport and workflow |
+| `GET /contracts/lifecycle` | The project lifecycle contract: stages, phases and their gates |
+| `GET /health/ready` | Model readiness (`ready` returns 200, otherwise 503) for the LLM layer |
 | `POST /projects` | Create an explicitly synthetic fixture with a scoped author credential |
 | `GET /projects/:id` | Project identity, mode and revision, role, phase summaries, and artifact and phase counts |
 | `GET /projects/:id/phases/:phase` | Dependencies and current actions with stages, roles and reviewed artifact requirements. Eligibility remains with the gate. |
@@ -66,6 +82,8 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | `GET /projects/:id/audit` | Redacted denied-attempt metadata for a scoped reviewer |
 | `POST /projects/:id/assess` | Evaluate a fixture command against its expected revision without writing |
 | `POST /projects/:id/commands` | Execute through the runner for a fixture project. Identical retries from the same authorized actor return the original journal outcome and the current summary. Operators are denied with `ROLE_DENIED`. |
+| `POST /projects/:id/assistance` | Deterministic or local-model suggestions for a fixture project. Operators are denied; research projects are blocked (`RESEARCH_ASSISTANCE_UNAVAILABLE`) |
+| `GET /projects/:id/revision-targets/:artifactId` | Active artifact content for a fixture author preparing a revision; otherwise `REVISION_TARGET_UNAVAILABLE` |
 | `GET /session` | The caller's own principal (`id`, `role`, `projects`), never the token digest. Used by other services to resolve a bearer token. |
 | `GET /models` | Public model availability: the deployment default pair (or null) and which catalogue providers have an adapter and credential. The catalogue itself is bundled at build time, not re-sent. |
 | `GET /projects/:id/findings` | Findings of active `ux_report` artifacts with artifact ID, digest, revision and author. `status` is `approved` only when the artifact was reviewed at its current digest. |

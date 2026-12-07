@@ -18,7 +18,7 @@ export async function runFixtureJourney(api: string, id: string, token: string) 
   if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1' || origin.username || origin.password) {
     throw new Error('Use a loopback workflow URL for the fixture journey.');
   }
-  const fixture = new URL('../llm/backend/userly-llm-phases/fixtures/studio-context.json', import.meta.url);
+  const fixture = new URL('../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/studio-context.json', import.meta.url);
   const context = JSON.parse(await readFile(fixture, 'utf8')) as Record<string, string>;
   const base = origin.origin + '/api/v1/projects';
   const project = '/' + encodeURIComponent(id);

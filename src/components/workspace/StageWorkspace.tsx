@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { llmCatalog } from '@src/llm/catalog-data';
-import { choiceLabel, requestModel } from '@src/llm/preference';
-import { useModelChoice } from '@src/llm/use-model-choice';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { enabledLlmMode, type InstructionReceipt, type LlmCapabilities } from '@src/research/llm-client';
 import type { RuntimeSession } from '@src/research/runtime-client';
+import { requestModel } from '@src/llm/preference';
+import { useModelChoice } from '@src/llm/use-model-choice';
 import {
   approveStage, editSection, errorMessage, exportDocument, getActivity, getContext, getDocument, getDocumentRevision,
-  provideInput, regenerateSection, resolveConflict, runStageCommand, StageApiError, startStage,
+  getRun, newKey, provideInput, regenerateSection, resolveConflict, runStageCommand, StageApiError, startStage,
 } from '@src/research/stage-client';
 import { lifecycleStage, type LifecycleStage } from '@src/workflow/lifecycle';
 import type { StageView } from '@src/workflow/stage-http-contracts';
@@ -14,25 +14,28 @@ import { ActivityPanel } from './ActivityPanel';
 import { ArtifactWorkspace } from './ArtifactWorkspace';
 import { CollaboratorPanel } from './CollaboratorPanel';
 import { Inspector } from './Inspector';
+import { useLlmCapabilities } from './IntelligenceSettings';
 import { LifecycleNav } from './LifecycleNav';
+import { RunIntelligence } from './RunIntelligence';
 import { StageStateView } from './StageStateView';
 import { StudioConnect } from './StudioConnect';
 import { useWorkspace } from './useWorkspace';
 import type { ActionId } from './view-model';
 
-/** Load a resource whenever `key` changes; null key means nothing to load. */
-function useResource<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>): [T | null, (value: T) => void] {
-  const [value, setValue] = useState<{ key: string; data: T } | null>(null);
+function useResource<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>, retainData = false) {
+  const [result, setResult] = useState<{ key: string; data?: T; error?: string } | null>(null);
+  const loadRef = useRef(load);
+  useEffect(() => { loadRef.current = load; }, [load]);
   useEffect(() => {
     if (key === null) return;
     const request = new AbortController();
-    load(request.signal).then((data) => { if (!request.signal.aborted) setValue({ key, data }); }, () => undefined);
+    void loadRef.current(request.signal).then(
+      (data) => { if (!request.signal.aborted) setResult({ key, data }); },
+      (failure: unknown) => { if (!request.signal.aborted) setResult((previous) => ({ key, data: retainData ? previous?.data : undefined, error: errorMessage(failure) })); },
+    );
     return () => request.abort();
-    // `load` is derived from `key`, so reloading on key change is the intent.
-  }, [key]);
-  const set = useCallback((data: T) => setValue((current) => ({ key: current?.key ?? key ?? '', data })), [key]);
-  // Keep showing the previous value while the next key loads, so the page does not flicker.
-  return [value?.data ?? null, set];
+  }, [key, retainData]);
+  return key !== null && (retainData || result?.key === key) ? result : null;
 }
 
 function download(name: string, text: string) {
@@ -42,114 +45,193 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
-  session: RuntimeSession; stage: LifecycleStage; onDisconnect: () => void; onNotice: (text: string) => void;
+type StageDraft = { answers: Record<string, string>; instructions: Record<string, string>; receipt?: { runId: string; value: InstructionReceipt } };
+const emptyDraft: StageDraft = { answers: {}, instructions: {} };
+
+function ConnectedStudio({ session, stage, onSession }: {
+  session: RuntimeSession; stage: LifecycleStage; onSession: (session: RuntimeSession | null) => void;
 }) {
   const workspace = useWorkspace(session);
-  /** The picker's choice, sent explicitly on start and regenerate so runs record the exact model. */
-  const { choice } = useModelChoice(session.userId);
-  const model = requestModel(choice);
-  const [pending, setPending] = useState<ActionId | null>(null);
-  const [actionError, setActionError] = useState('');
-  const view: StageView | undefined = workspace.data?.stages.find((item) => item.stage === stage);
-  const documentKey = view?.document ? stage + ':' + view.document.revision : null;
-  const [document, setDocument] = useResource(documentKey, (signal) => getDocument(session, stage, signal));
-  const [context] = useResource(workspace.data ? String(workspace.data.contextVersion) : null,
-    (signal) => getContext(session, signal));
-  const [activity] = useResource(view ? stage + ':' + view.execution.revision : null, (signal) => getActivity(session, signal));
+  const { capabilities, error: capabilityError, refresh: refreshCapabilities } = useLlmCapabilities(session);
+  const [drafts, setDrafts] = useState<Partial<Record<LifecycleStage, StageDraft>>>({});
+  const [switching, setSwitching] = useState(false);
+  const view = workspace.data?.stages.find((item) => item.stage === stage);
+  const updateDraft = (change: (draft: StageDraft) => StageDraft) =>
+    setDrafts((all) => ({ ...all, [stage]: change(all[stage] ?? emptyDraft) }));
 
-  // Moving to a stage, or finishing an action that replaces its buttons, puts focus on the state
-  // heading so keyboard and screen-reader users land on the new content instead of the page body.
-  const focusState = () => requestAnimationFrame(() => window.document.getElementById('studio-state-' + stage)?.focus({ preventScroll: true }));
-  useEffect(() => { setActionError(''); }, [stage]);
-  const viewReady = Boolean(view);
-  useEffect(() => { if (viewReady) focusState(); }, [stage, viewReady]);
-
-  async function act(action: ActionId) {
-    if (!view) return;
-    setPending(action);
-    setActionError('');
-    const revision = view.execution.revision;
-    try {
-      if (action === 'start' || action === 'continue') await startStage(session, stage, revision, model);
-      else if (action === 'export') {
-        // The download is its own feedback; the studio keeps a single live region for state changes.
-        download(session.projectId + '-' + stage + '.md', await exportDocument(session, stage));
-      } else if (action === 'approve') {
-        if (view.document) await approveStage(session, stage, view.document.revision);
-      } else await runStageCommand(session, stage, action, revision);
-      workspace.refresh();
-      if (action !== 'export') focusState();
-    } catch (failure) {
-      setActionError(errorMessage(failure));
-    } finally {
-      setPending(null);
-    }
-  }
-
-  if (!workspace.data) {
-    return workspace.error
-      ? <ConnectionStatus workspace={workspace} />
-      : <p className="work-note" role="status">Loading the research lifecycle…</p>;
+  const useIntelligence = enabledLlmMode(capabilities, session);
+  function refresh() {
+    workspace.refresh();
+    refreshCapabilities();
   }
 
   return (
     <div className="studio-layout">
       <div className="studio-toolbar">
-        <p>Project <strong>{session.projectId}</strong> · Model{' '}
-          <a href="#settings/models">{choiceLabel(llmCatalog, choice)}</a></p>
-        <button type="button" className="studio-link" onClick={onDisconnect}>Disconnect</button>
+        <p>Project <strong>{session.projectId}</strong>
+          {useIntelligence && capabilities?.mode === 'mock' && <> · Synthetic intelligence fixture</>}</p>
+        <div className="work-actions">
+          <button type="button" className="studio-link" aria-expanded={switching} aria-controls="studio-switch" onClick={() => setSwitching((value) => !value)}>
+            Switch project
+          </button>
+          <button type="button" className="studio-link" onClick={() => onSession(null)}>Disconnect</button>
+        </div>
+      </div>
+      <div id="studio-switch" hidden={!switching}>
+        {switching && <StudioConnect onConnect={onSession} />}
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{workspace.announcement}</p>
-      {workspace.error && <ConnectionStatus workspace={workspace} />}
-      <LifecycleNav stages={workspace.data.stages} selected={stage} />
-      {view && (
-        <div className="studio-grid">
-          <div className="studio-primary">
-            <StageStateView view={view} pending={pending} error={actionError} onAction={(action) => void act(action)}
-              run={activity?.runs.find((item) => item.runId === view.execution.runId) ?? null}
-              facts={context?.items.map(({ key }) => key) ?? []} />
-            <ArtifactWorkspace view={view} document={document}
-              onSave={async (section, revision, body) => {
-                try {
-                  setDocument(await editSection(session, stage, section, revision, body));
-                } catch (failure) {
-                  // The server keeps a rejected concurrent edit as a conflict copy; reload so it can be resolved.
-                  if (failure instanceof StageApiError && failure.code === 'REVISION_CONFLICT') workspace.refresh();
-                  throw failure;
-                }
-                workspace.refresh();
-              }}
-              loadRevision={(revision) => getDocumentRevision(session, stage, revision)}
-              onRegenerate={async (section, revision) => {
-                await regenerateSection(session, stage, section, revision, model);
-                workspace.refresh();
-              }}
-              onResolve={async (keep) => {
-                setDocument(await resolveConflict(session, stage, keep));
-                workspace.refresh();
-              }} />
-          </div>
-          <aside className="studio-secondary" aria-label="Stage details">
-            <CollaboratorPanel view={view} onAnswer={async (answers) => {
-              await provideInput(session, stage, view.execution.revision, answers);
-              workspace.refresh();
-            }} />
-            {/* Design review M8: secondary detail stays collapsed so the document remains the focus. */}
-            <details className="work-details studio-more">
-              <summary>Context, evidence and activity</summary>
-              <Inspector view={view} document={document} context={context} />
-              <ActivityPanel stage={stage} activity={activity} />
-            </details>
-          </aside>
-        </div>
-      )}
+      {workspace.error && <ConnectionStatus workspace={workspace} refresh={refresh} />}
+      {!workspace.data && !workspace.error && <p className="work-note" role="status">Loading the research lifecycle…</p>}
+      {capabilityError && !workspace.error &&
+        <p className="work-note" role="status">Intelligence capabilities could not be checked. <button className="studio-link"
+          type="button" onClick={refreshCapabilities}>Check again</button></p>}
+      {workspace.data && <LifecycleNav stages={workspace.data.stages} selected={stage} />}
+      {view && <StageContents key={stage} view={view} workspace={workspace} session={session}
+        draft={drafts[stage] ?? emptyDraft} updateDraft={updateDraft} capabilities={useIntelligence ? capabilities : null} />}
     </div>
   );
 }
 
-/** Background connection problems: what happened, what is safe, and when the next attempt is. */
-function ConnectionStatus({ workspace }: { workspace: ReturnType<typeof useWorkspace> }) {
+function StageContents({ view, workspace, session, draft, updateDraft, capabilities }: {
+  view: StageView; workspace: ReturnType<typeof useWorkspace>; session: RuntimeSession;
+  draft: StageDraft; updateDraft: (change: (draft: StageDraft) => StageDraft) => void;
+  capabilities: LlmCapabilities | null;
+}) {
+  const stage = view.stage;
+  const runId = view.execution.state === 'ACTIVE' ? view.execution.runId : null;
+  // The Settings choice applies to new runs; omitted means the server's deployment default.
+  const { choice } = useModelChoice(session.userId);
+  const model = requestModel(choice);
+  const [pending, setPending] = useState<ActionId | null>(null);
+  const [actionError, setActionError] = useState('');
+  const [documentAttempt, setDocumentAttempt] = useState(0);
+  const activeRequest = useRef(false);
+  const keys = useRef(new Map<string, string>());
+  const canWrite = session.role === 'author';
+  const refreshDocument = () => {
+    setDocumentAttempt((value) => value + 1);
+    workspace.refresh();
+  };
+  const documentKey = view.document ? [view.document.revision, view.document.hasConflict, documentAttempt].join(':') : null;
+  const record = useResource(documentKey, (signal) => getDocument(session, stage, signal), true);
+  const document = record?.data?.document.projectId === session.projectId ? record.data : null;
+  const context = useResource(String(workspace.data?.contextVersion), (signal) => getContext(session, signal));
+  const activity = useResource(String(view.execution.revision), (signal) => getActivity(session, signal));
+  const [run, setRun] = useState<Awaited<ReturnType<typeof getRun>>['run'] | null>(null);
+  useEffect(() => {
+    if (!runId) return;
+    const request = new AbortController();
+    void getRun(session, runId, request.signal).then(({ run: record }) => {
+      if (!request.signal.aborted && record.projectId === session.projectId && record.stage === stage && record.runId === runId) setRun(record);
+    }, () => undefined);
+    return () => request.abort();
+  }, [session, runId, stage, workspace.sample]);
+
+  const focusState = useCallback(() => {
+    window.document.getElementById('studio-state-' + stage)?.focus({ preventScroll: true });
+  }, [stage]);
+  useEffect(focusState, [focusState]);
+
+  async function keyed(signature: string, send: (key: string) => Promise<unknown>) {
+    const key = keys.current.get(signature) ?? newKey();
+    keys.current.clear();
+    keys.current.set(signature, key);
+    try {
+      await send(key);
+      keys.current.delete(signature);
+    } catch (failure) {
+      // A lost response may have committed. A retry with identical inputs uses the original key.
+      if (failure instanceof StageApiError && failure.status >= 400 && failure.status < 500) keys.current.delete(signature);
+      if (failure instanceof StageApiError && failure.code === 'REVISION_CONFLICT') workspace.refresh();
+      throw failure;
+    }
+  }
+
+  async function act(action: ActionId) {
+    if (activeRequest.current) return;
+    activeRequest.current = true;
+    setPending(action);
+    setActionError('');
+    const revision = view.execution.revision;
+    try {
+      if (action === 'start' || action === 'continue') {
+        await keyed('start:' + revision, (key) => startStage(session, stage, revision, key, model));
+      } else if (action === 'export') {
+        download(session.projectId + '-' + stage + '.md', await exportDocument(session, stage));
+      } else if (action === 'approve') {
+        if (view.document) await approveStage(session, stage, view.document.revision);
+      } else {
+        await keyed(action + ':' + revision, (key) => runStageCommand(session, stage, action, revision, key));
+      }
+      workspace.refresh();
+      if (action !== 'export') focusState();
+    } catch (failure) {
+      setActionError(errorMessage(failure));
+    } finally {
+      activeRequest.current = false;
+      setPending(null);
+    }
+  }
+
+  return (
+    <div className="studio-grid">
+      <div className="studio-primary">
+        <StageStateView view={view} role={session.role} pending={pending} error={actionError} onAction={(action) => void act(action)}
+          run={run?.runId === runId ? run : null} facts={context?.data?.items.map(({ key }) => key) ?? []} />
+        {runId && capabilities && <RunIntelligence key={runId} runId={runId} view={view} session={session}
+          capabilities={capabilities} refresh={workspace.refresh} draft={draft.instructions[runId] ?? ''}
+          onDraft={(instruction) => updateDraft((current) => ({ ...current, instructions: { ...current.instructions, [runId]: instruction } }))}
+          receipt={draft.receipt?.runId === runId ? draft.receipt.value : undefined}
+          onReceipt={(value) => updateDraft((current) => ({ ...current, receipt: { runId, value } }))} />}
+        {!runId && draft.receipt && <p className="work-note">Last instruction receipt: {
+          { queued: 'Queued before the run ended. Delivery is unconfirmed.', applied: 'Applied.', discarded: 'Discarded.' }[draft.receipt.value.status]}</p>}
+        {view.document && (!document || record?.error) && (
+          <p className="work-note" role="status">{record?.error ?? 'Loading the saved document…'}{' '}
+            {record?.error && <button type="button" className="studio-link" onClick={refreshDocument}>Try again</button>}
+          </p>
+        )}
+        <ArtifactWorkspace view={view} document={document} canWrite={canWrite}
+          onSave={async (section, revision, body) => {
+            try {
+              await editSection(session, stage, section, revision, body);
+            } catch (failure) {
+              if (failure instanceof StageApiError && failure.code === 'REVISION_CONFLICT') refreshDocument();
+              throw failure;
+            }
+            refreshDocument();
+          }}
+          loadRevision={(revision) => getDocumentRevision(session, stage, revision)}
+          onRegenerate={async (section, revision) => {
+            await regenerateSection(session, stage, section, revision, model);
+            workspace.refresh();
+          }}
+          onResolve={async (keep) => {
+            await resolveConflict(session, stage, keep);
+            refreshDocument();
+          }} />
+      </div>
+      <aside className="studio-secondary" aria-label="Stage details">
+        <CollaboratorPanel key={runId ?? 'idle'} view={view} canAnswer={canWrite} draft={draft.answers}
+          onDraft={(key, value) => updateDraft((current) => ({ ...current, answers: { ...current.answers, [key]: value } }))}
+          onAnswer={async (answers) => {
+            await keyed('input:' + view.execution.revision + ':' + JSON.stringify(answers),
+              (key) => provideInput(session, stage, view.execution.revision, answers, key));
+            updateDraft((current) => ({ ...current, answers: {} }));
+            workspace.refresh();
+          }} />
+        <details className="work-details studio-more">
+          <summary>Context, evidence and activity</summary>
+          <Inspector view={view} document={document} context={context?.data ?? null}
+            loadSourceRevision={(sourceStage, revision) => getDocumentRevision(session, sourceStage, revision)} />
+          <ActivityPanel stage={stage} activity={activity?.data ?? null} />
+        </details>
+      </aside>
+    </div>
+  );
+}
+
+function ConnectionStatus({ workspace, refresh }: { workspace: ReturnType<typeof useWorkspace>; refresh: () => void }) {
   const seconds = workspace.retryInMs === null ? null : Math.round(workspace.retryInMs / 1000);
   return (
     <div className="connection-status" role="status">
@@ -158,13 +240,12 @@ function ConnectionStatus({ workspace }: { workspace: ReturnType<typeof useWorks
         {workspace.pending ? 'Trying again now…' : seconds !== null && `Userly will try again in about ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, or as soon as this device is back online.`}
       </p>
       <p className="connection-detail">{workspace.error}</p>
-      <button type="button" className="studio-link" disabled={workspace.pending} onClick={workspace.refresh}>Try now</button>
+      <button type="button" className="studio-link" disabled={workspace.pending} onClick={refresh}>Try now</button>
     </div>
   );
 }
 
-/** The research studio: lifecycle, document, collaborator and inspector over authoritative state. */
-export function StageWorkspace({ session, onSession, section, onNotice, studyId }: {
+export function StageWorkspace({ session, onSession, section, studyId }: {
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void;
   section?: string; onNotice: (text: string) => void; studyId?: string;
 }) {
@@ -175,15 +256,14 @@ export function StageWorkspace({ session, onSession, section, onNotice, studyId 
       <header className="view-heading">
         <span className="view-icon"><Icon name="spark" size={25} /></span>
         <div><h1>Documentation stages</h1>
-          <p>Prepare research documentation stage by stage. Documentation is a plan, not research evidence.</p></div>
+          <p>Prepare and review documents for each stage of your research.</p></div>
       </header>
       {session
-        ? <ConnectedStudio key={session.projectId} session={session} stage={stage} onNotice={onNotice}
-          onDisconnect={() => onSession(null)} />
+        ? <ConnectedStudio key={session.connectionId} session={session} stage={stage} onSession={onSession} />
         : (
           <section className="empty-panel" aria-labelledby="docs-offline-heading">
             <h2 id="docs-offline-heading">Documentation needs the workflow service</h2>
-            <p>Each stage drafts long-form documentation with a stage collaborator and keeps its revisions in the workflow service.
+            <p>Each stage prepares a research document and keeps its revisions in the workflow service.
               Your brief, snapshot and drafts keep working in this browser without it.</p>
             <a className="button-quiet" href="#studio">Back to the Studio workspace</a>
             <details className="work-details docs-connect">

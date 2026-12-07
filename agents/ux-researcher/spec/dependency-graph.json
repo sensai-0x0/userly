@@ -1,0 +1,3006 @@
+{
+  "nodes": [
+    {
+      "id": "CONFIG",
+      "path": "spec/files/config/project.example.yaml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "POLICY",
+      "path": "spec/files/config/policy.example.yaml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "ENV",
+      "path": "spec/files/.env.example.md",
+      "scope": "poc"
+    },
+    {
+      "id": "IGNORE",
+      "path": "spec/files/.gitignore.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PACKAGES",
+      "path": "spec/files/pyproject.toml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "UI_PACKAGES",
+      "path": "spec/files/web/package.json.md",
+      "scope": "poc"
+    },
+    {
+      "id": "IDENTITY",
+      "path": "spec/files/src/core/identity.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PROVENANCE",
+      "path": "spec/files/src/contracts/provenance.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GRAPH_SCHEMA",
+      "path": "spec/files/src/contracts/graph.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "ARTIFACT_SCHEMA",
+      "path": "spec/files/src/contracts/artifact.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "RESEARCH_SCHEMA",
+      "path": "spec/files/src/contracts/research.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "DECISION_SCHEMA",
+      "path": "spec/files/src/contracts/decision.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "APPROVAL_SCHEMA",
+      "path": "spec/files/src/contracts/approval.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "RUN_SCHEMA",
+      "path": "spec/files/src/contracts/run.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GUARD",
+      "path": "spec/files/src/security/guard.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "REDACT",
+      "path": "spec/files/src/security/redaction.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "CONSENT",
+      "path": "spec/files/src/security/consent.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "RETENTION",
+      "path": "spec/files/src/security/retention.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "DB",
+      "path": "spec/files/db/migrations/001_core.sql.md",
+      "scope": "poc"
+    },
+    {
+      "id": "DB_PRIVACY",
+      "path": "spec/files/db/migrations/002_privacy.sql.md",
+      "scope": "poc"
+    },
+    {
+      "id": "STORE",
+      "path": "spec/files/src/storage/repository.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "EVIDENCE",
+      "path": "spec/files/src/storage/evidence.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "AUDIT",
+      "path": "spec/files/src/observability/audit.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "APPROVAL",
+      "path": "spec/files/src/security/approval.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "VALIDATE",
+      "path": "spec/files/src/core/validation.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GRAPH",
+      "path": "spec/files/src/graph/service.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "STALE",
+      "path": "spec/files/src/graph/invalidation.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "QUERY",
+      "path": "spec/files/src/graph/query.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "RUBRIC",
+      "path": "spec/files/config/maturity.example.yaml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GATES",
+      "path": "spec/files/src/workflows/gates.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "ROUTER",
+      "path": "spec/files/src/workflows/router.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "RUNNER",
+      "path": "spec/files/src/workflows/runner.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "MODEL_PORT",
+      "path": "spec/files/src/ports/optional_assistance.py.md",
+      "scope": "optional"
+    },
+    {
+      "id": "TEMPLATES",
+      "path": "spec/files/src/artifacts/render.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "METRICS",
+      "path": "spec/files/src/observability/metrics.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GIT_PORT",
+      "path": "spec/files/src/ports/repository.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GITHUB",
+      "path": "spec/files/src/adapters/github_read.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "LOCAL_GIT",
+      "path": "spec/files/src/adapters/local_git.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PARSE",
+      "path": "spec/files/src/discovery/parse.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "INTENT",
+      "path": "spec/files/src/discovery/intent.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "UI_INVENTORY",
+      "path": "spec/files/src/discovery/interface.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "SNAPSHOT",
+      "path": "spec/files/src/discovery/snapshot.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "MATURITY",
+      "path": "spec/files/src/discovery/maturity.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PHASE1",
+      "path": "spec/files/src/workflows/current_state.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GRAPH_API",
+      "path": "spec/files/src/api/graph.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GRAPH_VIEW",
+      "path": "spec/files/web/src/components/DependencyGraph.tsx.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GRAPH_PAGE",
+      "path": "spec/files/web/src/pages/ProjectSnapshot.tsx.md",
+      "scope": "poc"
+    },
+    {
+      "id": "STUDY",
+      "path": "spec/files/src/research/study.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "SEGMENTS",
+      "path": "spec/files/src/research/segments.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "MARKET",
+      "path": "spec/files/src/research/alternatives.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "QUESTION_BANK",
+      "path": "spec/files/research/templates/question_bank.yaml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "SURVEY_DESIGN",
+      "path": "spec/files/src/research/survey_design.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "CAPTURE_PORT",
+      "path": "spec/files/src/ports/research_capture.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "CSV_IMPORT",
+      "path": "spec/files/src/adapters/csv_evidence.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "POSTHOG_SURVEYS",
+      "path": "spec/files/src/adapters/posthog_surveys.py.md",
+      "scope": "optional"
+    },
+    {
+      "id": "FORMBRICKS",
+      "path": "spec/files/src/adapters/formbricks.py.md",
+      "scope": "optional"
+    },
+    {
+      "id": "EVIDENCE_SUMMARY",
+      "path": "spec/files/src/research/evidence_summary.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PHASE2",
+      "path": "spec/files/src/workflows/user_discovery.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "HYPOTHESES",
+      "path": "spec/files/src/research/hypotheses.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PMF_SIGNALS",
+      "path": "spec/files/src/research/pmf_signals.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "EXPERIMENT",
+      "path": "spec/files/src/research/experiments.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "SCOPE",
+      "path": "spec/files/src/research/poc_scope.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PHASE3",
+      "path": "spec/files/src/workflows/pmf.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PROTOCOL",
+      "path": "spec/files/src/usability/protocol.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "BROWSER",
+      "path": "spec/files/browser/tests/journey.spec.ts.md",
+      "scope": "poc"
+    },
+    {
+      "id": "AXE",
+      "path": "spec/files/browser/tests/accessibility.spec.ts.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PROTOTYPE",
+      "path": "spec/files/src/usability/prototype_review.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "MANUAL_TEST",
+      "path": "spec/files/research/templates/moderated_session.md.md",
+      "scope": "poc"
+    },
+    {
+      "id": "USABILITY",
+      "path": "spec/files/src/usability/results.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "MEMO",
+      "path": "spec/files/src/research/decision_memo.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "ISSUE_PORT",
+      "path": "spec/files/src/ports/delivery.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "ISSUE_DRAFT",
+      "path": "spec/files/src/delivery/issue_draft.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "GITHUB_WRITE",
+      "path": "spec/files/src/adapters/github_issues.py.md",
+      "scope": "optional"
+    },
+    {
+      "id": "PHASE4",
+      "path": "spec/files/src/workflows/poc_usability.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "REFRESH",
+      "path": "spec/files/src/workflows/refresh.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "EVENT_SCHEMA",
+      "path": "spec/files/src/contracts/events.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "EVENT_PLAN",
+      "path": "spec/files/research/templates/instrumentation_plan.md.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "ANALYTICS_PORT",
+      "path": "spec/files/src/ports/live_analytics.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "POSTHOG_LIVE",
+      "path": "spec/files/src/adapters/posthog_analytics.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "FUNNELS",
+      "path": "spec/files/src/live/funnels.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "FEEDBACK",
+      "path": "spec/files/src/live/feedback.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "FRICTION",
+      "path": "spec/files/src/live/friction.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "BEFORE_AFTER",
+      "path": "spec/files/src/live/evaluation.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "BACKLOG",
+      "path": "spec/files/src/delivery/backlog.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "PHASE5",
+      "path": "spec/files/src/workflows/live_research.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "LINEAR",
+      "path": "spec/files/src/adapters/linear.py.md",
+      "scope": "deferred"
+    },
+    {
+      "id": "JIRA",
+      "path": "spec/files/src/adapters/jira.py.md",
+      "scope": "deferred"
+    },
+    {
+      "id": "LEARNING",
+      "path": "spec/files/src/learning/registry.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "SIA",
+      "path": "spec/files/src/learning/feedback.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "EVAL_DATA",
+      "path": "spec/files/evals/fixtures/README.md.md",
+      "scope": "poc"
+    },
+    {
+      "id": "EVALS",
+      "path": "spec/files/evals/research_quality.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "PROMOTE",
+      "path": "spec/files/src/learning/promotion.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "LANGGRAPH",
+      "path": "spec/files/src/adapters/langgraph_runtime.py.md",
+      "scope": "optional"
+    },
+    {
+      "id": "LANGSMITH",
+      "path": "spec/files/src/adapters/langsmith_trace.py.md",
+      "scope": "optional"
+    },
+    {
+      "id": "CLI",
+      "path": "spec/files/src/cli.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "LIVE_CLI",
+      "path": "spec/files/src/cli_live.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "TEST_CORE",
+      "path": "spec/files/tests/test_core.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "TEST_PRIVACY",
+      "path": "spec/files/tests/test_privacy.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "TEST_POC",
+      "path": "spec/files/tests/test_poc_e2e.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "TEST_LIVE",
+      "path": "spec/files/tests/test_live.py.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "CI",
+      "path": "spec/files/.github/workflows/ci.yml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "CI_LIVE",
+      "path": "spec/files/.github/workflows/live-checks.yml.md",
+      "scope": "post-poc"
+    },
+    {
+      "id": "CONFIG_LOAD",
+      "path": "spec/files/src/core/config.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "LOCAL_INFRA",
+      "path": "spec/files/compose.yaml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "APP_API",
+      "path": "spec/files/src/api/app.py.md",
+      "scope": "poc"
+    },
+    {
+      "id": "WEB_BOOT",
+      "path": "spec/files/web/src/main.tsx.md",
+      "scope": "poc"
+    },
+    {
+      "id": "ARTIFACT_INDEX",
+      "path": "spec/files/research/templates/artifact_catalog.yaml.md",
+      "scope": "poc"
+    },
+    {
+      "id": "SOURCE",
+      "path": "source-pre-PRD.md",
+      "scope": "specification"
+    },
+    {
+      "id": "ROOT",
+      "path": "CLAUDE.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SUPERVISOR",
+      "path": "SUPERVISOR.md",
+      "scope": "specification"
+    },
+    {
+      "id": "OPEN",
+      "path": "spec/open-decisions.md",
+      "scope": "specification"
+    },
+    {
+      "id": "MAP",
+      "path": "spec/phase-map.md",
+      "scope": "specification"
+    },
+    {
+      "id": "REFERENCES",
+      "path": "spec/references.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_RESEARCH_SUPERVISOR_RULES",
+      "path": ".claude/agents/research-supervisor.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_RESEARCH_SUPERVISOR",
+      "path": ".claude/agents/research-supervisor.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_REPOSITORY_RESEARCHER_RULES",
+      "path": ".claude/agents/repository-researcher.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_REPOSITORY_RESEARCHER",
+      "path": ".claude/agents/repository-researcher.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_DISCOVERY_RESEARCHER_RULES",
+      "path": ".claude/agents/discovery-researcher.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_DISCOVERY_RESEARCHER",
+      "path": ".claude/agents/discovery-researcher.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_PMF_RESEARCHER_RULES",
+      "path": ".claude/agents/pmf-researcher.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_PMF_RESEARCHER",
+      "path": ".claude/agents/pmf-researcher.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_USABILITY_RESEARCHER_RULES",
+      "path": ".claude/agents/usability-researcher.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_USABILITY_RESEARCHER",
+      "path": ".claude/agents/usability-researcher.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_LIVE_UX_RESEARCHER_RULES",
+      "path": ".claude/agents/live-ux-researcher.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_LIVE_UX_RESEARCHER",
+      "path": ".claude/agents/live-ux-researcher.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_EVIDENCE_GRAPH_ENGINEER_RULES",
+      "path": ".claude/agents/evidence-graph-engineer.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_EVIDENCE_GRAPH_ENGINEER",
+      "path": ".claude/agents/evidence-graph-engineer.md",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_QUALITY_PRIVACY_REVIEWER_RULES",
+      "path": ".claude/agents/quality-privacy-reviewer.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "AG_QUALITY_PRIVACY_REVIEWER",
+      "path": ".claude/agents/quality-privacy-reviewer.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_SNAPSHOT_PROCEDURE_RULES",
+      "path": ".claude/skills/snapshot-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_SNAPSHOT_PROCEDURE",
+      "path": ".claude/skills/snapshot-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_SURVEY_PROCEDURE_RULES",
+      "path": ".claude/skills/survey-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_SURVEY_PROCEDURE",
+      "path": ".claude/skills/survey-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_PMF_PROCEDURE_RULES",
+      "path": ".claude/skills/pmf-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_PMF_PROCEDURE",
+      "path": ".claude/skills/pmf-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_USABILITY_PROCEDURE_RULES",
+      "path": ".claude/skills/usability-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_USABILITY_PROCEDURE",
+      "path": ".claude/skills/usability-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_LIVE_PROCEDURE_RULES",
+      "path": ".claude/skills/live-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_LIVE_PROCEDURE",
+      "path": ".claude/skills/live-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_GRAPH_PROCEDURE_RULES",
+      "path": ".claude/skills/graph-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_GRAPH_PROCEDURE",
+      "path": ".claude/skills/graph-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_VALIDATION_PROCEDURE_RULES",
+      "path": ".claude/skills/validation-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_VALIDATION_PROCEDURE",
+      "path": ".claude/skills/validation-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_LEARNING_PROCEDURE_RULES",
+      "path": ".claude/skills/learning-procedure/RULES.md",
+      "scope": "specification"
+    },
+    {
+      "id": "SK_LEARNING_PROCEDURE",
+      "path": ".claude/skills/learning-procedure/SKILL.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PLAN_RULES",
+      "path": ".claude/commands/ux-plan.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PLAN",
+      "path": ".claude/commands/ux-plan.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_BUILD_POC_RULES",
+      "path": ".claude/commands/ux-build-poc.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_BUILD_POC",
+      "path": ".claude/commands/ux-build-poc.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_SNAPSHOT_RULES",
+      "path": ".claude/commands/ux-snapshot.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_SNAPSHOT",
+      "path": ".claude/commands/ux-snapshot.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_DISCOVERY_RULES",
+      "path": ".claude/commands/ux-discovery.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_DISCOVERY",
+      "path": ".claude/commands/ux-discovery.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PMF_RULES",
+      "path": ".claude/commands/ux-pmf.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_PMF",
+      "path": ".claude/commands/ux-pmf.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_USABILITY_RULES",
+      "path": ".claude/commands/ux-usability.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_USABILITY",
+      "path": ".claude/commands/ux-usability.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_REFRESH_RULES",
+      "path": ".claude/commands/ux-refresh.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_REFRESH",
+      "path": ".claude/commands/ux-refresh.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LIVE_RULES",
+      "path": ".claude/commands/ux-live.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LIVE",
+      "path": ".claude/commands/ux-live.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_VALIDATE_RULES",
+      "path": ".claude/commands/ux-validate.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_VALIDATE",
+      "path": ".claude/commands/ux-validate.md",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LEARN_RULES",
+      "path": ".claude/commands/ux-learn.rules.txt",
+      "scope": "specification"
+    },
+    {
+      "id": "CMD_UX_LEARN",
+      "path": ".claude/commands/ux-learn.md",
+      "scope": "specification"
+    }
+  ],
+  "edges": [
+    {
+      "from": "CONFIG",
+      "to": "POLICY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "ENV",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "ENV",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "IGNORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "PACKAGES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "PACKAGES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "UI_PACKAGES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "IDENTITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PACKAGES",
+      "to": "IDENTITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "IDENTITY",
+      "to": "PROVENANCE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "IDENTITY",
+      "to": "GRAPH_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "GRAPH_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "IDENTITY",
+      "to": "ARTIFACT_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "ARTIFACT_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "IDENTITY",
+      "to": "RESEARCH_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "RESEARCH_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "DECISION_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_SCHEMA",
+      "to": "DECISION_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "IDENTITY",
+      "to": "APPROVAL_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "APPROVAL_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "RUN_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL_SCHEMA",
+      "to": "RUN_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "GUARD",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL_SCHEMA",
+      "to": "GUARD",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "REDACT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "REDACT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RESEARCH_SCHEMA",
+      "to": "CONSENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "CONSENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONSENT",
+      "to": "RETENTION",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "RETENTION",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_SCHEMA",
+      "to": "DB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "DB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RESEARCH_SCHEMA",
+      "to": "DB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DECISION_SCHEMA",
+      "to": "DB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL_SCHEMA",
+      "to": "DB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUN_SCHEMA",
+      "to": "DB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DB",
+      "to": "DB_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "DB_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RETENTION",
+      "to": "DB_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DB_PRIVACY",
+      "to": "STORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "STORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STORE",
+      "to": "EVIDENCE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONSENT",
+      "to": "EVIDENCE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "EVIDENCE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RETENTION",
+      "to": "EVIDENCE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STORE",
+      "to": "AUDIT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "AUDIT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUN_SCHEMA",
+      "to": "AUDIT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL_SCHEMA",
+      "to": "APPROVAL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STORE",
+      "to": "APPROVAL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "APPROVAL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AUDIT",
+      "to": "APPROVAL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "VALIDATE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_SCHEMA",
+      "to": "VALIDATE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RESEARCH_SCHEMA",
+      "to": "VALIDATE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DECISION_SCHEMA",
+      "to": "VALIDATE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "VALIDATE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STORE",
+      "to": "GRAPH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_SCHEMA",
+      "to": "GRAPH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "GRAPH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH",
+      "to": "STALE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "STALE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH",
+      "to": "QUERY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "RUBRIC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUBRIC",
+      "to": "GATES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "GATES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "GATES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONSENT",
+      "to": "GATES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GATES",
+      "to": "ROUTER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "ROUTER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STALE",
+      "to": "ROUTER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROUTER",
+      "to": "RUNNER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUN_SCHEMA",
+      "to": "RUNNER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STORE",
+      "to": "RUNNER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AUDIT",
+      "to": "RUNNER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "RUNNER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "MODEL_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "MODEL_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "MODEL_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "TEMPLATES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "TEMPLATES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_INDEX",
+      "to": "TEMPLATES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AUDIT",
+      "to": "METRICS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUN_SCHEMA",
+      "to": "METRICS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "GIT_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "GIT_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GIT_PORT",
+      "to": "GITHUB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "GITHUB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AUDIT",
+      "to": "GITHUB",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GIT_PORT",
+      "to": "LOCAL_GIT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "LOCAL_GIT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GIT_PORT",
+      "to": "PARSE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "PARSE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "INTENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "INTENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "INTENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PARSE",
+      "to": "UI_INVENTORY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "INTENT",
+      "to": "UI_INVENTORY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GITHUB",
+      "to": "SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "LOCAL_GIT",
+      "to": "SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PARSE",
+      "to": "SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "INTENT",
+      "to": "SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "UI_INVENTORY",
+      "to": "SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH",
+      "to": "SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SNAPSHOT",
+      "to": "MATURITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUBRIC",
+      "to": "MATURITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "PHASE1",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SNAPSHOT",
+      "to": "PHASE1",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MATURITY",
+      "to": "PHASE1",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEMPLATES",
+      "to": "PHASE1",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "GRAPH_API",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "GRAPH_API",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "UI_PACKAGES",
+      "to": "GRAPH_VIEW",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_API",
+      "to": "GRAPH_VIEW",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_VIEW",
+      "to": "GRAPH_PAGE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE1",
+      "to": "GRAPH_PAGE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RESEARCH_SCHEMA",
+      "to": "STUDY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH",
+      "to": "STUDY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GATES",
+      "to": "STUDY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STUDY",
+      "to": "SEGMENTS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "INTENT",
+      "to": "SEGMENTS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "MARKET",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STUDY",
+      "to": "MARKET",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RESEARCH_SCHEMA",
+      "to": "QUESTION_BANK",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STUDY",
+      "to": "SURVEY_DESIGN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SEGMENTS",
+      "to": "SURVEY_DESIGN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUESTION_BANK",
+      "to": "SURVEY_DESIGN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MARKET",
+      "to": "SURVEY_DESIGN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RESEARCH_SCHEMA",
+      "to": "CAPTURE_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "CAPTURE_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "CAPTURE_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CAPTURE_PORT",
+      "to": "CSV_IMPORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "CSV_IMPORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CAPTURE_PORT",
+      "to": "POSTHOG_SURVEYS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "POSTHOG_SURVEYS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CAPTURE_PORT",
+      "to": "FORMBRICKS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "FORMBRICKS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "EVIDENCE_SUMMARY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STUDY",
+      "to": "EVIDENCE_SUMMARY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "EVIDENCE_SUMMARY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "PHASE2",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SURVEY_DESIGN",
+      "to": "PHASE2",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CSV_IMPORT",
+      "to": "PHASE2",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE_SUMMARY",
+      "to": "PHASE2",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEMPLATES",
+      "to": "PHASE2",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STUDY",
+      "to": "HYPOTHESES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "INTENT",
+      "to": "HYPOTHESES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "HYPOTHESES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "HYPOTHESES",
+      "to": "PMF_SIGNALS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE_SUMMARY",
+      "to": "PMF_SIGNALS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MARKET",
+      "to": "PMF_SIGNALS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "HYPOTHESES",
+      "to": "EXPERIMENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GATES",
+      "to": "EXPERIMENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "EXPERIMENT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PMF_SIGNALS",
+      "to": "SCOPE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EXPERIMENT",
+      "to": "SCOPE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "SCOPE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "PHASE3",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PMF_SIGNALS",
+      "to": "PHASE3",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EXPERIMENT",
+      "to": "PHASE3",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SCOPE",
+      "to": "PHASE3",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEMPLATES",
+      "to": "PHASE3",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STUDY",
+      "to": "PROTOCOL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "HYPOTHESES",
+      "to": "PROTOCOL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SCOPE",
+      "to": "PROTOCOL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GATES",
+      "to": "PROTOCOL",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "UI_PACKAGES",
+      "to": "BROWSER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROTOCOL",
+      "to": "BROWSER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "BROWSER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "BROWSER",
+      "to": "AXE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROTOCOL",
+      "to": "PROTOTYPE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "UI_INVENTORY",
+      "to": "PROTOTYPE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROTOCOL",
+      "to": "MANUAL_TEST",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONSENT",
+      "to": "MANUAL_TEST",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "BROWSER",
+      "to": "USABILITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AXE",
+      "to": "USABILITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MANUAL_TEST",
+      "to": "USABILITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "USABILITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROTOTYPE",
+      "to": "USABILITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "USABILITY",
+      "to": "MEMO",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DECISION_SCHEMA",
+      "to": "MEMO",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "MEMO",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "MEMO",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DECISION_SCHEMA",
+      "to": "ISSUE_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "ISSUE_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MEMO",
+      "to": "ISSUE_DRAFT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_PORT",
+      "to": "ISSUE_DRAFT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_PORT",
+      "to": "GITHUB_WRITE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_DRAFT",
+      "to": "GITHUB_WRITE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "GITHUB_WRITE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AUDIT",
+      "to": "GITHUB_WRITE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "PHASE4",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROTOCOL",
+      "to": "PHASE4",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "USABILITY",
+      "to": "PHASE4",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MEMO",
+      "to": "PHASE4",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_DRAFT",
+      "to": "PHASE4",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEMPLATES",
+      "to": "PHASE4",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE1",
+      "to": "REFRESH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STALE",
+      "to": "REFRESH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "REFRESH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "IDENTITY",
+      "to": "EVENT_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROVENANCE",
+      "to": "EVENT_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "EVENT_SCHEMA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVENT_SCHEMA",
+      "to": "EVENT_PLAN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GATES",
+      "to": "EVENT_PLAN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "EVENT_PLAN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVENT_SCHEMA",
+      "to": "ANALYTICS_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "ANALYTICS_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "ANALYTICS_PORT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ANALYTICS_PORT",
+      "to": "POSTHOG_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVENT_PLAN",
+      "to": "POSTHOG_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "POSTHOG_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ANALYTICS_PORT",
+      "to": "FUNNELS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "FUNNELS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ANALYTICS_PORT",
+      "to": "FEEDBACK",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVIDENCE",
+      "to": "FEEDBACK",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "FUNNELS",
+      "to": "FRICTION",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "FEEDBACK",
+      "to": "FRICTION",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "FRICTION",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "FRICTION",
+      "to": "BEFORE_AFTER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "HYPOTHESES",
+      "to": "BEFORE_AFTER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "METRICS",
+      "to": "BEFORE_AFTER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "FRICTION",
+      "to": "BACKLOG",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "BEFORE_AFTER",
+      "to": "BACKLOG",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_PORT",
+      "to": "BACKLOG",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "PHASE5",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVENT_PLAN",
+      "to": "PHASE5",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POSTHOG_LIVE",
+      "to": "PHASE5",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "FRICTION",
+      "to": "PHASE5",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "BEFORE_AFTER",
+      "to": "PHASE5",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "BACKLOG",
+      "to": "PHASE5",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEMPLATES",
+      "to": "PHASE5",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_PORT",
+      "to": "LINEAR",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_PORT",
+      "to": "JIRA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STORE",
+      "to": "LEARNING",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "LEARNING",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "LEARNING",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "LEARNING",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "LEARNING",
+      "to": "SIA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "METRICS",
+      "to": "SIA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "EVAL_DATA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RESEARCH_SCHEMA",
+      "to": "EVAL_DATA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVAL_DATA",
+      "to": "EVALS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "EVALS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SIA",
+      "to": "EVALS",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVALS",
+      "to": "PROMOTE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "PROMOTE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "LEARNING",
+      "to": "PROMOTE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "LANGGRAPH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MODEL_PORT",
+      "to": "LANGGRAPH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AUDIT",
+      "to": "LANGSMITH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "LANGSMITH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "LANGSMITH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE1",
+      "to": "CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE2",
+      "to": "CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE3",
+      "to": "CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE4",
+      "to": "CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REFRESH",
+      "to": "CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVALS",
+      "to": "CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG_LOAD",
+      "to": "CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CLI",
+      "to": "LIVE_CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE5",
+      "to": "LIVE_CLI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "IDENTITY",
+      "to": "TEST_CORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "VALIDATE",
+      "to": "TEST_CORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH",
+      "to": "TEST_CORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "TEST_CORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GATES",
+      "to": "TEST_CORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "TEST_CORE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GUARD",
+      "to": "TEST_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REDACT",
+      "to": "TEST_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONSENT",
+      "to": "TEST_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RETENTION",
+      "to": "TEST_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APPROVAL",
+      "to": "TEST_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DB_PRIVACY",
+      "to": "TEST_PRIVACY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CLI",
+      "to": "TEST_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_CORE",
+      "to": "TEST_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_PRIVACY",
+      "to": "TEST_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ISSUE_DRAFT",
+      "to": "TEST_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_VIEW",
+      "to": "TEST_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "WEB_BOOT",
+      "to": "TEST_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "LOCAL_INFRA",
+      "to": "TEST_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE5",
+      "to": "TEST_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_PRIVACY",
+      "to": "TEST_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "LIVE_CLI",
+      "to": "TEST_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_POC",
+      "to": "CI",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CI",
+      "to": "CI_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_LIVE",
+      "to": "CI_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG",
+      "to": "CONFIG_LOAD",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "POLICY",
+      "to": "CONFIG_LOAD",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ENV",
+      "to": "CONFIG_LOAD",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUBRIC",
+      "to": "CONFIG_LOAD",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DB_PRIVACY",
+      "to": "LOCAL_INFRA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG_LOAD",
+      "to": "LOCAL_INFRA",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_API",
+      "to": "APP_API",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CONFIG_LOAD",
+      "to": "APP_API",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "UI_PACKAGES",
+      "to": "WEB_BOOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_PAGE",
+      "to": "WEB_BOOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "APP_API",
+      "to": "WEB_BOOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ARTIFACT_SCHEMA",
+      "to": "ARTIFACT_INDEX",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SOURCE",
+      "to": "ROOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SUPERVISOR",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SOURCE",
+      "to": "OPEN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SOURCE",
+      "to": "MAP",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SOURCE",
+      "to": "REFERENCES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_RESEARCH_SUPERVISOR_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_RESEARCH_SUPERVISOR_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_RESEARCH_SUPERVISOR_RULES",
+      "to": "AG_RESEARCH_SUPERVISOR",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "RUNNER",
+      "to": "AG_RESEARCH_SUPERVISOR",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GATES",
+      "to": "AG_RESEARCH_SUPERVISOR",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROMOTE",
+      "to": "AG_RESEARCH_SUPERVISOR",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_POC",
+      "to": "AG_RESEARCH_SUPERVISOR",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_REPOSITORY_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_REPOSITORY_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_REPOSITORY_RESEARCHER_RULES",
+      "to": "AG_REPOSITORY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE1",
+      "to": "AG_REPOSITORY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_API",
+      "to": "AG_REPOSITORY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_VIEW",
+      "to": "AG_REPOSITORY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_DISCOVERY_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_DISCOVERY_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_DISCOVERY_RESEARCHER_RULES",
+      "to": "AG_DISCOVERY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE2",
+      "to": "AG_DISCOVERY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_PMF_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_PMF_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_PMF_RESEARCHER_RULES",
+      "to": "AG_PMF_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE3",
+      "to": "AG_PMF_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_USABILITY_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_USABILITY_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_USABILITY_RESEARCHER_RULES",
+      "to": "AG_USABILITY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE4",
+      "to": "AG_USABILITY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REFRESH",
+      "to": "AG_USABILITY_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_LIVE_UX_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_LIVE_UX_RESEARCHER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_LIVE_UX_RESEARCHER_RULES",
+      "to": "AG_LIVE_UX_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE5",
+      "to": "AG_LIVE_UX_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_LIVE",
+      "to": "AG_LIVE_UX_RESEARCHER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_EVIDENCE_GRAPH_ENGINEER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_EVIDENCE_GRAPH_ENGINEER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_EVIDENCE_GRAPH_ENGINEER_RULES",
+      "to": "AG_EVIDENCE_GRAPH_ENGINEER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH",
+      "to": "AG_EVIDENCE_GRAPH_ENGINEER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STALE",
+      "to": "AG_EVIDENCE_GRAPH_ENGINEER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "AG_EVIDENCE_GRAPH_ENGINEER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "DB_PRIVACY",
+      "to": "AG_EVIDENCE_GRAPH_ENGINEER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "AG_QUALITY_PRIVACY_REVIEWER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "AG_QUALITY_PRIVACY_REVIEWER_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "AG_QUALITY_PRIVACY_REVIEWER_RULES",
+      "to": "AG_QUALITY_PRIVACY_REVIEWER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_CORE",
+      "to": "AG_QUALITY_PRIVACY_REVIEWER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_PRIVACY",
+      "to": "AG_QUALITY_PRIVACY_REVIEWER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVALS",
+      "to": "AG_QUALITY_PRIVACY_REVIEWER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROMOTE",
+      "to": "AG_QUALITY_PRIVACY_REVIEWER",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_SNAPSHOT_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_SNAPSHOT_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_SNAPSHOT_PROCEDURE_RULES",
+      "to": "SK_SNAPSHOT_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE1",
+      "to": "SK_SNAPSHOT_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH_VIEW",
+      "to": "SK_SNAPSHOT_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_SURVEY_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_SURVEY_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_SURVEY_PROCEDURE_RULES",
+      "to": "SK_SURVEY_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE2",
+      "to": "SK_SURVEY_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_PMF_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_PMF_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_PMF_PROCEDURE_RULES",
+      "to": "SK_PMF_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE3",
+      "to": "SK_PMF_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_USABILITY_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_USABILITY_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_USABILITY_PROCEDURE_RULES",
+      "to": "SK_USABILITY_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE4",
+      "to": "SK_USABILITY_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_LIVE_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_LIVE_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_LIVE_PROCEDURE_RULES",
+      "to": "SK_LIVE_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PHASE5",
+      "to": "SK_LIVE_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_LIVE",
+      "to": "SK_LIVE_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_GRAPH_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_GRAPH_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_GRAPH_PROCEDURE_RULES",
+      "to": "SK_GRAPH_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "GRAPH",
+      "to": "SK_GRAPH_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "STALE",
+      "to": "SK_GRAPH_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "QUERY",
+      "to": "SK_GRAPH_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "REFRESH",
+      "to": "SK_GRAPH_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_VALIDATION_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_VALIDATION_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_VALIDATION_PROCEDURE_RULES",
+      "to": "SK_VALIDATION_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_CORE",
+      "to": "SK_VALIDATION_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_PRIVACY",
+      "to": "SK_VALIDATION_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_POC",
+      "to": "SK_VALIDATION_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "SK_LEARNING_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "SK_LEARNING_PROCEDURE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_LEARNING_PROCEDURE_RULES",
+      "to": "SK_LEARNING_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SIA",
+      "to": "SK_LEARNING_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "EVALS",
+      "to": "SK_LEARNING_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "PROMOTE",
+      "to": "SK_LEARNING_PROCEDURE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_PLAN_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_PLAN_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_PLAN_RULES",
+      "to": "CMD_UX_PLAN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_PLAN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "OPEN",
+      "to": "CMD_UX_PLAN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "MAP",
+      "to": "CMD_UX_PLAN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_BUILD_POC_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_BUILD_POC_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_BUILD_POC_RULES",
+      "to": "CMD_UX_BUILD_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_BUILD_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "TEST_POC",
+      "to": "CMD_UX_BUILD_POC",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_SNAPSHOT_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_SNAPSHOT_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_SNAPSHOT_RULES",
+      "to": "CMD_UX_SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_SNAPSHOT_PROCEDURE",
+      "to": "CMD_UX_SNAPSHOT",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_DISCOVERY_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_DISCOVERY_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_DISCOVERY_RULES",
+      "to": "CMD_UX_DISCOVERY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_SURVEY_PROCEDURE",
+      "to": "CMD_UX_DISCOVERY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_PMF_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_PMF_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_PMF_RULES",
+      "to": "CMD_UX_PMF",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_PMF_PROCEDURE",
+      "to": "CMD_UX_PMF",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_USABILITY_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_USABILITY_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_USABILITY_RULES",
+      "to": "CMD_UX_USABILITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_USABILITY_PROCEDURE",
+      "to": "CMD_UX_USABILITY",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_REFRESH_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_REFRESH_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_REFRESH_RULES",
+      "to": "CMD_UX_REFRESH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_GRAPH_PROCEDURE",
+      "to": "CMD_UX_REFRESH",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_LIVE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_LIVE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_LIVE_RULES",
+      "to": "CMD_UX_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_LIVE_PROCEDURE",
+      "to": "CMD_UX_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_LIVE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_VALIDATE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_VALIDATE_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_VALIDATE_RULES",
+      "to": "CMD_UX_VALIDATE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_VALIDATION_PROCEDURE",
+      "to": "CMD_UX_VALIDATE",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "ROOT",
+      "to": "CMD_UX_LEARN_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_LEARN_RULES",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "CMD_UX_LEARN_RULES",
+      "to": "CMD_UX_LEARN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SK_LEARNING_PROCEDURE",
+      "to": "CMD_UX_LEARN",
+      "type": "prerequisite_of"
+    },
+    {
+      "from": "SUPERVISOR",
+      "to": "CMD_UX_LEARN",
+      "type": "prerequisite_of"
+    }
+  ]
+}

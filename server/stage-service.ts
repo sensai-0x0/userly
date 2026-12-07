@@ -29,12 +29,10 @@ export interface StageServiceDeps {
   readonly projects: Pick<WorkflowStore, 'findProject'>;
   /** Legacy single provider, used when no catalogue runtime is supplied (tests and fixtures). */
   readonly provider: GenerationProvider | null;
-<<<<<<< HEAD
-  /** Catalogue-aware runtime. When present it owns provider choice for every run. */
-  readonly models?: ModelRuntime;
-=======
+  /** Local fixture model (LLM_MODE=mock). It serves fixture projects only and takes precedence for them. */
   readonly model?: StageModel;
->>>>>>> develop
+  /** Catalogue-aware runtime. When present it owns provider choice for every non-fixture-model run. */
+  readonly models?: ModelRuntime;
   readonly now?: () => string;
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly random?: () => number;
@@ -56,25 +54,30 @@ export class StageService {
     this.store = deps.store;
     this.#projects = deps.projects;
     this.#provider = deps.provider;
-<<<<<<< HEAD
     this.#models = deps.models ?? null;
-    this.#now = deps.now ?? (() => new Date().toISOString());
-    this.executor = new StageExecutor({
-      store: deps.store, now: this.#now, sleep: deps.sleep, random: deps.random,
-=======
     this.model = deps.model;
     if (deps.provider && deps.model) throw new Error('The Studio must use one generation provider.');
     this.#now = deps.now ?? (() => new Date().toISOString());
     this.executor = new StageExecutor({
-      store: deps.store, provider: deps.provider, model: deps.model, now: this.#now, sleep: deps.sleep, random: deps.random,
->>>>>>> develop
+      store: deps.store, model: deps.model, now: this.#now, sleep: deps.sleep, random: deps.random,
       loadProject: (id) => deps.projects.findProject(id),
       resolveProvider: (ref) => this.#providerFor(ref),
     });
   }
 
   get generation(): GenerationInfo {
-<<<<<<< HEAD
+    return this.#generation(true);
+  }
+
+  /** Fixture projects use the local fixture model when one is configured; everything else uses the catalogue. */
+  #fixtureModel(fixture: boolean): StageModel | undefined {
+    return fixture ? this.model : undefined;
+  }
+
+  #generation(fixture: boolean): GenerationInfo {
+    const local = this.#fixtureModel(fixture);
+    if (local) return { provider: local.name, source: 'model', model: null };
+    if (!fixture) return { provider: 'Deterministic templates', source: 'deterministic', model: null };
     if (this.#models?.default) {
       return { provider: this.#models.label(this.#models.default), source: 'model', model: this.#models.default };
     }
@@ -97,14 +100,6 @@ export class StageService {
     if (model === undefined) return this.#models?.default ?? null;
     if (model !== null) this.#providerFor(model);
     return model;
-=======
-    return this.#generation(true);
-  }
-
-  #generation(fixture: boolean): GenerationInfo {
-    const name = (fixture ? this.model?.name : undefined) ?? this.#provider?.name;
-    return name ? { provider: name, source: 'model' } : { provider: 'Deterministic templates', source: 'deterministic' };
->>>>>>> develop
   }
 
   async project(principal: Principal, id: string): Promise<Project> {
@@ -173,21 +168,37 @@ export class StageService {
     return transitionWrite(current, { type, runId, expectedRevision: current.revision, at }, guards);
   }
 
+  /**
+   * The model a new run records. Free-text Studio input has no external-transfer approval, so research
+   * projects stay deterministic; fixture projects use the local fixture model when one is configured,
+   * otherwise the catalogue. `requested` marks a selection sent by the client rather than one recorded on a run.
+   */
+  #modelFor(snapshot: StageSnapshot, selection: ModelSelection | undefined, requested: boolean): ModelRef | null {
+    const fixture = snapshot.project.mode === 'fixture';
+    if (!fixture) {
+      if (requested && selection) {
+        hold('EXTERNAL_TRANSFER_NOT_APPROVED', 'Research projects use deterministic templates until external model transfer is approved.');
+      }
+      return null;
+    }
+    if (this.#fixtureModel(fixture)) {
+      if (requested && selection !== undefined) {
+        hold('MODEL_SELECTION_UNSUPPORTED', 'This server runs fixture projects on the local fixture model. Omit the model to use it.');
+      }
+      return null;
+    }
+    return this.#resolve(selection);
+  }
+
   #run(snapshot: StageSnapshot, stage: LifecycleStage, principal: Principal, key: string, at: string,
-<<<<<<< HEAD
     operation: RunRecord['operation'], sectionId: string | null, model: ModelRef | null): RunRecord {
-    const legacy = !this.#models && this.#provider !== null;
+    const fixture = snapshot.project.mode === 'fixture';
+    const local = this.#fixtureModel(fixture);
+    const legacy = fixture && !this.#models && this.#provider !== null;
+    const provider = local ? local.name : model ? this.#models!.label(model) : legacy ? this.#provider!.name : 'Deterministic templates';
     return {
       runId: 'run_' + randomUUID(), projectId: snapshot.project.id, stage, operation, sectionId, status: 'running', attempts: 1,
-      modelCalls: 0, provider: model ? this.#models!.label(model) : legacy ? this.#provider!.name : 'Deterministic templates',
-      source: model || legacy ? 'model' : 'deterministic', model, inputRevisions: {},
-=======
-    operation: RunRecord['operation'], sectionId: string | null): RunRecord {
-    const generation = this.#generation(snapshot.project.mode === 'fixture');
-    return {
-      runId: 'run_' + randomUUID(), projectId: snapshot.project.id, stage, operation, sectionId, status: 'running', attempts: 1,
-      modelCalls: 0, provider: generation.provider, source: generation.source, inputRevisions: {},
->>>>>>> develop
+      modelCalls: 0, provider, source: local || model || legacy ? 'model' : 'deterministic', model, inputRevisions: {},
       checkpointRevision: canonical(snapshot.documents.get(stage) ?? [])?.revision ?? null,
       idempotencyKey: key, actor: principal.id, actorKind: principal.kind, startedAt: at, finishedAt: null, error: null, steps: [],
     };
@@ -197,7 +208,7 @@ export class StageService {
     const input = parse(startRunInput, body);
     return this.command(principal, id, stage, 'start', body, (snapshot, current, at) => {
       // Resolve inside the handler so replays never re-check a credential or model that was valid when recorded.
-      const model = this.#resolve(input.model);
+      const model = this.#modelFor(snapshot, input.model, true);
       const run = this.#run(snapshot, current.stage, principal, input.key, at, 'generate_document', null, model);
       const missing = missingPrerequisites(snapshot, current.stage);
       const write = this.#write(current, 'START', at, run.runId, { prerequisitesMet: missing.length === 0, missingPrerequisites: missing });
@@ -208,17 +219,12 @@ export class StageService {
   retry(principal: Principal, id: string, stage: string, body: unknown) {
     const { key } = parse(stageCommandInput, body);
     return this.command(principal, id, stage, 'retry', body, async (snapshot, current, at) => {
-<<<<<<< HEAD
-      const previous = (await this.store.listRuns(id, 50)).find((item) => item.stage === current.stage);
+      const previous = current.runId ? await this.store.getRun(id, current.runId) : null;
       // A retry keeps the recorded model. Runs from before model recording used the deployment
       // default, so they resolve it again; deterministic runs stay deterministic.
       const recorded = previous ? previous.model ?? (previous.source === 'model' ? undefined : null) : undefined;
-      const model = this.#resolve(recorded);
+      const model = this.#modelFor(snapshot, recorded, false);
       const run = { ...this.#run(snapshot, current.stage, principal, key, at, previous?.operation ?? 'generate_document', previous?.sectionId ?? null, model),
-=======
-      const previous = current.runId ? await this.store.getRun(id, current.runId) : null;
-      const run = { ...this.#run(snapshot, current.stage, principal, key, at, previous?.operation ?? 'generate_document', previous?.sectionId ?? null),
->>>>>>> develop
         attempts: current.attempts + 1 };
       const write = this.#write(current, 'RETRY', at, run.runId);
       if (previous?.operation === 'regenerate_section' && run.checkpointRevision !== previous.checkpointRevision) {
@@ -284,7 +290,7 @@ export class StageService {
       if (input.expectedDocumentRevision !== document.revision) hold('REVISION_CONFLICT', 'The document changed. Reload it first.');
       if (current.runId) hold('RUN_ACTIVE', 'Wait for the active run to finish or cancel it.');
       if (current.state !== 'FINISHED' && current.state !== 'ACTIVE') hold('REOPEN_REQUIRED', 'Start the stage to regenerate its document.');
-      const model = this.#resolve(input.model);
+      const model = this.#modelFor(snapshot, input.model, true);
       const run = this.#run(snapshot, current.stage, principal, input.key, at, 'regenerate_section', section, model);
       // Bind the run to the stage in the same batch, so cancel, edits and a second regenerate see it at once.
       const reopen = current.state === 'FINISHED' ? this.#write(current, 'REOPEN', at, null) : null;

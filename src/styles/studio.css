@@ -92,3 +92,8 @@
 .connection-status { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--hold-line); border-radius: var(--r-md); color: var(--ink); background: var(--hold-soft); font-size: var(--text-sm); }
 .connection-status .connection-detail { color: var(--ink-2); }
 .connection-status .studio-link { justify-self: start; padding: 0; }
+
+.studio-preview { overflow-wrap: anywhere; }
+.studio-preview p { white-space: pre-wrap; }
+.studio-intelligence label { display: block; font-weight: 600; }
+.studio-preview + .studio-instructions { margin-top: 14px; }

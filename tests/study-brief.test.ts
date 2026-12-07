@@ -38,7 +38,7 @@ test('inline edits return new values without mutating the workspace', () => {
   const list = editFact(frozen, 'audience', ' Returning buyers \n\nFirst-time buyers ');
   assert.deepEqual(list.brief.audience, ['Returning buyers', 'First-time buyers']);
   assert.equal(list.brief.product, 'Storefront');
-  assert.equal(frozen.brief.audience, undefined);
+  assert.equal((frozen.brief as { audience?: unknown }).audience, undefined);
   assert.deepEqual(editFact(frozen, 'journey', ' Checkout '), { brief: frozen.brief, journey: 'Checkout' });
   assert.equal(editFact(frozen, 'decision', '   ').brief.decision, undefined, 'blank text becomes unknown again');
   assert.throws(() => editFact(frozen, 'codebase', 'x'), /own tool/);

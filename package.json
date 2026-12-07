@@ -10,16 +10,19 @@
   },
   "scripts": {
     "dev": "vite --config src/vite.config.mjs",
-    "typecheck": "tsc -p src/tsconfig.json --noEmit",
+    "typecheck": "tsc -p src/tsconfig.json --noEmit && tsc -p tsconfig.server.json",
     "test": "node --test tests/*.test.ts",
     "build": "bun run typecheck && vite build --config src/vite.config.mjs",
     "preview": "vite preview --config src/vite.config.mjs",
     "test:browser": "playwright test",
     "contracts": "bun scripts/export-contracts.ts",
+    "openapi": "bun scripts/export-openapi.ts",
     "api": "node server/start.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@langchain/core": "1.5.2",
+    "@langchain/langgraph": "1.7.7",
     "cytoscape": "^3.35.0",
     "openai": "^7.71.0",
     "react": "^19.2.4",

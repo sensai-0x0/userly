@@ -1,0 +1,6175 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Userly Workflow, Studio & LLM Runtime API
+  version: 0.1.0
+  description: Authoritative local HTTP v1 specification for Userly's workflow engine (workflow-3), 6-stage documentation
+    Studio (ADR 0003), and model invocation transport (ADR 0006). Generated directly from Zod contracts in src/workflow/
+    and src/llm/. For the separate Bun/Hono external research facade, see external_openapi.yaml (ADR 0004).
+servers:
+  - url: http://127.0.0.1:4174/api/v1
+    description: Local loopback workflow server
+security:
+  - bearerAuth: []
+tags:
+  - name: system
+    description: Health, readiness, model catalogue, and contract discovery
+  - name: workflow
+    description: Authoritative research projects, phases, gates, artifacts, journal, and audit
+  - name: studio
+    description: Documentation lifecycle stages, runs, append-only documents, context, and approvals
+  - name: llm
+    description: Fixture/model event streams, queued instructions, capabilities, usage, and traces
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags:
+        - system
+      security: []
+      summary: Service health and workflow policy version
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /health/ready:
+    get:
+      operationId: getReadiness
+      tags:
+        - system
+      security: []
+      summary: Model adapter readiness probe
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+        "503":
+          description: Adapter unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+  /models:
+    get:
+      operationId: getModels
+      tags:
+        - system
+      security: []
+      summary: Public model availability and deployment default pair
+      responses:
+        "200":
+          description: Model availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelAvailability"
+        "404":
+          description: Catalogue disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /contracts:
+    get:
+      operationId: getContracts
+      tags:
+        - system
+      security: []
+      summary: JSON Schema catalog for HTTP transport, workflow, and LLM contracts
+      responses:
+        "200":
+          description: Contract catalog
+          content:
+            application/json:
+              schema:
+                type: object
+  /contracts/lifecycle:
+    get:
+      operationId: getLifecycleContract
+      tags:
+        - system
+      security: []
+      summary: Versioned workflow phase and gate lifecycle map
+      responses:
+        "200":
+          description: Lifecycle map
+          content:
+            application/json:
+              schema:
+                type: object
+  /session:
+    get:
+      operationId: getSession
+      tags:
+        - system
+      summary: Resolve caller bearer token into principal identity, role, and project scopes (ADR 0004)
+      responses:
+        "200":
+          description: Caller session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "401": &a1
+          description: Missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /projects:
+    post:
+      operationId: createFixtureProject
+      tags:
+        - workflow
+      summary: Create an explicitly synthetic fixture project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FixtureProjectInput"
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectSummary"
+        "400": &a2
+          description: Validation or malformed request error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401": *a1
+        "403": &a3
+          description: Actor role or project scope denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404": &a4
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409": &a5
+          description: Revision, idempotency, or gate hold conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags:
+        - workflow
+      summary: Get project summary, phase statuses, and artifact counts
+      parameters:
+        - &a6
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+          description: Project identifier
+      responses:
+        "200":
+          description: Project summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectSummary"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/phases/{phase}:
+    get:
+      operationId: getPhaseDetail
+      tags:
+        - workflow
+      summary: Inspect phase dependencies and available role-scoped actions
+      parameters:
+        - *a6
+        - name: phase
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Phase detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhaseDetail"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/findings:
+    get:
+      operationId: listFindings
+      tags:
+        - workflow
+      summary: List findings from active ux_report artifacts with review status
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: Findings list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingsResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/artifacts:
+    get:
+      operationId: listArtifacts
+      tags:
+        - workflow
+      summary: List project artifact metadata newest-first with cursor pagination
+      parameters:
+        - *a6
+        - name: phase
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - all
+              - active
+              - superseded
+        - name: beforeRevision
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Artifact page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactPage"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/artifacts/{artifactId}:
+    get:
+      operationId: getArtifactLineage
+      tags:
+        - workflow
+      summary: Inspect exact artifact revision, digest, direct inputs, and dependents
+      parameters:
+        - *a6
+        - name: artifactId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Artifact lineage
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineageResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/evidence/{evidenceId}:
+    get:
+      operationId: getEvidence
+      tags:
+        - workflow
+      summary: Lookup scoped registered Sensai evidence by exact ID
+      parameters:
+        - *a6
+        - name: evidenceId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^E[0-9]+$
+      responses:
+        "200":
+          description: Registered evidence record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredEvidence"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/revision-targets/{artifactId}:
+    get:
+      operationId: getRevisionTarget
+      tags:
+        - workflow
+      summary: Load active fixture artifact payload as a revision target (author-only)
+      parameters:
+        - *a6
+        - name: artifactId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Revision target
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevisionTarget"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/journal:
+    get:
+      operationId: listJournal
+      tags:
+        - workflow
+      summary: List committed workflow transitions by revision cursor
+      parameters:
+        - *a6
+        - &a7
+          name: after
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - &a8
+          name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Journal page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalPage"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/audit:
+    get:
+      operationId: listAudit
+      tags:
+        - workflow
+      summary: List redacted denied-attempt metadata (reviewer-only)
+      parameters:
+        - *a6
+        - *a7
+        - *a8
+      responses:
+        "200":
+          description: Audit page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditPage"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/assess:
+    post:
+      operationId: assessCommand
+      tags:
+        - workflow
+      summary: Evaluate a fixture command against deterministic gates without writing
+      parameters:
+        - *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "200":
+          description: Gate evaluation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GateResult"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/commands:
+    post:
+      operationId: executeCommand
+      tags:
+        - workflow
+      summary: Execute a gated fixture command atomically with CAS and idempotency
+      parameters:
+        - *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "200":
+          description: Committed or replayed command result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/assistance:
+    post:
+      operationId: requestAssistance
+      tags:
+        - workflow
+      summary: Request read-only untrusted research assistance suggestions
+      parameters:
+        - *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuggestionInput"
+      responses:
+        "200":
+          description: Assistance suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistanceResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/workspace:
+    get:
+      operationId: getStudioWorkspace
+      tags:
+        - studio
+      summary: Stage views for all six documentation lifecycle stages
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: Studio workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/context:
+    get:
+      operationId: getProjectContext
+      tags:
+        - studio
+      summary: Read versioned project context items with provenance
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: Project context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+    post:
+      operationId: updateProjectContext
+      tags:
+        - studio
+      summary: Append updated context facts; marks dependent finished stages stale
+      parameters:
+        - *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContextUpdateInput"
+      responses:
+        "200":
+          description: Updated context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/activity:
+    get:
+      operationId: getStudioActivity
+      tags:
+        - studio
+      summary: Read recent execution history and stage runs
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: Studio activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/runs/{runId}:
+    get:
+      operationId: getStageRun
+      tags:
+        - studio
+      summary: Read persisted status and observed steps for a stage run
+      parameters:
+        - *a6
+        - &a11
+          name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Stage run identifier
+      responses:
+        "200":
+          description: Run status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}:
+    get:
+      operationId: getStageView
+      tags:
+        - studio
+      summary: Read a single lifecycle stage view
+      parameters:
+        - *a6
+        - &a9
+          name: stage
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - ideation
+              - discovery
+              - synthesis
+              - definition
+              - design
+              - delivery
+          description: Documentation lifecycle stage
+      responses:
+        "200":
+          description: Stage view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageView"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/start:
+    post:
+      operationId: startStageRun
+      tags:
+        - studio
+      summary: Start a documentation stage run (optional model pair or null for templates)
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartRunInput"
+      responses:
+        "202":
+          description: Run accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/input:
+    post:
+      operationId: provideStageInput
+      tags:
+        - studio
+      summary: Submit decision-critical answers and resume a waiting run
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProvideInputInput"
+      responses:
+        "200":
+          description: Input accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageActionResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/cancel:
+    post:
+      operationId: cancelStageRun
+      tags:
+        - studio
+      summary: Cancel an active stage run while preserving its last checkpoint
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageCommandInput"
+      responses:
+        "200":
+          description: Stage cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageActionResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/retry:
+    post:
+      operationId: retryStageRun
+      tags:
+        - studio
+      summary: Retry a recoverable stage failure within its bounded attempt budget
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageCommandInput"
+      responses:
+        "202":
+          description: Retry accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/reset:
+    post:
+      operationId: resetStage
+      tags:
+        - studio
+      summary: Return an ERROR stage to INACTIVE
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageCommandInput"
+      responses:
+        "200":
+          description: Stage reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageActionResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/reopen:
+    post:
+      operationId: reopenStage
+      tags:
+        - studio
+      summary: Reopen a FINISHED stage for manual revision
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageCommandInput"
+      responses:
+        "200":
+          description: Stage reopened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageActionResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/complete:
+    post:
+      operationId: completeStage
+      tags:
+        - studio
+      summary: Finish a reopened stage once its edited document passes deterministic validation
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageCommandInput"
+      responses:
+        "200":
+          description: Stage completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageActionResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/approve:
+    post:
+      operationId: approveStageDocument
+      tags:
+        - studio
+      summary: Independent reviewer approval of the current finished document revision
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalInput"
+      responses:
+        "200":
+          description: Document approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageActionResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/document:
+    get:
+      operationId: getLatestStageDocument
+      tags:
+        - studio
+      summary: Get latest document revision and revision history
+      parameters:
+        - *a6
+        - *a9
+      responses:
+        "200":
+          description: Document revision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/document/{revision}:
+    get:
+      operationId: getStageDocumentRevision
+      tags:
+        - studio
+      summary: Get a specific append-only document revision
+      parameters:
+        - *a6
+        - *a9
+        - name: revision
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Document revision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/export:
+    get:
+      operationId: exportStageDocumentMarkdown
+      tags:
+        - studio
+      summary: Download Markdown export of the latest document revision
+      parameters:
+        - *a6
+        - *a9
+      responses:
+        "200":
+          description: Markdown attachment
+          content:
+            text/markdown:
+              schema:
+                type: string
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/sections/{section}:
+    put:
+      operationId: editDocumentSection
+      tags:
+        - studio
+      summary: Edit a single section (revision-checked; stale revisions saved as conflict_copy)
+      parameters:
+        - *a6
+        - *a9
+        - &a10
+          name: section
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Document section identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditSectionInput"
+      responses:
+        "200":
+          description: Updated document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/sections/{section}/regenerate:
+    post:
+      operationId: regenerateDocumentSection
+      tags:
+        - studio
+      summary: Regenerate a single section while preserving user-authored sections
+      parameters:
+        - *a6
+        - *a9
+        - *a10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegenerateSectionInput"
+      responses:
+        "202":
+          description: Regeneration accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/stages/{stage}/conflicts/resolve:
+    post:
+      operationId: resolveDocumentConflict
+      tags:
+        - studio
+      summary: Resolve a section edit conflict by keeping one revision
+      parameters:
+        - *a6
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveConflictInput"
+      responses:
+        "200":
+          description: Conflict resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/runs/{runId}/events:
+    get:
+      operationId: streamRunEvents
+      tags:
+        - llm
+      summary: Server-Sent Events stream of llm-event-1 frames with Last-Event-ID replay
+      parameters:
+        - *a6
+        - *a11
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^(0|[1-9][0-9]*)$
+      responses:
+        "200":
+          description: SSE event stream of LlmEvent envelopes
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/LlmEvent"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/runs/{runId}/instructions:
+    post:
+      operationId: queueRunInstruction
+      tags:
+        - llm
+      summary: Queue a mid-run instruction for an open fixture run (idempotent)
+      parameters:
+        - *a6
+        - *a11
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueueInstructionInput"
+      responses:
+        "200":
+          description: Replayed instruction receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedInstructionResponse"
+        "202":
+          description: New instruction queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedInstructionResponse"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/runs/{runId}/trace:
+    get:
+      operationId: getRunTrace
+      tags:
+        - llm
+      summary: Read task/attempt correlation metadata for a run (operator-only)
+      parameters:
+        - *a6
+        - *a11
+      responses:
+        "200":
+          description: Run trace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LlmRunTrace"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/llm/capabilities:
+    get:
+      operationId: getLlmCapabilities
+      tags:
+        - llm
+      summary: Read fixture model mode, streaming, and queued-instruction availability
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: LLM capabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LlmCapabilities"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/llm/usage:
+    get:
+      operationId: getLlmUsage
+      tags:
+        - llm
+      summary: Read current UTC day project LLM billed/reserved micro-USD totals
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: Daily usage totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LlmUsage"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/llm/diagnostics:
+    get:
+      operationId: getLlmDiagnostics
+      tags:
+        - llm
+      summary: Read metadata-only readiness diagnostics (operator-only)
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: LLM diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LlmDiagnostics"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+  /projects/{id}/llm/metrics:
+    get:
+      operationId: getLlmOperationalMetrics
+      tags:
+        - llm
+      summary: Read daily attempt outcomes, usage, and latency metrics (operator-only)
+      parameters:
+        - *a6
+      responses:
+        "200":
+          description: Operational metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LlmOperationalMetrics"
+        "400": *a2
+        "401": *a1
+        "403": *a3
+        "404": *a4
+        "409": *a5
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Scoped bearer credential registered on the workflow server
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        missing:
+          type: array
+          items:
+            type: string
+      required:
+        - code
+        - message
+        - missing
+      additionalProperties: false
+    StageError:
+      type: object
+      properties:
+        code:
+          anyOf:
+            - type: string
+              enum:
+                - MISSING_CONTEXT
+                - APPROVAL_REQUIRED
+                - MODEL_UNAVAILABLE
+                - MODEL_TIMEOUT
+                - RATE_LIMITED
+                - INVALID_MODEL_OUTPUT
+                - SCHEMA_VALIDATION_FAILED
+                - TOOL_UNAVAILABLE
+                - AUTHORIZATION_DENIED
+                - REVISION_CONFLICT
+                - PERSISTENCE_FAILURE
+                - CANCELLED
+                - UNEXPECTED_ERROR
+            - type: string
+        message:
+          type: string
+        missing:
+          type: array
+          items:
+            type: string
+      required:
+        - code
+        - message
+        - missing
+      additionalProperties: false
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          const: ok
+        policyVersion:
+          type: string
+          const: workflow-3
+      required:
+        - status
+        - policyVersion
+      additionalProperties: false
+    ReadinessResponse:
+      oneOf:
+        - type: object
+          properties:
+            status:
+              type: string
+              const: ready
+            model:
+              type: string
+              enum:
+                - disabled
+                - available
+          required:
+            - status
+            - model
+          additionalProperties: false
+        - type: object
+          properties:
+            status:
+              type: string
+              const: unavailable
+            model:
+              type: string
+              const: adapter_unavailable
+          required:
+            - status
+            - model
+          additionalProperties: false
+    ModelAvailability:
+      type: object
+      properties:
+        retrievedAt:
+          type: string
+          format: date
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        default:
+          anyOf:
+            - type: object
+              properties:
+                provider:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                model:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+              required:
+                - provider
+                - model
+              additionalProperties: false
+            - type: "null"
+        providers:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+              available:
+                type: boolean
+            required:
+              - id
+              - available
+            additionalProperties: false
+      required:
+        - retrievedAt
+        - default
+        - providers
+      additionalProperties: false
+    SessionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        role:
+          type: string
+          enum:
+            - author
+            - reviewer
+            - operator
+        projects:
+          anyOf:
+            - type: string
+              const: "*"
+            - minItems: 1
+              type: array
+              items:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+      required:
+        - id
+        - role
+        - projects
+      additionalProperties: false
+    FixtureProjectInput:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        mode:
+          type: string
+          const: fixture
+      required:
+        - id
+        - name
+        - mode
+      additionalProperties: false
+    ProjectSummary:
+      type: object
+      properties:
+        project:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            name:
+              type: string
+              minLength: 1
+              maxLength: 180
+            mode:
+              type: string
+              enum:
+                - fixture
+                - research
+            revision:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - id
+            - name
+            - mode
+            - revision
+          additionalProperties: false
+        policyVersion:
+          type: string
+          const: workflow-3
+        actorRole:
+          type: string
+          enum:
+            - author
+            - reviewer
+            - operator
+        phases:
+          minItems: 10
+          maxItems: 10
+          type: array
+          items:
+            type: object
+            properties:
+              phase:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+              label:
+                type: string
+              gate:
+                type: string
+                enum:
+                  - G01
+                  - G02
+                  - G03
+                  - G04
+                  - G05
+              scope:
+                type: string
+                enum:
+                  - poc
+                  - post-poc
+              state:
+                type: string
+              status:
+                type: string
+                enum:
+                  - not_started
+                  - in_progress
+                  - awaiting_review
+                  - blocked
+                  - complete
+              stale:
+                type: boolean
+              artifactCount:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - phase
+              - label
+              - gate
+              - scope
+              - state
+              - status
+              - stale
+              - artifactCount
+            additionalProperties: false
+        counts:
+          type: object
+          properties:
+            completePhases:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            awaitingReview:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            stalePhases:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            activeArtifacts:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            supersededArtifacts:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - completePhases
+            - awaitingReview
+            - stalePhases
+            - activeArtifacts
+            - supersededArtifacts
+          additionalProperties: false
+      required:
+        - project
+        - policyVersion
+        - actorRole
+        - phases
+        - counts
+      additionalProperties: false
+    PhaseDetail:
+      type: object
+      properties:
+        phase:
+          type: string
+          enum:
+            - ideation
+            - context
+            - survey
+            - pmf
+            - design
+            - development
+            - usability
+            - synthesis
+            - deployment
+            - live
+        label:
+          type: string
+        gate:
+          type: string
+          enum:
+            - G01
+            - G02
+            - G03
+            - G04
+            - G05
+        scope:
+          type: string
+          enum:
+            - poc
+            - post-poc
+        state:
+          type: string
+        status:
+          type: string
+          enum:
+            - not_started
+            - in_progress
+            - awaiting_review
+            - blocked
+            - complete
+        stale:
+          type: boolean
+        artifactCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        dependencies:
+          type: array
+          items:
+            type: string
+            enum:
+              - ideation
+              - context
+              - survey
+              - pmf
+              - design
+              - development
+              - usability
+              - synthesis
+              - deployment
+              - live
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              action:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              stage:
+                type: string
+                enum:
+                  - draft
+                  - execute
+                  - finalise
+              roles:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - author
+                    - reviewer
+              allowedForRole:
+                type: boolean
+              external:
+                type: boolean
+              artifact:
+                anyOf:
+                  - type: string
+                    enum:
+                      - research_intent
+                      - snapshot
+                      - survey_instrument
+                      - survey_readout
+                      - pmf_experiment
+                      - pmf_readout
+                      - design_brief
+                      - prototype
+                      - development_handoff
+                      - build_receipt
+                      - usability_protocol
+                      - usability_readout
+                      - ux_report
+                      - followup_draft
+                      - deployment_plan
+                      - deployment_receipt
+                      - live_plan
+                  - type: "null"
+              needs:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - research_intent
+                    - snapshot
+                    - survey_instrument
+                    - survey_readout
+                    - pmf_experiment
+                    - pmf_readout
+                    - design_brief
+                    - prototype
+                    - development_handoff
+                    - build_receipt
+                    - usability_protocol
+                    - usability_readout
+                    - ux_report
+                    - followup_draft
+                    - deployment_plan
+                    - deployment_receipt
+                    - live_plan
+            required:
+              - action
+              - stage
+              - roles
+              - allowedForRole
+              - external
+              - artifact
+              - needs
+            additionalProperties: false
+      required:
+        - phase
+        - label
+        - gate
+        - scope
+        - state
+        - status
+        - stale
+        - artifactCount
+        - revision
+        - dependencies
+        - actions
+      additionalProperties: false
+    FindingsResponse:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              observation:
+                type: string
+                minLength: 1
+                maxLength: 1200
+              interpretation:
+                type: string
+                minLength: 1
+                maxLength: 1200
+              confidence:
+                type: string
+                enum:
+                  - low
+                  - medium
+                  - high
+              evidenceRefs:
+                minItems: 1
+                maxItems: 100
+                type: array
+                items:
+                  anyOf:
+                    - type: string
+                      pattern: ^E[1-9]\d*$
+                    - type: string
+                      pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              artifactId:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              artifactDigest:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              artifactRevision:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              author:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              status:
+                type: string
+                enum:
+                  - draft
+                  - approved
+                  - blocked
+            required:
+              - id
+              - observation
+              - interpretation
+              - confidence
+              - evidenceRefs
+              - artifactId
+              - artifactDigest
+              - artifactRevision
+              - author
+              - status
+            additionalProperties: false
+      required:
+        - revision
+        - items
+      additionalProperties: false
+    ArtifactPage:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              kind:
+                type: string
+                enum:
+                  - research_intent
+                  - snapshot
+                  - survey_instrument
+                  - survey_readout
+                  - pmf_experiment
+                  - pmf_readout
+                  - design_brief
+                  - prototype
+                  - development_handoff
+                  - build_receipt
+                  - usability_protocol
+                  - usability_readout
+                  - ux_report
+                  - followup_draft
+                  - deployment_plan
+                  - deployment_receipt
+                  - live_plan
+              phase:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+              revision:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              author:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              digest:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              inputs:
+                type: array
+                items:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              createdAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              supersededBy:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              revises:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              review:
+                type: object
+                properties:
+                  actor:
+                    type: string
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                  digest:
+                    type: string
+                    pattern: ^[a-f0-9]{64}$
+                  revision:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  at:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                required:
+                  - actor
+                  - digest
+                  - revision
+                  - at
+                additionalProperties: false
+            required:
+              - id
+              - kind
+              - phase
+              - revision
+              - author
+              - digest
+              - inputs
+              - createdAt
+            additionalProperties: false
+        nextBeforeRevision:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+      required:
+        - revision
+        - items
+        - nextBeforeRevision
+      additionalProperties: false
+    LineageResponse:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        artifact:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            kind:
+              type: string
+              enum:
+                - research_intent
+                - snapshot
+                - survey_instrument
+                - survey_readout
+                - pmf_experiment
+                - pmf_readout
+                - design_brief
+                - prototype
+                - development_handoff
+                - build_receipt
+                - usability_protocol
+                - usability_readout
+                - ux_report
+                - followup_draft
+                - deployment_plan
+                - deployment_receipt
+                - live_plan
+            phase:
+              type: string
+              enum:
+                - ideation
+                - context
+                - survey
+                - pmf
+                - design
+                - development
+                - usability
+                - synthesis
+                - deployment
+                - live
+            revision:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            author:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            digest:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            inputs:
+              type: array
+              items:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            createdAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            supersededBy:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            revises:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            review:
+              type: object
+              properties:
+                actor:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                digest:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                at:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              required:
+                - actor
+                - digest
+                - revision
+                - at
+              additionalProperties: false
+          required:
+            - id
+            - kind
+            - phase
+            - revision
+            - author
+            - digest
+            - inputs
+            - createdAt
+          additionalProperties: false
+        inputs:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              kind:
+                type: string
+                enum:
+                  - research_intent
+                  - snapshot
+                  - survey_instrument
+                  - survey_readout
+                  - pmf_experiment
+                  - pmf_readout
+                  - design_brief
+                  - prototype
+                  - development_handoff
+                  - build_receipt
+                  - usability_protocol
+                  - usability_readout
+                  - ux_report
+                  - followup_draft
+                  - deployment_plan
+                  - deployment_receipt
+                  - live_plan
+              phase:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+              revision:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              supersededBy:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - id
+              - kind
+              - phase
+              - revision
+            additionalProperties: false
+        dependents:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              kind:
+                type: string
+                enum:
+                  - research_intent
+                  - snapshot
+                  - survey_instrument
+                  - survey_readout
+                  - pmf_experiment
+                  - pmf_readout
+                  - design_brief
+                  - prototype
+                  - development_handoff
+                  - build_receipt
+                  - usability_protocol
+                  - usability_readout
+                  - ux_report
+                  - followup_draft
+                  - deployment_plan
+                  - deployment_receipt
+                  - live_plan
+              phase:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+              revision:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              supersededBy:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - id
+              - kind
+              - phase
+              - revision
+            additionalProperties: false
+        unresolvedInputs:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+      required:
+        - revision
+        - artifact
+        - inputs
+        - dependents
+        - unresolvedInputs
+      additionalProperties: false
+    RegisteredEvidence:
+      type: object
+      properties:
+        item:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^E[1-9]\d*$
+            source:
+              type: string
+              pattern: ^[a-z]+:fixture:[a-z0-9][a-z0-9_-]{0,62}$
+            kind:
+              type: string
+              enum:
+                - doc
+                - analytics
+                - interview
+                - survey
+                - observation
+                - stakeholder
+                - assumption
+            summary:
+              type: string
+              minLength: 1
+              maxLength: 1200
+            confidence:
+              type: string
+              enum:
+                - low
+                - medium
+                - high
+            collected_at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          required:
+            - id
+            - source
+            - kind
+            - summary
+            - confidence
+          additionalProperties: false
+        phase:
+          type: string
+          enum:
+            - survey
+            - development
+            - usability
+            - deployment
+        revision:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        author:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        registeredAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - item
+        - phase
+        - revision
+        - author
+        - registeredAt
+      additionalProperties: false
+    RevisionTarget:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        artifact:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            kind:
+              type: string
+              enum:
+                - research_intent
+                - snapshot
+                - survey_instrument
+                - survey_readout
+                - pmf_experiment
+                - pmf_readout
+                - design_brief
+                - prototype
+                - development_handoff
+                - build_receipt
+                - usability_protocol
+                - usability_readout
+                - ux_report
+                - followup_draft
+                - deployment_plan
+                - deployment_receipt
+                - live_plan
+            phase:
+              type: string
+              enum:
+                - ideation
+                - context
+                - survey
+                - pmf
+                - design
+                - development
+                - usability
+                - synthesis
+                - deployment
+                - live
+            revision:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            author:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            digest:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            inputs:
+              type: array
+              items:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            createdAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            supersededBy:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            revises:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            review:
+              type: object
+              properties:
+                actor:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                digest:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                at:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              required:
+                - actor
+                - digest
+                - revision
+                - at
+              additionalProperties: false
+          required:
+            - id
+            - kind
+            - phase
+            - revision
+            - author
+            - digest
+            - inputs
+            - createdAt
+          additionalProperties: false
+        replacement: {}
+      required:
+        - revision
+        - artifact
+        - replacement
+      additionalProperties: false
+    JournalPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              revision:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              phase:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+              action:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              actor:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              outcome:
+                type: object
+                properties:
+                  state:
+                    type: string
+                  artifactId:
+                    type: string
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                  digest:
+                    type: string
+                    pattern: ^[a-f0-9]{64}$
+                  stale:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - ideation
+                        - context
+                        - survey
+                        - pmf
+                        - design
+                        - development
+                        - usability
+                        - synthesis
+                        - deployment
+                        - live
+                  supersededArtifactIds:
+                    type: array
+                    items:
+                      type: string
+                      pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                  revisedArtifactId:
+                    type: string
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                required:
+                  - state
+                  - stale
+                additionalProperties: false
+              at:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            required:
+              - revision
+              - phase
+              - action
+              - actor
+              - outcome
+              - at
+            additionalProperties: false
+        nextAfter:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+      required:
+        - items
+        - nextAfter
+      additionalProperties: false
+    AuditPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              projectId:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              actor:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              phase:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+              action:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              status:
+                type: string
+                enum:
+                  - HOLD
+                  - BLOCK
+              code:
+                type: string
+              at:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            required:
+              - projectId
+              - actor
+              - phase
+              - action
+              - status
+              - code
+              - at
+            additionalProperties: false
+        nextAfter:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+      required:
+        - items
+        - nextAfter
+      additionalProperties: false
+    EventInput:
+      type: object
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        expectedRevision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        phase:
+          type: string
+          enum:
+            - ideation
+            - context
+            - survey
+            - pmf
+            - design
+            - development
+            - usability
+            - synthesis
+            - deployment
+            - live
+        action:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        data: {}
+        inputs:
+          default: []
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+      required:
+        - key
+        - expectedRevision
+        - phase
+        - action
+        - data
+      additionalProperties: false
+    GateResult:
+      type: object
+      properties:
+        gateId:
+          type: string
+          enum:
+            - G01
+            - G02
+            - G03
+            - G04
+            - G05
+        phase:
+          type: string
+          enum:
+            - ideation
+            - context
+            - survey
+            - pmf
+            - design
+            - development
+            - usability
+            - synthesis
+            - deployment
+            - live
+        action:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        stage:
+          anyOf:
+            - type: string
+              enum:
+                - draft
+                - execute
+                - finalise
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - PASS
+            - HOLD
+            - BLOCK
+        reasons:
+          type: array
+          items:
+            type: string
+        missing:
+          type: array
+          items:
+            type: string
+        next:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        inputDigest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        policyVersion:
+          type: string
+          const: workflow-3
+        impact:
+          type: object
+          properties:
+            stalePhases:
+              type: array
+              items:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+            supersededArtifactIds:
+              type: array
+              items:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+          required:
+            - stalePhases
+            - supersededArtifactIds
+          additionalProperties: false
+      required:
+        - gateId
+        - phase
+        - action
+        - stage
+        - status
+        - reasons
+        - missing
+        - next
+        - inputDigest
+        - policyVersion
+        - impact
+      additionalProperties: false
+    CommandResponse:
+      type: object
+      properties:
+        summary:
+          type: object
+          properties:
+            project:
+              type: object
+              properties:
+                id:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 180
+                mode:
+                  type: string
+                  enum:
+                    - fixture
+                    - research
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              required:
+                - id
+                - name
+                - mode
+                - revision
+              additionalProperties: false
+            policyVersion:
+              type: string
+              const: workflow-3
+            actorRole:
+              type: string
+              enum:
+                - author
+                - reviewer
+                - operator
+            phases:
+              minItems: 10
+              maxItems: 10
+              type: array
+              items:
+                type: object
+                properties:
+                  phase:
+                    type: string
+                    enum:
+                      - ideation
+                      - context
+                      - survey
+                      - pmf
+                      - design
+                      - development
+                      - usability
+                      - synthesis
+                      - deployment
+                      - live
+                  label:
+                    type: string
+                  gate:
+                    type: string
+                    enum:
+                      - G01
+                      - G02
+                      - G03
+                      - G04
+                      - G05
+                  scope:
+                    type: string
+                    enum:
+                      - poc
+                      - post-poc
+                  state:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                      - not_started
+                      - in_progress
+                      - awaiting_review
+                      - blocked
+                      - complete
+                  stale:
+                    type: boolean
+                  artifactCount:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - phase
+                  - label
+                  - gate
+                  - scope
+                  - state
+                  - status
+                  - stale
+                  - artifactCount
+                additionalProperties: false
+            counts:
+              type: object
+              properties:
+                completePhases:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                awaitingReview:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                stalePhases:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                activeArtifacts:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                supersededArtifacts:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              required:
+                - completePhases
+                - awaitingReview
+                - stalePhases
+                - activeArtifacts
+                - supersededArtifacts
+              additionalProperties: false
+          required:
+            - project
+            - policyVersion
+            - actorRole
+            - phases
+            - counts
+          additionalProperties: false
+        entry:
+          type: object
+          properties:
+            revision:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            phase:
+              type: string
+              enum:
+                - ideation
+                - context
+                - survey
+                - pmf
+                - design
+                - development
+                - usability
+                - synthesis
+                - deployment
+                - live
+            action:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            actor:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            outcome:
+              type: object
+              properties:
+                state:
+                  type: string
+                artifactId:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                digest:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                stale:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - ideation
+                      - context
+                      - survey
+                      - pmf
+                      - design
+                      - development
+                      - usability
+                      - synthesis
+                      - deployment
+                      - live
+                supersededArtifactIds:
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+                revisedArtifactId:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              required:
+                - state
+                - stale
+              additionalProperties: false
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          required:
+            - revision
+            - phase
+            - action
+            - actor
+            - outcome
+            - at
+          additionalProperties: false
+        replayed:
+          type: boolean
+      required:
+        - summary
+        - entry
+        - replayed
+      additionalProperties: false
+    SuggestionInput:
+      type: object
+      properties:
+        phase:
+          type: string
+          enum:
+            - ideation
+            - context
+            - survey
+            - pmf
+            - design
+            - development
+            - usability
+            - synthesis
+            - deployment
+            - live
+        expectedRevision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - phase
+        - expectedRevision
+      additionalProperties: false
+    AssistanceResponse:
+      oneOf:
+        - type: object
+          properties:
+            status:
+              type: string
+              const: complete
+            trace:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                provider:
+                  type: string
+                  minLength: 1
+                  maxLength: 180
+                source:
+                  type: string
+                  enum:
+                    - deterministic
+                    - model
+                phase:
+                  type: string
+                  enum:
+                    - ideation
+                    - context
+                    - survey
+                    - pmf
+                    - design
+                    - development
+                    - usability
+                    - synthesis
+                    - deployment
+                    - live
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                startedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                finishedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                steps:
+                  minItems: 1
+                  maxItems: 3
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      step:
+                        type: string
+                        enum:
+                          - prepare_context
+                          - request_suggestions
+                          - validate_output
+                      outcome:
+                        type: string
+                        enum:
+                          - complete
+                          - failed
+                    required:
+                      - step
+                      - outcome
+                    additionalProperties: false
+              required:
+                - id
+                - provider
+                - source
+                - phase
+                - revision
+                - startedAt
+                - finishedAt
+                - steps
+              additionalProperties: false
+            untrusted:
+              type: boolean
+              const: true
+            output:
+              type: object
+              properties:
+                suggestions:
+                  minItems: 1
+                  maxItems: 25
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 1200
+                openQuestions:
+                  maxItems: 15
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 1200
+                decisionSummary:
+                  type: string
+                  minLength: 1
+                  maxLength: 1200
+                considerations:
+                  maxItems: 8
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 1200
+              required:
+                - suggestions
+                - openQuestions
+                - decisionSummary
+                - considerations
+              additionalProperties: false
+          required:
+            - status
+            - trace
+            - untrusted
+            - output
+          additionalProperties: false
+        - type: object
+          properties:
+            status:
+              type: string
+              const: failed
+            trace:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                provider:
+                  type: string
+                  minLength: 1
+                  maxLength: 180
+                source:
+                  type: string
+                  enum:
+                    - deterministic
+                    - model
+                phase:
+                  type: string
+                  enum:
+                    - ideation
+                    - context
+                    - survey
+                    - pmf
+                    - design
+                    - development
+                    - usability
+                    - synthesis
+                    - deployment
+                    - live
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                startedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                finishedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                steps:
+                  minItems: 1
+                  maxItems: 3
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      step:
+                        type: string
+                        enum:
+                          - prepare_context
+                          - request_suggestions
+                          - validate_output
+                      outcome:
+                        type: string
+                        enum:
+                          - complete
+                          - failed
+                    required:
+                      - step
+                      - outcome
+                    additionalProperties: false
+              required:
+                - id
+                - provider
+                - source
+                - phase
+                - revision
+                - startedAt
+                - finishedAt
+                - steps
+              additionalProperties: false
+            code:
+              type: string
+              enum:
+                - PROVIDER_FAILED
+                - INVALID_OUTPUT
+          required:
+            - status
+            - trace
+            - code
+          additionalProperties: false
+    WorkspaceResponse:
+      type: object
+      properties:
+        projectId:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        stages:
+          minItems: 6
+          maxItems: 6
+          type: array
+          items:
+            type: object
+            properties:
+              stage:
+                type: string
+                enum:
+                  - ideation
+                  - discovery
+                  - pmf
+                  - poc
+                  - usability
+                  - deployment
+              label:
+                type: string
+              summary:
+                type: string
+              phases:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - ideation
+                    - context
+                    - survey
+                    - pmf
+                    - design
+                    - development
+                    - usability
+                    - synthesis
+                    - deployment
+                    - live
+              gates:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - G01
+                    - G02
+                    - G03
+                    - G04
+                    - G05
+              execution:
+                type: object
+                properties:
+                  projectId:
+                    type: string
+                    minLength: 1
+                    maxLength: 63
+                  stage:
+                    type: string
+                    enum:
+                      - ideation
+                      - discovery
+                      - pmf
+                      - poc
+                      - usability
+                      - deployment
+                  state:
+                    type: string
+                    enum:
+                      - INACTIVE
+                      - ACTIVE
+                      - FINISHED
+                      - ERROR
+                  reason:
+                    type: string
+                    enum:
+                      - NOT_STARTED
+                      - MISSING_PREREQUISITES
+                      - QUEUED
+                      - GATHERING_CONTEXT
+                      - AWAITING_INPUT
+                      - GENERATING
+                      - VALIDATING
+                      - AWAITING_REVIEW
+                      - AWAITING_APPROVAL
+                      - VALIDATED
+                      - STALE
+                      - CANCELLED
+                      - FAILED
+                      - INTERRUPTED
+                  revision:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  runId:
+                    anyOf:
+                      - type: string
+                        pattern: ^run_[a-z0-9-]{8,64}$
+                      - type: "null"
+                  attempts:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  documentRevision:
+                    anyOf:
+                      - type: integer
+                        minimum: 1
+                        maximum: 9007199254740991
+                      - type: "null"
+                  error:
+                    anyOf:
+                      - type: object
+                        properties:
+                          code:
+                            type: string
+                          message:
+                            type: string
+                            maxLength: 500
+                        required:
+                          - code
+                          - message
+                        additionalProperties: false
+                      - type: "null"
+                  staleBecause:
+                    maxItems: 25
+                    type: array
+                    items:
+                      type: string
+                      maxLength: 200
+                  updatedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                required:
+                  - projectId
+                  - stage
+                  - state
+                  - reason
+                  - revision
+                  - runId
+                  - attempts
+                  - documentRevision
+                  - error
+                  - staleBecause
+                  - updatedAt
+                additionalProperties: false
+              readiness:
+                type: object
+                properties:
+                  execution:
+                    type: string
+                    enum:
+                      - INACTIVE
+                      - ACTIVE
+                      - FINISHED
+                      - ERROR
+                  documentValidation:
+                    type: string
+                    enum:
+                      - not_validated
+                      - passed
+                      - failed
+                  evidenceCompleteness:
+                    type: string
+                    enum:
+                      - none
+                      - partial
+                      - complete
+                  researchReadiness:
+                    type: string
+                    enum:
+                      - not_started
+                      - planned
+                      - in_progress
+                      - ready
+                  humanApproval:
+                    type: string
+                    enum:
+                      - not_requested
+                      - pending
+                      - approved
+                  evidenceValidity:
+                    type: string
+                    enum:
+                      - unverified
+                      - verified
+                      - invalidated
+                  publicationEligibility:
+                    type: string
+                    enum:
+                      - ineligible
+                      - eligible
+                required:
+                  - execution
+                  - documentValidation
+                  - evidenceCompleteness
+                  - researchReadiness
+                  - humanApproval
+                  - evidenceValidity
+                  - publicationEligibility
+                additionalProperties: false
+              prerequisites:
+                type: object
+                properties:
+                  met:
+                    type: boolean
+                  missing:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - ideation
+                        - discovery
+                        - pmf
+                        - poc
+                        - usability
+                        - deployment
+                required:
+                  - met
+                  - missing
+                additionalProperties: false
+              collaborator:
+                type: object
+                properties:
+                  role:
+                    type: string
+                  objective:
+                    type: string
+                  interactionStyle:
+                    type: string
+                  expectedArtifacts:
+                    type: array
+                    items:
+                      type: string
+                required:
+                  - role
+                  - objective
+                  - interactionStyle
+                  - expectedArtifacts
+                additionalProperties: false
+              document:
+                anyOf:
+                  - type: object
+                    properties:
+                      kind:
+                        type: string
+                      title:
+                        type: string
+                      revision:
+                        type: integer
+                        minimum: 1
+                        maximum: 9007199254740991
+                      validation:
+                        type: string
+                        enum:
+                          - passed
+                          - failed
+                      reason:
+                        type: string
+                      createdAt:
+                        type: string
+                        format: date-time
+                        pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                      hasConflict:
+                        type: boolean
+                    required:
+                      - kind
+                      - title
+                      - revision
+                      - validation
+                      - reason
+                      - createdAt
+                      - hasConflict
+                    additionalProperties: false
+                  - type: "null"
+              questions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    key:
+                      type: string
+                    prompt:
+                      type: string
+                    required:
+                      type: boolean
+                  required:
+                    - key
+                    - prompt
+                    - required
+                  additionalProperties: false
+              generation:
+                type: object
+                properties:
+                  provider:
+                    type: string
+                  source:
+                    type: string
+                    enum:
+                      - deterministic
+                      - model
+                  model:
+                    anyOf:
+                      - type: object
+                        properties:
+                          provider:
+                            type: string
+                            pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                          model:
+                            type: string
+                            pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                        required:
+                          - provider
+                          - model
+                        additionalProperties: false
+                      - type: "null"
+                required:
+                  - provider
+                  - source
+                  - model
+                additionalProperties: false
+            required:
+              - stage
+              - label
+              - summary
+              - phases
+              - gates
+              - execution
+              - readiness
+              - prerequisites
+              - collaborator
+              - document
+              - questions
+              - generation
+            additionalProperties: false
+        contextVersion:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - projectId
+        - stages
+        - contextVersion
+      additionalProperties: false
+    StageView:
+      type: object
+      properties:
+        stage:
+          type: string
+          enum:
+            - ideation
+            - discovery
+            - pmf
+            - poc
+            - usability
+            - deployment
+        label:
+          type: string
+        summary:
+          type: string
+        phases:
+          type: array
+          items:
+            type: string
+            enum:
+              - ideation
+              - context
+              - survey
+              - pmf
+              - design
+              - development
+              - usability
+              - synthesis
+              - deployment
+              - live
+        gates:
+          type: array
+          items:
+            type: string
+            enum:
+              - G01
+              - G02
+              - G03
+              - G04
+              - G05
+        execution:
+          type: object
+          properties:
+            projectId:
+              type: string
+              minLength: 1
+              maxLength: 63
+            stage:
+              type: string
+              enum:
+                - ideation
+                - discovery
+                - pmf
+                - poc
+                - usability
+                - deployment
+            state:
+              type: string
+              enum:
+                - INACTIVE
+                - ACTIVE
+                - FINISHED
+                - ERROR
+            reason:
+              type: string
+              enum:
+                - NOT_STARTED
+                - MISSING_PREREQUISITES
+                - QUEUED
+                - GATHERING_CONTEXT
+                - AWAITING_INPUT
+                - GENERATING
+                - VALIDATING
+                - AWAITING_REVIEW
+                - AWAITING_APPROVAL
+                - VALIDATED
+                - STALE
+                - CANCELLED
+                - FAILED
+                - INTERRUPTED
+            revision:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            runId:
+              anyOf:
+                - type: string
+                  pattern: ^run_[a-z0-9-]{8,64}$
+                - type: "null"
+            attempts:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            documentRevision:
+              anyOf:
+                - type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                - type: "null"
+            error:
+              anyOf:
+                - type: object
+                  properties:
+                    code:
+                      type: string
+                    message:
+                      type: string
+                      maxLength: 500
+                  required:
+                    - code
+                    - message
+                  additionalProperties: false
+                - type: "null"
+            staleBecause:
+              maxItems: 25
+              type: array
+              items:
+                type: string
+                maxLength: 200
+            updatedAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          required:
+            - projectId
+            - stage
+            - state
+            - reason
+            - revision
+            - runId
+            - attempts
+            - documentRevision
+            - error
+            - staleBecause
+            - updatedAt
+          additionalProperties: false
+        readiness:
+          type: object
+          properties:
+            execution:
+              type: string
+              enum:
+                - INACTIVE
+                - ACTIVE
+                - FINISHED
+                - ERROR
+            documentValidation:
+              type: string
+              enum:
+                - not_validated
+                - passed
+                - failed
+            evidenceCompleteness:
+              type: string
+              enum:
+                - none
+                - partial
+                - complete
+            researchReadiness:
+              type: string
+              enum:
+                - not_started
+                - planned
+                - in_progress
+                - ready
+            humanApproval:
+              type: string
+              enum:
+                - not_requested
+                - pending
+                - approved
+            evidenceValidity:
+              type: string
+              enum:
+                - unverified
+                - verified
+                - invalidated
+            publicationEligibility:
+              type: string
+              enum:
+                - ineligible
+                - eligible
+          required:
+            - execution
+            - documentValidation
+            - evidenceCompleteness
+            - researchReadiness
+            - humanApproval
+            - evidenceValidity
+            - publicationEligibility
+          additionalProperties: false
+        prerequisites:
+          type: object
+          properties:
+            met:
+              type: boolean
+            missing:
+              type: array
+              items:
+                type: string
+                enum:
+                  - ideation
+                  - discovery
+                  - pmf
+                  - poc
+                  - usability
+                  - deployment
+          required:
+            - met
+            - missing
+          additionalProperties: false
+        collaborator:
+          type: object
+          properties:
+            role:
+              type: string
+            objective:
+              type: string
+            interactionStyle:
+              type: string
+            expectedArtifacts:
+              type: array
+              items:
+                type: string
+          required:
+            - role
+            - objective
+            - interactionStyle
+            - expectedArtifacts
+          additionalProperties: false
+        document:
+          anyOf:
+            - type: object
+              properties:
+                kind:
+                  type: string
+                title:
+                  type: string
+                revision:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                validation:
+                  type: string
+                  enum:
+                    - passed
+                    - failed
+                reason:
+                  type: string
+                createdAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                hasConflict:
+                  type: boolean
+              required:
+                - kind
+                - title
+                - revision
+                - validation
+                - reason
+                - createdAt
+                - hasConflict
+              additionalProperties: false
+            - type: "null"
+        questions:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              prompt:
+                type: string
+              required:
+                type: boolean
+            required:
+              - key
+              - prompt
+              - required
+            additionalProperties: false
+        generation:
+          type: object
+          properties:
+            provider:
+              type: string
+            source:
+              type: string
+              enum:
+                - deterministic
+                - model
+            model:
+              anyOf:
+                - type: object
+                  properties:
+                    provider:
+                      type: string
+                      pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                    model:
+                      type: string
+                      pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                  required:
+                    - provider
+                    - model
+                  additionalProperties: false
+                - type: "null"
+          required:
+            - provider
+            - source
+            - model
+          additionalProperties: false
+      required:
+        - stage
+        - label
+        - summary
+        - phases
+        - gates
+        - execution
+        - readiness
+        - prerequisites
+        - collaborator
+        - document
+        - questions
+        - generation
+      additionalProperties: false
+    StartRunInput:
+      type: object
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        expectedRevision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        model:
+          anyOf:
+            - type: object
+              properties:
+                provider:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                model:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+              required:
+                - provider
+                - model
+              additionalProperties: false
+            - type: "null"
+      required:
+        - key
+        - expectedRevision
+      additionalProperties: false
+    ProvideInputInput:
+      type: object
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        expectedRevision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        answers:
+          minItems: 1
+          maxItems: 10
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                pattern: ^[a-z][a-z0-9_]{1,62}$
+              value:
+                type: string
+                minLength: 1
+                maxLength: 4000
+            required:
+              - key
+              - value
+            additionalProperties: false
+      required:
+        - key
+        - expectedRevision
+        - answers
+      additionalProperties: false
+    StageCommandInput:
+      type: object
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        expectedRevision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - key
+        - expectedRevision
+      additionalProperties: false
+    ApprovalInput:
+      type: object
+      properties:
+        documentRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+        - documentRevision
+      additionalProperties: false
+    EditSectionInput:
+      type: object
+      properties:
+        expectedDocumentRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        body:
+          type: string
+          maxLength: 12000
+      required:
+        - expectedDocumentRevision
+        - body
+      additionalProperties: false
+    RegenerateSectionInput:
+      type: object
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        expectedDocumentRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        model:
+          anyOf:
+            - type: object
+              properties:
+                provider:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                model:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+              required:
+                - provider
+                - model
+              additionalProperties: false
+            - type: "null"
+      required:
+        - key
+        - expectedDocumentRevision
+      additionalProperties: false
+    ResolveConflictInput:
+      type: object
+      properties:
+        keepRevision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+        - keepRevision
+      additionalProperties: false
+    ContextUpdateInput:
+      type: object
+      properties:
+        items:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                pattern: ^[a-z][a-z0-9_]{1,62}$
+              value:
+                type: string
+                minLength: 1
+                maxLength: 4000
+            required:
+              - key
+              - value
+            additionalProperties: false
+      required:
+        - items
+      additionalProperties: false
+    RunResponse:
+      type: object
+      properties:
+        run:
+          type: object
+          properties:
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            projectId:
+              type: string
+            stage:
+              type: string
+              enum:
+                - ideation
+                - discovery
+                - pmf
+                - poc
+                - usability
+                - deployment
+            operation:
+              type: string
+              enum:
+                - generate_document
+                - regenerate_section
+            sectionId:
+              type:
+                - string
+                - "null"
+            status:
+              type: string
+              enum:
+                - running
+                - waiting
+                - succeeded
+                - failed
+                - cancelled
+                - interrupted
+                - superseded
+            attempts:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            modelCalls:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            provider:
+              type: string
+              maxLength: 80
+            source:
+              type: string
+              enum:
+                - deterministic
+                - model
+            model:
+              default: null
+              anyOf:
+                - type: object
+                  properties:
+                    provider:
+                      type: string
+                      pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                    model:
+                      type: string
+                      pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                  required:
+                    - provider
+                    - model
+                  additionalProperties: false
+                - type: "null"
+            inputRevisions:
+              type: object
+              propertyNames:
+                type: string
+                pattern: ^(ctx|doc):[a-z][a-z0-9_]{1,62}$
+              additionalProperties:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            checkpointRevision:
+              anyOf:
+                - type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                - type: "null"
+            idempotencyKey:
+              type: string
+            actor:
+              type: string
+            actorKind:
+              type: string
+              enum:
+                - human
+                - agent
+            startedAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            finishedAt:
+              anyOf:
+                - type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                - type: "null"
+            error:
+              anyOf:
+                - type: object
+                  properties:
+                    code:
+                      type: string
+                    message:
+                      type: string
+                      maxLength: 500
+                  required:
+                    - code
+                    - message
+                  additionalProperties: false
+                - type: "null"
+            steps:
+              maxItems: 60
+              type: array
+              items:
+                type: object
+                properties:
+                  step:
+                    type: string
+                    enum:
+                      - checkpoint
+                      - gather_context
+                      - generate
+                      - validate
+                      - repair
+                      - persist
+                      - complete
+                      - retry_wait
+                  outcome:
+                    type: string
+                    enum:
+                      - complete
+                      - failed
+                      - skipped
+                  at:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  durationMs:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - step
+                  - outcome
+                  - at
+                  - durationMs
+                additionalProperties: false
+          required:
+            - runId
+            - projectId
+            - stage
+            - operation
+            - sectionId
+            - status
+            - attempts
+            - modelCalls
+            - provider
+            - source
+            - model
+            - inputRevisions
+            - checkpointRevision
+            - idempotencyKey
+            - actor
+            - startedAt
+            - finishedAt
+            - error
+            - steps
+          additionalProperties: false
+        stage:
+          type: object
+          properties:
+            stage:
+              type: string
+              enum:
+                - ideation
+                - discovery
+                - pmf
+                - poc
+                - usability
+                - deployment
+            label:
+              type: string
+            summary:
+              type: string
+            phases:
+              type: array
+              items:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+            gates:
+              type: array
+              items:
+                type: string
+                enum:
+                  - G01
+                  - G02
+                  - G03
+                  - G04
+                  - G05
+            execution:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  minLength: 1
+                  maxLength: 63
+                stage:
+                  type: string
+                  enum:
+                    - ideation
+                    - discovery
+                    - pmf
+                    - poc
+                    - usability
+                    - deployment
+                state:
+                  type: string
+                  enum:
+                    - INACTIVE
+                    - ACTIVE
+                    - FINISHED
+                    - ERROR
+                reason:
+                  type: string
+                  enum:
+                    - NOT_STARTED
+                    - MISSING_PREREQUISITES
+                    - QUEUED
+                    - GATHERING_CONTEXT
+                    - AWAITING_INPUT
+                    - GENERATING
+                    - VALIDATING
+                    - AWAITING_REVIEW
+                    - AWAITING_APPROVAL
+                    - VALIDATED
+                    - STALE
+                    - CANCELLED
+                    - FAILED
+                    - INTERRUPTED
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                runId:
+                  anyOf:
+                    - type: string
+                      pattern: ^run_[a-z0-9-]{8,64}$
+                    - type: "null"
+                attempts:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                documentRevision:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    - type: "null"
+                error:
+                  anyOf:
+                    - type: object
+                      properties:
+                        code:
+                          type: string
+                        message:
+                          type: string
+                          maxLength: 500
+                      required:
+                        - code
+                        - message
+                      additionalProperties: false
+                    - type: "null"
+                staleBecause:
+                  maxItems: 25
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 200
+                updatedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              required:
+                - projectId
+                - stage
+                - state
+                - reason
+                - revision
+                - runId
+                - attempts
+                - documentRevision
+                - error
+                - staleBecause
+                - updatedAt
+              additionalProperties: false
+            readiness:
+              type: object
+              properties:
+                execution:
+                  type: string
+                  enum:
+                    - INACTIVE
+                    - ACTIVE
+                    - FINISHED
+                    - ERROR
+                documentValidation:
+                  type: string
+                  enum:
+                    - not_validated
+                    - passed
+                    - failed
+                evidenceCompleteness:
+                  type: string
+                  enum:
+                    - none
+                    - partial
+                    - complete
+                researchReadiness:
+                  type: string
+                  enum:
+                    - not_started
+                    - planned
+                    - in_progress
+                    - ready
+                humanApproval:
+                  type: string
+                  enum:
+                    - not_requested
+                    - pending
+                    - approved
+                evidenceValidity:
+                  type: string
+                  enum:
+                    - unverified
+                    - verified
+                    - invalidated
+                publicationEligibility:
+                  type: string
+                  enum:
+                    - ineligible
+                    - eligible
+              required:
+                - execution
+                - documentValidation
+                - evidenceCompleteness
+                - researchReadiness
+                - humanApproval
+                - evidenceValidity
+                - publicationEligibility
+              additionalProperties: false
+            prerequisites:
+              type: object
+              properties:
+                met:
+                  type: boolean
+                missing:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - ideation
+                      - discovery
+                      - pmf
+                      - poc
+                      - usability
+                      - deployment
+              required:
+                - met
+                - missing
+              additionalProperties: false
+            collaborator:
+              type: object
+              properties:
+                role:
+                  type: string
+                objective:
+                  type: string
+                interactionStyle:
+                  type: string
+                expectedArtifacts:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - role
+                - objective
+                - interactionStyle
+                - expectedArtifacts
+              additionalProperties: false
+            document:
+              anyOf:
+                - type: object
+                  properties:
+                    kind:
+                      type: string
+                    title:
+                      type: string
+                    revision:
+                      type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    validation:
+                      type: string
+                      enum:
+                        - passed
+                        - failed
+                    reason:
+                      type: string
+                    createdAt:
+                      type: string
+                      format: date-time
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                    hasConflict:
+                      type: boolean
+                  required:
+                    - kind
+                    - title
+                    - revision
+                    - validation
+                    - reason
+                    - createdAt
+                    - hasConflict
+                  additionalProperties: false
+                - type: "null"
+            questions:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  prompt:
+                    type: string
+                  required:
+                    type: boolean
+                required:
+                  - key
+                  - prompt
+                  - required
+                additionalProperties: false
+            generation:
+              type: object
+              properties:
+                provider:
+                  type: string
+                source:
+                  type: string
+                  enum:
+                    - deterministic
+                    - model
+                model:
+                  anyOf:
+                    - type: object
+                      properties:
+                        provider:
+                          type: string
+                          pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                        model:
+                          type: string
+                          pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                      required:
+                        - provider
+                        - model
+                      additionalProperties: false
+                    - type: "null"
+              required:
+                - provider
+                - source
+                - model
+              additionalProperties: false
+          required:
+            - stage
+            - label
+            - summary
+            - phases
+            - gates
+            - execution
+            - readiness
+            - prerequisites
+            - collaborator
+            - document
+            - questions
+            - generation
+          additionalProperties: false
+        replayed:
+          type: boolean
+      required:
+        - run
+        - stage
+      additionalProperties: false
+    StageActionResponse:
+      type: object
+      properties:
+        stage:
+          type: object
+          properties:
+            stage:
+              type: string
+              enum:
+                - ideation
+                - discovery
+                - pmf
+                - poc
+                - usability
+                - deployment
+            label:
+              type: string
+            summary:
+              type: string
+            phases:
+              type: array
+              items:
+                type: string
+                enum:
+                  - ideation
+                  - context
+                  - survey
+                  - pmf
+                  - design
+                  - development
+                  - usability
+                  - synthesis
+                  - deployment
+                  - live
+            gates:
+              type: array
+              items:
+                type: string
+                enum:
+                  - G01
+                  - G02
+                  - G03
+                  - G04
+                  - G05
+            execution:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  minLength: 1
+                  maxLength: 63
+                stage:
+                  type: string
+                  enum:
+                    - ideation
+                    - discovery
+                    - pmf
+                    - poc
+                    - usability
+                    - deployment
+                state:
+                  type: string
+                  enum:
+                    - INACTIVE
+                    - ACTIVE
+                    - FINISHED
+                    - ERROR
+                reason:
+                  type: string
+                  enum:
+                    - NOT_STARTED
+                    - MISSING_PREREQUISITES
+                    - QUEUED
+                    - GATHERING_CONTEXT
+                    - AWAITING_INPUT
+                    - GENERATING
+                    - VALIDATING
+                    - AWAITING_REVIEW
+                    - AWAITING_APPROVAL
+                    - VALIDATED
+                    - STALE
+                    - CANCELLED
+                    - FAILED
+                    - INTERRUPTED
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                runId:
+                  anyOf:
+                    - type: string
+                      pattern: ^run_[a-z0-9-]{8,64}$
+                    - type: "null"
+                attempts:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                documentRevision:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    - type: "null"
+                error:
+                  anyOf:
+                    - type: object
+                      properties:
+                        code:
+                          type: string
+                        message:
+                          type: string
+                          maxLength: 500
+                      required:
+                        - code
+                        - message
+                      additionalProperties: false
+                    - type: "null"
+                staleBecause:
+                  maxItems: 25
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 200
+                updatedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              required:
+                - projectId
+                - stage
+                - state
+                - reason
+                - revision
+                - runId
+                - attempts
+                - documentRevision
+                - error
+                - staleBecause
+                - updatedAt
+              additionalProperties: false
+            readiness:
+              type: object
+              properties:
+                execution:
+                  type: string
+                  enum:
+                    - INACTIVE
+                    - ACTIVE
+                    - FINISHED
+                    - ERROR
+                documentValidation:
+                  type: string
+                  enum:
+                    - not_validated
+                    - passed
+                    - failed
+                evidenceCompleteness:
+                  type: string
+                  enum:
+                    - none
+                    - partial
+                    - complete
+                researchReadiness:
+                  type: string
+                  enum:
+                    - not_started
+                    - planned
+                    - in_progress
+                    - ready
+                humanApproval:
+                  type: string
+                  enum:
+                    - not_requested
+                    - pending
+                    - approved
+                evidenceValidity:
+                  type: string
+                  enum:
+                    - unverified
+                    - verified
+                    - invalidated
+                publicationEligibility:
+                  type: string
+                  enum:
+                    - ineligible
+                    - eligible
+              required:
+                - execution
+                - documentValidation
+                - evidenceCompleteness
+                - researchReadiness
+                - humanApproval
+                - evidenceValidity
+                - publicationEligibility
+              additionalProperties: false
+            prerequisites:
+              type: object
+              properties:
+                met:
+                  type: boolean
+                missing:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - ideation
+                      - discovery
+                      - pmf
+                      - poc
+                      - usability
+                      - deployment
+              required:
+                - met
+                - missing
+              additionalProperties: false
+            collaborator:
+              type: object
+              properties:
+                role:
+                  type: string
+                objective:
+                  type: string
+                interactionStyle:
+                  type: string
+                expectedArtifacts:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - role
+                - objective
+                - interactionStyle
+                - expectedArtifacts
+              additionalProperties: false
+            document:
+              anyOf:
+                - type: object
+                  properties:
+                    kind:
+                      type: string
+                    title:
+                      type: string
+                    revision:
+                      type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    validation:
+                      type: string
+                      enum:
+                        - passed
+                        - failed
+                    reason:
+                      type: string
+                    createdAt:
+                      type: string
+                      format: date-time
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                    hasConflict:
+                      type: boolean
+                  required:
+                    - kind
+                    - title
+                    - revision
+                    - validation
+                    - reason
+                    - createdAt
+                    - hasConflict
+                  additionalProperties: false
+                - type: "null"
+            questions:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  prompt:
+                    type: string
+                  required:
+                    type: boolean
+                required:
+                  - key
+                  - prompt
+                  - required
+                additionalProperties: false
+            generation:
+              type: object
+              properties:
+                provider:
+                  type: string
+                source:
+                  type: string
+                  enum:
+                    - deterministic
+                    - model
+                model:
+                  anyOf:
+                    - type: object
+                      properties:
+                        provider:
+                          type: string
+                          pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                        model:
+                          type: string
+                          pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                      required:
+                        - provider
+                        - model
+                      additionalProperties: false
+                    - type: "null"
+              required:
+                - provider
+                - source
+                - model
+              additionalProperties: false
+          required:
+            - stage
+            - label
+            - summary
+            - phases
+            - gates
+            - execution
+            - readiness
+            - prerequisites
+            - collaborator
+            - document
+            - questions
+            - generation
+          additionalProperties: false
+        replayed:
+          type: boolean
+      required:
+        - stage
+        - replayed
+      additionalProperties: false
+    DocumentResponse:
+      type: object
+      properties:
+        title:
+          type: string
+        document:
+          type: object
+          properties:
+            projectId:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            stage:
+              type: string
+              enum:
+                - ideation
+                - discovery
+                - pmf
+                - poc
+                - usability
+                - deployment
+            kind:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{1,62}$
+            revision:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            sections:
+              minItems: 1
+              maxItems: 30
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-z][a-z0-9_]{1,62}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 160
+                  body:
+                    type: string
+                    maxLength: 12000
+                  origin:
+                    type: string
+                    enum:
+                      - template
+                      - model
+                      - user
+                  inputRevisions:
+                    type: object
+                    propertyNames:
+                      type: string
+                      pattern: ^(ctx|doc):[a-z][a-z0-9_]{1,62}$
+                    additionalProperties:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                required:
+                  - id
+                  - title
+                  - body
+                  - origin
+                  - inputRevisions
+                additionalProperties: false
+            assumptions:
+              maxItems: 40
+              type: array
+              items:
+                type: string
+                minLength: 1
+                maxLength: 600
+            unknowns:
+              maxItems: 40
+              type: array
+              items:
+                type: string
+                minLength: 1
+                maxLength: 600
+            evidenceRefs:
+              maxItems: 100
+              type: array
+              items:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            validation:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - passed
+                    - failed
+                findings:
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      sectionId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-z][a-z0-9_]{1,62}$
+                          - type: "null"
+                      rule:
+                        type: string
+                        pattern: ^[a-z][a-z0-9_]{1,62}$
+                      message:
+                        type: string
+                        minLength: 1
+                        maxLength: 600
+                    required:
+                      - sectionId
+                      - rule
+                      - message
+                    additionalProperties: false
+              required:
+                - status
+                - findings
+              additionalProperties: false
+            reason:
+              type: string
+              enum:
+                - generated
+                - edited
+                - regenerated_section
+                - repaired
+                - conflict_copy
+            conflictsWith:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            author:
+              type: string
+              pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+            runId:
+              type:
+                - string
+                - "null"
+            createdAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          required:
+            - projectId
+            - stage
+            - kind
+            - revision
+            - sections
+            - assumptions
+            - unknowns
+            - evidenceRefs
+            - validation
+            - reason
+            - author
+            - runId
+            - createdAt
+          additionalProperties: false
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              revision:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              reason:
+                type: string
+              author:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              validation:
+                type: string
+                enum:
+                  - passed
+                  - failed
+            required:
+              - revision
+              - reason
+              - author
+              - createdAt
+              - validation
+            additionalProperties: false
+      required:
+        - title
+        - document
+        - history
+      additionalProperties: false
+    ContextResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                pattern: ^[a-z][a-z0-9_]{1,62}$
+              projectId:
+                type: string
+                pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+              value:
+                type: string
+                minLength: 1
+                maxLength: 4000
+              source:
+                type: string
+                minLength: 1
+                maxLength: 120
+              version:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              classification:
+                type: string
+                enum:
+                  - user_fact
+                  - observed_evidence
+                  - generated_assumption
+                  - approved_knowledge
+              evidenceStatus:
+                type: string
+                enum:
+                  - none
+                  - referenced
+                  - verified
+              validation:
+                type: string
+                enum:
+                  - unvalidated
+                  - validated
+              stage:
+                anyOf:
+                  - type: string
+                    enum:
+                      - ideation
+                      - discovery
+                      - pmf
+                      - poc
+                      - usability
+                      - deployment
+                  - type: "null"
+              dependencies:
+                maxItems: 20
+                type: array
+                items:
+                  type: string
+                  pattern: ^[a-z][a-z0-9_]{1,62}$
+              updatedAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            required:
+              - key
+              - projectId
+              - value
+              - source
+              - version
+              - classification
+              - evidenceStatus
+              - validation
+              - stage
+              - dependencies
+              - updatedAt
+            additionalProperties: false
+        version:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - items
+        - version
+      additionalProperties: false
+    ActivityResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              projectId:
+                type: string
+              stage:
+                type: string
+                enum:
+                  - ideation
+                  - discovery
+                  - pmf
+                  - poc
+                  - usability
+                  - deployment
+              sequence:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              event:
+                type: string
+                enum:
+                  - INITIALISE
+                  - START
+                  - AWAIT_INPUT
+                  - RECEIVE_INPUT
+                  - BEGIN_GENERATION
+                  - RECEIVE_OUTPUT
+                  - VALIDATE_OUTPUT
+                  - SAVE_CHECKPOINT
+                  - REQUEST_REVIEW
+                  - REQUEST_APPROVAL
+                  - RECORD_APPROVAL
+                  - COMPLETE
+                  - FAIL
+                  - RETRY
+                  - CANCEL
+                  - RESET
+                  - REOPEN
+                  - INVALIDATE
+              runId:
+                anyOf:
+                  - type: string
+                    pattern: ^run_[a-z0-9-]{8,64}$
+                  - type: "null"
+              from:
+                type: object
+                properties:
+                  state:
+                    type: string
+                    enum:
+                      - INACTIVE
+                      - ACTIVE
+                      - FINISHED
+                      - ERROR
+                  reason:
+                    type: string
+                    enum:
+                      - NOT_STARTED
+                      - MISSING_PREREQUISITES
+                      - QUEUED
+                      - GATHERING_CONTEXT
+                      - AWAITING_INPUT
+                      - GENERATING
+                      - VALIDATING
+                      - AWAITING_REVIEW
+                      - AWAITING_APPROVAL
+                      - VALIDATED
+                      - STALE
+                      - CANCELLED
+                      - FAILED
+                      - INTERRUPTED
+                required:
+                  - state
+                  - reason
+                additionalProperties: false
+              to:
+                type: object
+                properties:
+                  state:
+                    type: string
+                    enum:
+                      - INACTIVE
+                      - ACTIVE
+                      - FINISHED
+                      - ERROR
+                  reason:
+                    type: string
+                    enum:
+                      - NOT_STARTED
+                      - MISSING_PREREQUISITES
+                      - QUEUED
+                      - GATHERING_CONTEXT
+                      - AWAITING_INPUT
+                      - GENERATING
+                      - VALIDATING
+                      - AWAITING_REVIEW
+                      - AWAITING_APPROVAL
+                      - VALIDATED
+                      - STALE
+                      - CANCELLED
+                      - FAILED
+                      - INTERRUPTED
+                required:
+                  - state
+                  - reason
+                additionalProperties: false
+              code:
+                type: string
+              at:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            required:
+              - projectId
+              - stage
+              - sequence
+              - event
+              - runId
+              - from
+              - to
+              - at
+            additionalProperties: false
+        runs:
+          type: array
+          items:
+            type: object
+            properties:
+              runId:
+                type: string
+                pattern: ^run_[a-z0-9-]{8,64}$
+              projectId:
+                type: string
+              stage:
+                type: string
+                enum:
+                  - ideation
+                  - discovery
+                  - pmf
+                  - poc
+                  - usability
+                  - deployment
+              operation:
+                type: string
+                enum:
+                  - generate_document
+                  - regenerate_section
+              sectionId:
+                type:
+                  - string
+                  - "null"
+              status:
+                type: string
+                enum:
+                  - running
+                  - waiting
+                  - succeeded
+                  - failed
+                  - cancelled
+                  - interrupted
+                  - superseded
+              attempts:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              modelCalls:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              provider:
+                type: string
+                maxLength: 80
+              source:
+                type: string
+                enum:
+                  - deterministic
+                  - model
+              model:
+                default: null
+                anyOf:
+                  - type: object
+                    properties:
+                      provider:
+                        type: string
+                        pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                      model:
+                        type: string
+                        pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+                    required:
+                      - provider
+                      - model
+                    additionalProperties: false
+                  - type: "null"
+              inputRevisions:
+                type: object
+                propertyNames:
+                  type: string
+                  pattern: ^(ctx|doc):[a-z][a-z0-9_]{1,62}$
+                additionalProperties:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              checkpointRevision:
+                anyOf:
+                  - type: integer
+                    minimum: 1
+                    maximum: 9007199254740991
+                  - type: "null"
+              idempotencyKey:
+                type: string
+              actor:
+                type: string
+              actorKind:
+                type: string
+                enum:
+                  - human
+                  - agent
+              startedAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              finishedAt:
+                anyOf:
+                  - type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  - type: "null"
+              error:
+                anyOf:
+                  - type: object
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                        maxLength: 500
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                  - type: "null"
+              steps:
+                maxItems: 60
+                type: array
+                items:
+                  type: object
+                  properties:
+                    step:
+                      type: string
+                      enum:
+                        - checkpoint
+                        - gather_context
+                        - generate
+                        - validate
+                        - repair
+                        - persist
+                        - complete
+                        - retry_wait
+                    outcome:
+                      type: string
+                      enum:
+                        - complete
+                        - failed
+                        - skipped
+                    at:
+                      type: string
+                      format: date-time
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                    durationMs:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - step
+                    - outcome
+                    - at
+                    - durationMs
+                  additionalProperties: false
+            required:
+              - runId
+              - projectId
+              - stage
+              - operation
+              - sectionId
+              - status
+              - attempts
+              - modelCalls
+              - provider
+              - source
+              - model
+              - inputRevisions
+              - checkpointRevision
+              - idempotencyKey
+              - actor
+              - startedAt
+              - finishedAt
+              - error
+              - steps
+            additionalProperties: false
+      required:
+        - items
+        - runs
+      additionalProperties: false
+    LlmEvent:
+      oneOf:
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: run.started
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum:
+                    - ideation
+                    - discovery
+                    - pmf
+                    - poc
+                    - usability
+                    - deployment
+              required:
+                - stage
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: context.prepared
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                referenceCount:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              required:
+                - referenceCount
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: task.started
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                taskId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              required:
+                - taskId
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: text.delta
+            durability:
+              type: string
+              const: provisional
+            data:
+              type: object
+              properties:
+                taskId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+              required:
+                - taskId
+                - text
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: artifact.created
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum:
+                    - ideation
+                    - discovery
+                    - pmf
+                    - poc
+                    - usability
+                    - deployment
+                revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - stage
+                - revision
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: artifact.updated
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum:
+                    - ideation
+                    - discovery
+                    - pmf
+                    - poc
+                    - usability
+                    - deployment
+                revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - stage
+                - revision
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: evidence.linked
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                referenceCount:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              required:
+                - referenceCount
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: approval.required
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum:
+                    - ideation
+                    - discovery
+                    - pmf
+                    - poc
+                    - usability
+                    - deployment
+                revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - stage
+                - revision
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: usage.updated
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                taskId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                status:
+                  type: string
+                  enum:
+                    - reported
+                    - unknown
+                    - not_incurred
+              required:
+                - taskId
+                - status
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: run.completed
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum:
+                    - ideation
+                    - discovery
+                    - pmf
+                    - poc
+                    - usability
+                    - deployment
+                revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - stage
+                - revision
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: run.failed
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                code:
+                  anyOf:
+                    - type: string
+                      enum:
+                        - MISSING_CONTEXT
+                        - APPROVAL_REQUIRED
+                        - MODEL_UNAVAILABLE
+                        - MODEL_TIMEOUT
+                        - RATE_LIMITED
+                        - INVALID_MODEL_OUTPUT
+                        - SCHEMA_VALIDATION_FAILED
+                        - TOOL_UNAVAILABLE
+                        - AUTHORIZATION_DENIED
+                        - REVISION_CONFLICT
+                        - PERSISTENCE_FAILURE
+                        - CANCELLED
+                        - UNEXPECTED_ERROR
+                    - type: string
+                      enum:
+                        - BUDGET_EXHAUSTED
+                        - CONCURRENCY_LIMIT
+                        - DATA_POLICY_DENIED
+                        - UNSUPPORTED_CAPABILITY
+                        - PROVIDER_REJECTED
+                recoverable:
+                  type: boolean
+              required:
+                - code
+                - recoverable
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            schemaVersion:
+              type: string
+              const: llm-event-1
+            runId:
+              type: string
+              pattern: ^run_[a-z0-9-]{8,64}$
+            sequence:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            at:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            type:
+              type: string
+              const: run.cancelled
+            durability:
+              type: string
+              const: durable
+            data:
+              type: object
+              properties:
+                checkpointRevision:
+                  anyOf:
+                    - type: integer
+                      exclusiveMinimum: 0
+                      maximum: 9007199254740991
+                    - type: "null"
+              required:
+                - checkpointRevision
+              additionalProperties: false
+          required:
+            - schemaVersion
+            - runId
+            - sequence
+            - at
+            - type
+            - durability
+            - data
+          additionalProperties: false
+    QueueInstructionInput:
+      type: object
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+        - key
+        - text
+      additionalProperties: false
+    QueuedInstructionResponse:
+      type: object
+      properties:
+        instructionId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        sequence:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        status:
+          type: string
+          enum:
+            - queued
+            - applied
+            - discarded
+        replayed:
+          type: boolean
+      required:
+        - instructionId
+        - sequence
+        - status
+        - replayed
+      additionalProperties: false
+    LlmCapabilities:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+            - disabled
+            - mock
+            - live
+        streaming:
+          type: boolean
+        queuedInstructions:
+          type: boolean
+      required:
+        - mode
+        - streaming
+        - queuedInstructions
+      additionalProperties: false
+    LlmUsage:
+      type: object
+      properties:
+        windowStart:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        windowEnd:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        billedUsdMicros:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        reservedUsdMicros:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        unknownAttempts:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - windowStart
+        - windowEnd
+        - billedUsdMicros
+        - reservedUsdMicros
+        - unknownAttempts
+      additionalProperties: false
+    LlmDiagnostics:
+      type: object
+      properties:
+        schemaVersion:
+          type: string
+          const: llm-event-1
+        readiness:
+          oneOf:
+            - type: object
+              properties:
+                status:
+                  type: string
+                  const: ready
+                model:
+                  type: string
+                  enum:
+                    - disabled
+                    - available
+              required:
+                - status
+                - model
+              additionalProperties: false
+            - type: object
+              properties:
+                status:
+                  type: string
+                  const: unavailable
+                model:
+                  type: string
+                  const: adapter_unavailable
+              required:
+                - status
+                - model
+              additionalProperties: false
+        statusPath:
+          type: string
+          const: /api/v1/health/ready
+      required:
+        - schemaVersion
+        - readiness
+        - statusPath
+      additionalProperties: false
+    LlmRunTrace:
+      type: object
+      properties:
+        runId:
+          type: string
+          pattern: ^run_[a-z0-9-]{8,64}$
+        attempts:
+          maxItems: 100
+          type: array
+          items:
+            type: object
+            properties:
+              taskId:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              attemptId:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              traceId:
+                anyOf:
+                  - type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  - type: "null"
+              status:
+                type: string
+                enum:
+                  - reserved
+                  - succeeded
+                  - failed
+                  - cancelled
+              durationMs:
+                anyOf:
+                  - type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  - type: "null"
+              usageStatus:
+                anyOf:
+                  - type: string
+                    enum:
+                      - reported
+                      - unknown
+                      - not_incurred
+                  - type: "null"
+              failure:
+                anyOf:
+                  - anyOf:
+                      - type: string
+                        enum:
+                          - MISSING_CONTEXT
+                          - APPROVAL_REQUIRED
+                          - MODEL_UNAVAILABLE
+                          - MODEL_TIMEOUT
+                          - RATE_LIMITED
+                          - INVALID_MODEL_OUTPUT
+                          - SCHEMA_VALIDATION_FAILED
+                          - TOOL_UNAVAILABLE
+                          - AUTHORIZATION_DENIED
+                          - REVISION_CONFLICT
+                          - PERSISTENCE_FAILURE
+                          - CANCELLED
+                          - UNEXPECTED_ERROR
+                      - type: string
+                        enum:
+                          - BUDGET_EXHAUSTED
+                          - CONCURRENCY_LIMIT
+                          - DATA_POLICY_DENIED
+                          - UNSUPPORTED_CAPABILITY
+                          - PROVIDER_REJECTED
+                  - type: "null"
+            required:
+              - taskId
+              - attemptId
+              - traceId
+              - status
+              - durationMs
+              - usageStatus
+              - failure
+            additionalProperties: false
+      required:
+        - runId
+        - attempts
+      additionalProperties: false
+    LlmOperationalMetrics:
+      type: object
+      properties:
+        windowStart:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        windowEnd:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        billedUsdMicros:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        reservedUsdMicros:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        unknownAttempts:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        attempts:
+          type: object
+          properties:
+            reserved:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            succeeded:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            failed:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            cancelled:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - reserved
+            - succeeded
+            - failed
+            - cancelled
+          additionalProperties: false
+        latency:
+          type: object
+          properties:
+            count:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            totalMs:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            maxMs:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - count
+            - totalMs
+            - maxMs
+          additionalProperties: false
+        failures:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                anyOf:
+                  - type: string
+                    enum:
+                      - MISSING_CONTEXT
+                      - APPROVAL_REQUIRED
+                      - MODEL_UNAVAILABLE
+                      - MODEL_TIMEOUT
+                      - RATE_LIMITED
+                      - INVALID_MODEL_OUTPUT
+                      - SCHEMA_VALIDATION_FAILED
+                      - TOOL_UNAVAILABLE
+                      - AUTHORIZATION_DENIED
+                      - REVISION_CONFLICT
+                      - PERSISTENCE_FAILURE
+                      - CANCELLED
+                      - UNEXPECTED_ERROR
+                  - type: string
+                    enum:
+                      - BUDGET_EXHAUSTED
+                      - CONCURRENCY_LIMIT
+                      - DATA_POLICY_DENIED
+                      - UNSUPPORTED_CAPABILITY
+                      - PROVIDER_REJECTED
+              count:
+                type: integer
+                exclusiveMinimum: 0
+                maximum: 9007199254740991
+            required:
+              - code
+              - count
+            additionalProperties: false
+      required:
+        - windowStart
+        - windowEnd
+        - billedUsdMicros
+        - reservedUsdMicros
+        - unknownAttempts
+        - attempts
+        - latency
+        - failures
+      additionalProperties: false

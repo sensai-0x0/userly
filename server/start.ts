@@ -7,13 +7,10 @@ import { createWorkflowServer } from './http.ts';
 import { readLlmCatalog } from './llm-catalog.ts';
 import { createModelRuntime, type ModelRuntime } from './model-provider.ts';
 import { WorkflowRunner } from './runner.ts';
-<<<<<<< HEAD
-=======
 import { LlmConfigError, loadLlmConfiguration, modelReadiness } from './llm-config.ts';
 import { SqliteInvocationStore } from './llm-sqlite-store.ts';
 import { RunStreams } from './llm-stream.ts';
 import { StageModel } from './stage-model.ts';
->>>>>>> develop
 import { SqliteStageStore } from './stage-sqlite-store.ts';
 import { StageService } from './stage-service.ts';
 import { SqliteStore } from './sqlite-store.ts';
@@ -48,12 +45,7 @@ const modelConfiguration = (() => {
   }
 })();
 
-process.umask(0o077);
-const databasePath = process.env.USERLY_DB || join(homedir(), '.local', 'share', 'userly', 'workflow.sqlite');
-const store = new SqliteStore(databasePath);
-<<<<<<< HEAD
-const stageStore = new SqliteStageStore(databasePath);
-const assistance = process.env.USERLY_ASSISTANCE === 'local' ? localProvider : null;
+// The catalogue (config/llm/*.yaml) is the only selectable model list for Studio runs.
 let models: ModelRuntime;
 try {
   models = createModelRuntime(readLlmCatalog(), process.env);
@@ -61,8 +53,10 @@ try {
   console.error(error instanceof Error ? error.message : 'The model catalogue could not be loaded.');
   process.exit(1);
 }
-const stages = new StageService({ store: stageStore, projects: store, provider: null, models });
-=======
+
+process.umask(0o077);
+const databasePath = process.env.USERLY_DB || join(homedir(), '.local', 'share', 'userly', 'workflow.sqlite');
+const store = new SqliteStore(databasePath);
 // Free-text Studio input has no external-transfer approval. Only the local model handles it.
 const invocationStore = new SqliteInvocationStore(databasePath);
 const streams = new RunStreams(invocationStore);
@@ -70,8 +64,7 @@ const model = modelConfiguration.mode === 'mock' ? new StageModel(modelConfigura
 invocationStore.recoverExpired(new Date().toISOString());
 const stageStore = new SqliteStageStore(databasePath, modelConfiguration.tenantId);
 const assistance = process.env.USERLY_ASSISTANCE === 'local' ? model?.assistance() ?? localProvider : null;
-const stages = new StageService({ store: stageStore, projects: store, provider: null, model });
->>>>>>> develop
+const stages = new StageService({ store: stageStore, projects: store, provider: null, model, models });
 const interrupted = await stages.executor.recoverInterrupted();
 stageStore.reconcileInstructions();
 invocationStore.redactExpiredInstructions(new Date().toISOString());
@@ -83,25 +76,14 @@ const retentionCheck = setInterval(() => {
   }
 }, 60 * 60 * 1_000).unref();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
-<<<<<<< HEAD
-const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages, {
-  retrievedAt: models.catalog.retrievedAt,
-  default: models.default,
-  providers: models.status.map((provider) => ({ ...provider })),
-});
-
-server.listen(4176, '127.0.0.1', () => {
-  const generation = models.default ? models.label(models.default) : 'deterministic templates';
-  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + generation + ')');
-=======
 const server = createWorkflowServer(
   new WorkflowRunner(store), configuration, assistance, stages, () => modelReadiness(modelConfiguration, model !== undefined),
   { tenantId: modelConfiguration.tenantId, store: invocationStore, streams },
+  { retrievedAt: models.catalog.retrievedAt, default: models.default, providers: models.status.map((provider) => ({ ...provider })) },
 );
 
 server.listen(port, '127.0.0.1', () => {
   console.log('Userly workflow API listening at http://127.0.0.1:' + port + '/api/v1 (documentation: ' + stages.generation.provider + ')');
->>>>>>> develop
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => {

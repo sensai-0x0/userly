@@ -1,21 +1,24 @@
 import { useId } from 'react';
+import type { PrincipalRole } from '@src/workflow/machine';
 import type { RunRecord } from '@src/workflow/runs';
 import type { StageView } from '@src/workflow/stage-http-contracts';
 import { actionLabel, displayStage, readinessNotes, recoveryOf, type ActionId } from './view-model';
 
 const humanize = (value: string) => value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
 
-function Actions({ view, pending, error, onAction }: {
-  view: StageView; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
+function Actions({ view, role, pending, error, onAction }: {
+  view: StageView; role: PrincipalRole; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
 }) {
   const errorId = useId();
   const display = displayStage(view);
-  if (!display.actions.length && !error) return null;
+  const actions = display.actions.filter((action) =>
+    action === 'export' || (action === 'approve' ? role === 'reviewer' : role === 'author'));
+  if (!actions.length && !error) return null;
   return (
     <>
       <div className="work-actions" role="group" aria-label={view.label + ' actions'} aria-describedby={error ? errorId : undefined}>
-        {display.actions.map((action) => (
-          <button key={action} type="button" className={action === display.primary ? 'work-primary' : undefined}
+        {actions.map((action) => (
+          <button key={action} type="button" className={action === actions.find((item) => item !== 'export') ? 'work-primary' : undefined}
             disabled={pending !== null} aria-describedby={error ? errorId : undefined} onClick={() => onAction(action)}>
             {pending === action ? 'Working…' : actionLabel[action]}
           </button>
@@ -73,7 +76,7 @@ function ActiveBody({ view, run, facts }: { view: StageView; run: RunRecord | nu
         {display.busy && <span className="studio-pulse" aria-hidden="true" />}{display.status}
       </p>
       <dl className="studio-facts">
-        <dt>Last recorded step</dt><dd>{last ? stepLabel[last.step] + (last.outcome === 'failed' ? ' (failed)' : '') : 'Queued'}</dd>
+        <dt>Last recorded step</dt><dd>{last ? stepLabel[last.step] + (last.outcome === 'failed' ? ' (failed)' : '') : 'No step reported yet'}</dd>
         <dt>Drafting with</dt>
         <dd>{view.generation.source === 'deterministic' ? 'Deterministic templates (no language model)' : view.generation.provider}</dd>
         <dt>Working from</dt>
@@ -121,8 +124,8 @@ function ErrorBody({ view }: { view: StageView }) {
 }
 
 /** One view per execution state; a pure function of the stage view. */
-export function StageStateView({ view, pending, error, onAction, run = null, facts = [] }: {
-  view: StageView; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
+export function StageStateView({ view, role, pending, error, onAction, run = null, facts = [] }: {
+  view: StageView; role: PrincipalRole; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
   run?: RunRecord | null; facts?: readonly string[];
 }) {
   const display = displayStage(view);
@@ -141,7 +144,7 @@ export function StageStateView({ view, pending, error, onAction, run = null, fac
         {view.execution.state === 'ACTIVE' && <ActiveBody view={view} run={run} facts={facts} />}
         {view.execution.state === 'FINISHED' && <FinishedBody view={view} />}
         {view.execution.state === 'ERROR' && <ErrorBody view={view} />}
-        <Actions view={view} pending={pending} error={error} onAction={onAction} />
+        <Actions view={view} role={role} pending={pending} error={error} onAction={onAction} />
       </div>
     </section>
   );

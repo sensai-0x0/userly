@@ -1,17 +1,17 @@
 // Typed client for the stage documentation API (src/workflow/stage-http-contracts.ts). Every
 // response is schema-validated; errors surface the service's plain-language message only.
 import { z } from 'zod';
-import type { ContextInput } from '@src/workflow/context';
-import type { LifecycleStage } from '@src/workflow/lifecycle';
-import type { ModelSelection } from '@src/llm/ref';
-import { apiPrefix } from '@src/workflow/http-contracts';
-import { runRecord } from '@src/workflow/runs';
+import type { ContextInput } from '../workflow/context.ts';
+import type { LifecycleStage } from '../workflow/lifecycle.ts';
+import { apiPrefix } from '../workflow/http-contracts.ts';
+import { runRecord } from '../workflow/runs.ts';
 import {
   activityResponse, contextResponse, documentResponse, runResponse, stageActionResponse, stageError, stageView,
   workspaceResponse,
-} from '@src/workflow/stage-http-contracts';
-import { documentRevision } from '@src/workflow/documents';
-import { projectPath, type RuntimeSession } from './runtime-client';
+} from '../workflow/stage-http-contracts.ts';
+import { documentRevision } from '../workflow/documents.ts';
+import type { ModelSelection } from '../llm/ref.ts';
+import { projectPath, type RuntimeSession } from './runtime-client.ts';
 
 const timeoutMs = 15_000;
 
@@ -33,8 +33,9 @@ export class StageApiError extends Error {
   }
 }
 
-async function send(path: string, options: RequestOptions, accept: string): Promise<Response> {
-  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+export async function sendStageRequest(path: string, options: RequestOptions, accept: string, lastEventId?: number): Promise<Response> {
+  const signal = lastEventId !== undefined ? options.signal : options.signal
+    ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
   const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
   let response: Response;
   try {
@@ -42,6 +43,7 @@ async function send(path: string, options: RequestOptions, accept: string): Prom
       method,
       headers: {
         Authorization: 'Bearer ' + options.token, Accept: accept,
+        ...(lastEventId ? { 'Last-Event-ID': String(lastEventId) } : {}),
         ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -63,7 +65,7 @@ async function send(path: string, options: RequestOptions, accept: string): Prom
 }
 
 export async function requestApi<T>(path: string, schema: z.ZodType<T>, options: RequestOptions): Promise<T> {
-  const response = await send(path, options, 'application/json');
+  const response = await sendStageRequest(path, options, 'application/json');
   const json: unknown = await response.json().catch(() => undefined);
   const parsed = schema.safeParse(json);
   if (!parsed.success) throw new StageApiError('The workflow API returned an unexpected response.', 'INVALID_RESPONSE', response.status);
@@ -76,9 +78,7 @@ export function newKey(prefix = 'ui'): string {
 }
 
 const stagePath = (session: RuntimeSession, stage: LifecycleStage) => projectPath(session) + '/stages/' + stage;
-const command = (expectedRevision: number) => ({ key: newKey(), expectedRevision });
-/** Omitted model keeps the deployment default; null asks for templates; a pair is validated by the server. */
-const withModel = (body: object, model?: ModelSelection) => (model === undefined ? body : { ...body, model });
+const command = (expectedRevision: number, key = newKey()) => ({ key, expectedRevision });
 
 export const getWorkspace = (session: RuntimeSession, signal?: AbortSignal) =>
   requestApi(projectPath(session) + '/workspace', workspaceResponse, { token: session.token, signal });
@@ -86,20 +86,26 @@ export const getWorkspace = (session: RuntimeSession, signal?: AbortSignal) =>
 export const getStage = (session: RuntimeSession, stage: LifecycleStage, signal?: AbortSignal) =>
   requestApi(stagePath(session, stage), stageView, { token: session.token, signal });
 
-export const startStage = (session: RuntimeSession, stage: LifecycleStage, expectedRevision: number, model?: ModelSelection) =>
-  requestApi(stagePath(session, stage) + '/start', runResponse, {
-    token: session.token, body: withModel(command(expectedRevision), model),
-  });
+/** The model field follows the contract: omitted = deployment default, null = deterministic, pair = that model. */
+const withModel = <T extends object>(body: T, model: ModelSelection | undefined) => (model === undefined ? body : { ...body, model });
 
-export const provideInput = (session: RuntimeSession, stage: LifecycleStage, expectedRevision: number, answers: ContextInput[]) =>
+export const startStage = (session: RuntimeSession, stage: LifecycleStage, expectedRevision: number, key?: string, model?: ModelSelection) =>
+  requestApi(stagePath(session, stage) + '/start', runResponse, { token: session.token, body: withModel(command(expectedRevision, key), model) });
+
+export const provideInput = (session: RuntimeSession, stage: LifecycleStage, expectedRevision: number, answers: ContextInput[], key?: string) =>
   requestApi(stagePath(session, stage) + '/input', stageActionResponse, {
-    token: session.token, body: { ...command(expectedRevision), answers },
+    token: session.token, body: { ...command(expectedRevision, key), answers },
   });
 
 export type StageCommand = 'cancel' | 'retry' | 'reset' | 'reopen' | 'complete';
 
-export const runStageCommand = (session: RuntimeSession, stage: LifecycleStage, name: StageCommand, expectedRevision: number) =>
-  requestApi(stagePath(session, stage) + '/' + name, stageActionResponse, { token: session.token, body: command(expectedRevision) });
+export function runStageCommand(session: RuntimeSession, stage: LifecycleStage, name: StageCommand, expectedRevision: number, key?: string) {
+  const path = stagePath(session, stage) + '/' + name;
+  const options = { token: session.token, body: command(expectedRevision, key) };
+  return name === 'retry'
+    ? requestApi(path, runResponse, options)
+    : requestApi(path, stageActionResponse, options);
+}
 
 export const cancelStage = (session: RuntimeSession, stage: LifecycleStage, revision: number) => runStageCommand(session, stage, 'cancel', revision);
 export const retryStage = (session: RuntimeSession, stage: LifecycleStage, revision: number) => runStageCommand(session, stage, 'retry', revision);
@@ -120,7 +126,7 @@ export const getDocumentRevision = (session: RuntimeSession, stage: LifecycleSta
   requestApi(stagePath(session, stage) + '/document/' + revision, documentResponse, { token: session.token });
 
 export async function exportDocument(session: RuntimeSession, stage: LifecycleStage): Promise<string> {
-  const response = await send(stagePath(session, stage) + '/export', { token: session.token }, 'text/markdown');
+  const response = await sendStageRequest(stagePath(session, stage) + '/export', { token: session.token }, 'text/markdown');
   return response.text();
 }
 
@@ -131,10 +137,9 @@ export const editSection = (session: RuntimeSession, stage: LifecycleStage, sect
 
 export const regenerateSection = (
   session: RuntimeSession, stage: LifecycleStage, section: string, expectedDocumentRevision: number, model?: ModelSelection,
-) =>
-  requestApi(stagePath(session, stage) + '/sections/' + encodeURIComponent(section) + '/regenerate', runResponse, {
-    token: session.token, body: withModel({ key: newKey(), expectedDocumentRevision }, model),
-  });
+) => requestApi(stagePath(session, stage) + '/sections/' + encodeURIComponent(section) + '/regenerate', runResponse, {
+  token: session.token, body: withModel({ key: newKey(), expectedDocumentRevision }, model),
+});
 
 export const resolveConflict = (session: RuntimeSession, stage: LifecycleStage, keepRevision: number) =>
   requestApi(stagePath(session, stage) + '/conflicts/resolve', documentResponse, { token: session.token, body: { keepRevision } });
@@ -155,5 +160,7 @@ export type Run = z.infer<typeof runRecord>;
 export type DocumentRevision = z.infer<typeof documentRevision>;
 
 export function errorMessage(error: unknown): string {
+  if (error instanceof StageApiError && error.status === 401) return 'Your connection expired. Disconnect and enter a valid credential to continue.';
+  if (error instanceof StageApiError && error.status === 429) return 'The service is busy. Wait briefly and try again.';
   return error instanceof Error ? error.message : 'The workflow request failed.';
 }

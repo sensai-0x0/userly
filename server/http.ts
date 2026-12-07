@@ -58,12 +58,9 @@ function send(response: ServerResponse, status: number, body: unknown) {
 
 export function createWorkflowServer(
   runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
-<<<<<<< HEAD
-  models: ModelAvailability | null = null,
-=======
   readiness: () => ReadinessResponse = () => ({ status: 'ready', model: 'disabled' }),
   llm: LlmHttp | null = null,
->>>>>>> develop
+  models: ModelAvailability | null = null,
 ) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
@@ -72,15 +69,13 @@ export function createWorkflowServer(
       if (method === 'GET' && url.pathname === apiPrefix + '/health') {
         return send(response, 200, { status: 'ok', policyVersion: workflowVersion });
       }
-<<<<<<< HEAD
-      if (method === 'GET' && url.pathname === apiPrefix + '/models') {
-        if (!models) return notFound('MODEL_CATALOG_DISABLED', 'This service does not expose a model catalogue.');
-        return send(response, 200, models);
-=======
       if (method === 'GET' && url.pathname === apiPrefix + '/health/ready') {
         const result = readiness();
         return send(response, result.status === 'ready' ? 200 : 503, result);
->>>>>>> develop
+      }
+      if (method === 'GET' && url.pathname === apiPrefix + '/models') {
+        if (!models) return notFound('MODEL_CATALOG_DISABLED', 'This service does not expose a model catalogue.');
+        return send(response, 200, models);
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts') {
         return send(response, 200, { ...httpContract(), workflow: apiContract(), llm: llmHttpContract() });

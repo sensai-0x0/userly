@@ -1,0 +1,33 @@
+{
+  "name": "@userly/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Drizzle ORM PostgreSQL schemas (OLTP, memory, raw quarantine, and analytics ETL) for Userly",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./client": "./src/client.ts",
+    "./etl": "./src/etl.ts",
+    "./repositories": "./src/repositories/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
+    "db:migrate": "bun src/migrate.ts",
+    "db:push": "drizzle-kit push --config=drizzle.config.ts",
+    "db:studio": "drizzle-kit studio --config=drizzle.config.ts",
+    "etl:sync": "bun src/etl.ts",
+    "test": "bun test",
+    "test:pg": "RUN_PG_TESTS=1 bun test tests/postgres-integration.test.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.1",
+    "postgres": "^3.4.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.8",
+    "typescript": "~5.6.3"
+  }
+}
