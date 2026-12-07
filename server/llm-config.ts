@@ -119,7 +119,23 @@ function profilesFor(config: Settings, env: Environment, provider: ModelProfile[
   return profiles;
 }
 
-type TraceConfiguration = { enabled: false } | { enabled: true; apiKey: string; project: string };
+type TraceConfiguration = { enabled: false } | { enabled: true; apiKey: string; project: string; endpoint: string; workspaceId: string | null };
+/** LangSmith API hosts (default US plus documented regions). Trace export may target only these. */
+export const langSmithHosts = ['api.smith.langchain.com', 'eu.api.smith.langchain.com', 'apac.api.smith.langchain.com', 'aws.api.smith.langchain.com', 'azure.api.smith.langchain.com'] as const;
+
+function langSmithEndpoint(raw: string | undefined): string {
+  if (!raw) return 'https://api.smith.langchain.com';
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new LlmConfigError(['LANGSMITH_ENDPOINT']);
+  }
+  if (url.protocol !== 'https:' || !(langSmithHosts as readonly string[]).includes(url.hostname) || url.username || url.password || url.search || url.hash) {
+    throw new LlmConfigError(['LANGSMITH_ENDPOINT']);
+  }
+  return url.origin;
+}
 /** Bifrost carries requests to the provider and holds provider credentials (RD-03). */
 export type BifrostTransport = { kind: 'bifrost'; baseUrl: string; allowedHosts: readonly string[]; virtualKey: string | null };
 const transportKind = z.enum(['direct', 'bifrost']);
@@ -198,7 +214,11 @@ export function loadLlmConfiguration(env: Environment = process.env): LlmConfigu
     environment, tenantId: config.tenantId, maxRetries: config.maxRetries,
     limits: { maxConcurrentRequests: config.maxConcurrentRequests, dailyUsdMicros: config.dailyUsdMicros },
     tracing: tracesEnabled
-      ? { enabled: true, apiKey: readCredential(env, 'LANGSMITH_API_KEY'), project: validated(identifier, env.LANGSMITH_PROJECT, 'LANGSMITH_PROJECT') }
+      ? {
+        enabled: true, apiKey: readCredential(env, 'LANGSMITH_API_KEY'), project: validated(identifier, env.LANGSMITH_PROJECT, 'LANGSMITH_PROJECT'),
+        endpoint: langSmithEndpoint(env.LANGSMITH_ENDPOINT),
+        workspaceId: env.LANGSMITH_WORKSPACE_ID ? validated(z.string().trim().min(1).max(64), env.LANGSMITH_WORKSPACE_ID, 'LANGSMITH_WORKSPACE_ID') : null,
+      }
       : { enabled: false },
   };
   // RD-04: trace export leaves the deployment only with an explicit, separate approval.

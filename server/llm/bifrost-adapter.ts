@@ -17,7 +17,7 @@ const finishReasons: Record<string, string> = { stop: 'end_turn', length: 'max_t
 
 const alias = (profile: ModelProfile) => `${profile.provider}/${profile.model}`;
 
-function assertAllowed(transport: BifrostTransport): URL {
+export function assertAllowed(transport: BifrostTransport): URL {
   const url = new URL(transport.baseUrl);
   if (!transport.allowedHosts.includes(url.hostname) || !['http:', 'https:'].includes(url.protocol)) {
     throw new Error('BIFROST_HOST_NOT_ALLOWED: the Bifrost base URL is not on the allowlist.');
