@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { lanes, projectName, type ProjectProgress } from '@src/research/progress';
-import { lifecycleSteps } from '@src/research/lifecycle-map';
+import { lifecycleSteps, type LifecycleStepId } from '@src/research/lifecycle-map';
 import { draftKey, draftTypes, type Workspace } from '@src/research/workspace';
 import { Icon } from './ui/Icon';
 import { StatusGlyph, statusLabels } from './ui/StatusGlyph';
@@ -14,6 +14,8 @@ export function WorkspaceOverview({ state, progress }: { state: Workspace; progr
 }
 
 function Welcome() {
+  const [openPhase, setOpenPhase] = useState<LifecycleStepId | null>(null);
+  const openStep = lifecycleSteps.find((step) => step.id === openPhase);
   return (
     <div className="overview overview-new">
       <section className="overview-hero" aria-labelledby="overview-title">
@@ -31,17 +33,40 @@ function Welcome() {
       <section className="overview-phases" aria-labelledby="overview-phases-heading">
         <div className="overview-heading">
           <h2 id="overview-phases-heading">How a study moves</h2>
-          <p>Six steps, from the decision to what the shipped change taught you. Learning feeds the next study.</p>
+          <p>Six steps, from the decision to what the shipped change taught you. Select a step to read what happens in it.</p>
         </div>
         <ol className="hero-lifecycle">
-          {lifecycleSteps.map((step, index) => (
-            <li key={step.id} style={{ '--lane': index } as CSSProperties}>
-              <span className="hero-dot" data-first={index === 0 || undefined} aria-hidden="true" />
-              <strong>{step.label}</strong>
-              <span>{step.question}</span>
-            </li>
-          ))}
+          {lifecycleSteps.map((step, index) => {
+            const expanded = step.id === openPhase;
+            return (
+              <li key={step.id} data-open={expanded || undefined} style={{ '--lane': index } as CSSProperties}>
+                <button type="button" className="hero-phase" aria-expanded={expanded} aria-controls="phase-description"
+                  onClick={() => setOpenPhase(expanded ? null : step.id)}>
+                  <span className="hero-dot" data-first={index === 0 || undefined} aria-hidden="true" />
+                  <strong>{step.label}</strong>
+                  <span>{step.question}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
+        <div className="phase-description" id="phase-description" role="region"
+          aria-label={openStep ? openStep.label + ' description' : 'Phase description'} hidden={!openStep}>
+          {openStep && (
+            <div key={openStep.id} className="phase-description-body">
+              <h3>{openStep.label}</h3>
+              <p>{openStep.description}</p>
+              <div className="phase-description-footer">
+                <a className="phase-chip" href={'#library/' + openStep.gates[0]}>
+                  {openStep.gates[0]}<span>{openStep.label} phase guide</span>
+                </a>
+                <a className="phase-more" href={'#studio/' + openStep.studioStage}>
+                  Open documentation<Icon name="arrow" size={14} />
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );
