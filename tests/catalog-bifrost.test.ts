@@ -65,6 +65,7 @@ test('every call is reported with its actual route and outcome, never its conten
   assert.deepEqual(observed[0].route, { provider: 'anthropic', model: 'claude-haiku-5-5', profileId: 'catalogue', transport: 'bifrost' });
   assert.equal(observed[0].status, 'succeeded');
   assert.equal(observed[0].usageStatus, 'reported');
+  assert.equal(observed[0].taskKind, 'catalogue_call');
   assert.equal(JSON.stringify(observed).includes('Synthetic fixture input'), false);
 });
 

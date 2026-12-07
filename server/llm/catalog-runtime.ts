@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { LlmCatalog } from '../../src/llm/catalog.ts';
 import { classifyFailure } from '../generation.ts';
 import type { BifrostTransport } from '../llm-config.ts';
-import type { ObservedAttempt } from '../model-gateway.ts';
+import { catalogueCallKind, type ObservedAttempt } from '../model-gateway.ts';
 import { createModelRuntime, type ModelRuntime } from '../model-provider.ts';
 import { defaultAdapters, type AdapterFactory } from './adapters.ts';
 import { createBifrostCatalogAdapters } from './bifrost-catalog.ts';
@@ -26,7 +26,7 @@ function withTelemetry(adapters: Readonly<Record<string, AdapterFactory>>, obser
     const provider = factory(context);
     const report = (started: number, status: ObservedAttempt['status'], failure: ObservedAttempt['failure']) => {
       const attempt: ObservedAttempt = {
-        taskId: randomUUID(), attemptId: randomUUID(), traceId: randomUUID(), runId: 'catalogue', status,
+        taskId: randomUUID(), attemptId: randomUUID(), traceId: randomUUID(), runId: 'catalogue', taskKind: catalogueCallKind, status,
         durationMs: Math.max(0, Date.now() - started), usageStatus: 'unknown', failure,
         route: { provider: context.provider.id, model: context.model.id, profileId: 'catalogue', transport: 'direct' },
       };

@@ -1,7 +1,7 @@
 ---
 id: USERLY-REDESIGN-STATE
 title: Redesign state and future work
-updated: 2026-12-07
+updated: 2026-12-08
 plan: docs/design/userly-unified/README.md
 branch: feat/redesign-frontend (moved off feat/llm at the owner's request)
 ---
@@ -31,6 +31,9 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | v1.1 FE-05 Delivery and outcome experience | Done | see git log | [fe-phase-05](../../plans/design-2.0/frontend/fe-phase-05.md) |
 | v1.1 FE-06 Motion and interaction refinement | Done | see git log | [fe-phase-06](../../plans/design-2.0/frontend/fe-phase-06.md) |
 | v1.1 FE-07 Optional advanced experience | Evaluated: 2 built, rest deferred | see git log | [fe-phase-07](../../plans/design-2.0/frontend/fe-phase-07.md) |
+| A3 Agent interview: conversation and canvas | Done | see git log | [agent interview](agent-interview/README.md) |
+| A4 Agent interview: voice | Done | see git log | [agent interview](agent-interview/README.md) |
+| A6 Agent interview: connect tools | Done (capture map, no live calls) | see git log | [agent interview](agent-interview/README.md) |
 
 ## v1.1 Product Impact frontend (design 2.0)
 
@@ -99,7 +102,7 @@ Pointing at or focusing a step highlights the steps it builds on and feeds, and 
 
 **Library and Settings.** Library holds research methods and phase guides. Settings holds the workflow service, research integrations, and a collapsed developer reference (engineering plan, evaluations, research engine notes).
 
-**Visual language.** Complementary grey (`#E7EBEA` canvas, `#DDE3E1` sidebar, `#F9FAF9` artifacts) with the `#0F5A58` dark turquoise accent. A seven-step type scale, three weights, and radius and layer tokens are enforced by `tests/design-tokens.test.ts`, which fails on any raw colour, size, weight, radius or layer outside `tokens.css`. Badges are neutral, so turquoise means only "primary", "current" or "link". Every page has one heading pattern (title plus a one-line description), and secondary tabs are underlined so they never compete with the area tabs. Persistent chrome moves in without fading text. `docs/design.md` describes the unified tokens, shell and routes, and records drift D1–D5, D8 and D9 as resolved.
+**Visual language.** Complementary grey (`#DFE4E3` canvas, `#D5DCDA` sidebar, `#F9FAF9` artifacts) with the `#0F5A58` dark turquoise accent and one warm sand paper tone (`#D9CFBC`). A seven-step type scale, three weights, and radius and layer tokens are enforced by `tests/design-tokens.test.ts`, which fails on any raw colour, size, weight, radius or layer outside `tokens.css`. Badges are neutral, so turquoise means only "primary", "current" or "link". Every page has one heading pattern (title plus a one-line description), and secondary tabs are underlined so they never compete with the area tabs. Persistent chrome moves in without fading text. System, Light and Dark themes override the same tokens under `[data-theme]`, and the choice is remembered under `userly.theme.v1`. `docs/design.md` describes the unified tokens, shell and routes, and records drift D1–D9 as resolved.
 
 **Verification at U2.** 85 unit tests, typecheck and build passed. The browser suite passed 18 of 18. The U2 capture covered 48 route and viewport pairs with no serious axe findings and no overflow at 390px (`userly-redesign/evidence/u2/`).
 
@@ -115,6 +118,14 @@ Pointing at or focusing a step highlights the steps it builds on and feeds, and 
 
 **Verification at U3.** 89 unit tests (including `study-brief.test.ts`), typecheck and build passed. The browser suite passed 19 of 19, including `studio-workspace.spec.ts`, which frames a study from the brief, checks focus moves to the inspector, finds no axe violations and confirms no service calls. The Studio was walked at 1280px and 390px on `localhost:5173`; on phones, selecting a fact now scrolls the inspector into view.
 
+## Agent interview (A3, `feat/2.0-agent-interview`)
+
+**Conversation.** `#studio/interview[/<stage>]` is a new Studio tab. Home's primary action is *Start a new project*, which opens it. Without a session, it offers the connect form with *Create a synthetic fixture* preselected. A phase rail shows all six phases, each with a settled meter. The conversation (typed answers, tappable suggestions, *Suggest for me* and *Skip*) sits on the left. The phase brief fills in live on the right, built from the stage document's sections. Each key appears once, *Assumed* and *from <phase>* are marked, and a fact settles in once when it is written. A phase with no turns opens with the interviewer's first question.
+
+**Backflow.** When a later phase changes an earlier phase's settled answer, the turn says it is *flagged* for that phase. The key reads *update pending* in both briefs. The earlier phase glows amber on the rail. The first time, the rail and the proposal card also show *↖ updated*, until that phase is opened. After that the phase only glows. *Accept update* or *Keep current* resolves the update, and a calm dot remains. The glow arrives once and then holds still. Turn and tag motion is transform-only, so text never drops below AA while it animates (axe caught this during the build).
+
+**Verification.** 155 unit tests (including `interview-ui.test.ts`), typecheck and build passed. The browser suite passed 31, including `interview.spec.ts` (new project → answer → suggestion → brain dump → PMF change → arrow once → glow → accept → dot, axe-clean, plus a phone-width run without horizontal scrolling). The running app was inspected at 1360px and 390px.
+
 ## Known gaps (cannot be built honestly yet)
 
 | Gap | Why | Owner |
@@ -123,7 +134,7 @@ Pointing at or focusing a step highlights the steps it builds on and feeds, and 
 | No outcome data | Nothing records approval, delivery or measurement, so Product impact shows those stages as *Not recorded* with the missing system named | Backend (workflow review, delivery tracker, analytics) |
 | One browser project | Switching between several draft projects needs a storage migration contract | Workflow contracts |
 | Artifacts cannot be edited line by line | Drafts are generated deterministically from the brief, and their input key is their provenance. Editing the inputs creates a new version, which keeps the trace honest | By design |
-| No conversational collaborator outside documentation stages | The Studio brief asks deterministic questions. A model-backed conversation needs an approved provider; it is not simulated | Approval needed |
+| No conversational collaborator outside documentation stages | Resolved by the agent interview (A1–A3). It uses Claude when credentials are set and the scripted interviewer otherwise, and says which | Done |
 | No live model | No provider is bundled; documentation stages run on deterministic templates | Approval needed for `@anthropic-ai/sdk` |
 | Research intake is still one long form | The Studio brief is now the main path; the full form remains under Research intake for survey sizing and methods | Kept by design |
 | Credential entry by hand | There is no sign-in flow; session tokens are held in memory | Backend |
@@ -136,3 +147,11 @@ The redesign plan is complete. Next work depends on capabilities outside the fro
 2. Review, delivery and analytics records, so approval, delivery and measurement stop being *Not recorded*.
 3. A storage migration contract for several browser projects and a multi-project Home.
 4. An approved model provider, if the Studio is to hold a model-backed conversation alongside its deterministic guidance.
+
+## Agent interview voice (A4)
+
+A microphone button sits beside *Send*. With on-device speech, words appear in the answer box as they are heard. Pressing stop leaves them there to review, and sending records a `voice` turn marked *Spoken*. Without on-device speech, a recording is transcribed by the workflow service when Deepgram is configured. With neither, the button is not shown. Listening is shown by a filled, ringed button and a status line. Nothing pulses. Verified by 161 unit tests and 33 browser tests, which use a deterministic fake recognizer. No real microphone or Deepgram call was used.
+
+## Agent interview: connect tools (A6)
+
+*Connect tools* is the last stop on the phase rail. Its cards (GitHub, Linear, Notion, Figma, Typeform, Maze, Dovetail and Slack) say what connecting would bring in and what could be drafted, with an expandable preview built from the interview. Research tools carry the participant-data consent note, missing answers link to their phase, and everything reads *Not connected*. The cards use tokens only and the page is axe-clean, with no horizontal overflow at 390px. Verified by 165 unit tests and 35 browser tests. Inspected at 1360px.

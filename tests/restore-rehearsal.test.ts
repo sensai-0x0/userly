@@ -79,7 +79,8 @@ test('a consistent snapshot of the live workflow database restores every compone
   copier.close();
   assert.deepEqual(components(restored), before, 'schema versions are identical after restore');
   // Every component that writes to the file, including the workflow store (v1.1 phase 2) and outcomes (v1.1 phase 6).
-  assert.deepEqual(before, { documents: 1, domain_outbox: 1, graph_checkpoints: 1, llm_invocations: 2, outcomes: 1, workflow: 1 });
+  // documents 2: agent interview turns and proposals (stage-sqlite-store migration 2).
+  assert.deepEqual(before, { documents: 2, domain_outbox: 1, graph_checkpoints: 1, llm_invocations: 2, outcomes: 1, workflow: 1 });
 
   const restoredProjects = new SqliteStore(restored);
   const restoredOutbox = new SqliteEventOutbox(restored);

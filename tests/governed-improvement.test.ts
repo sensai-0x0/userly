@@ -94,6 +94,7 @@ test('trace records are metadata only and readable by operators and reviewers al
   const attempts = [{
     taskId: '11111111-1111-4111-8111-111111111111', attemptId: '22222222-2222-4222-8222-222222222222', traceId: null,
     status: 'succeeded' as const, durationMs: 10, usageStatus: 'not_incurred' as const, failure: null, runId: 'run_fixture01',
+    taskKind: 'repair_document_sections' as const,
     route: { provider: 'mock' as const, model: 'scripted-v1', profileId: 'fast' as const, transport: 'mock' as const },
     prompt: 'secret prompt text',
   }];

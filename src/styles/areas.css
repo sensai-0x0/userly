@@ -7,6 +7,11 @@
 .area-tabs a[aria-current="page"] { color: var(--accent-strong); background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-weight: 600; }
 .area-tabs a[aria-current="page"] > svg { color: var(--accent); }
 .area-hint { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+.segmented button { min-height: 34px; padding: 4px 12px; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--ink-2); background: transparent; font-size: var(--text-sm); font-weight: 500; }
+.segmented button:hover:not(:disabled) { color: var(--ink); border-color: transparent; background: var(--surface); }
+.segmented button[aria-pressed="true"] { color: var(--accent-strong); border-color: var(--line); background: var(--surface); font-weight: 600; }
+.appearance-card .area-note { margin: 10px 0 0; }
 .area-page { display: grid; gap: 18px; max-width: 1040px; }
 .area-subhead { margin: 8px 0 10px; font-size: var(--text-lg); }
 .area-note { margin: -4px 0 10px; color: var(--muted); font-size: var(--text-sm); }

@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { tokenDigest } from '../../../server/auth.ts';
 import { createWorkflowServer } from '../../../server/http.ts';
+import { InterviewService } from '../../../server/interview-service.ts';
 import { WorkflowRunner } from '../../../server/runner.ts';
 import { SqliteStore } from '../../../server/sqlite-store.ts';
 import { StageService } from '../../../server/stage-service.ts';
@@ -24,7 +25,10 @@ const principals = [
 ];
 // Outcome measurements use the in-memory store, as the server wires the SQLite one (v1.1 FE-05).
 const outcomes = new OutcomeService({ store: new MemoryOutcomeStore(), runner });
-const workflow = createWorkflowServer(runner, [...principals, ...llmFixturePrincipals], null, stages, undefined, null, null, { outcomes });
+// The interview runs on the deterministic scripted interviewer: no model is ever called in tests.
+const interview = new InterviewService({ stages, primary: null, turnsPerMinute: 600 });
+const workflow = createWorkflowServer(runner, [...principals, ...llmFixturePrincipals], null, stages,
+  undefined, null, null, { outcomes }, interview);
 const listener = await createLlmFixtureListener(runner, store, (request, response) => {
   workflow.emit('request', request, response);
 });

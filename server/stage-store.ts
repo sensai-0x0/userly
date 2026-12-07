@@ -6,6 +6,7 @@ import type { ContextItem } from '../src/workflow/context.ts';
 import type { DocumentRevision } from '../src/workflow/documents.ts';
 import type { ExecutionRecord, StageExecution } from '../src/workflow/execution.ts';
 import type { LifecycleStage } from '../src/workflow/lifecycle.ts';
+import type { InterviewProposal, InterviewTurn } from '../src/workflow/interview.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
 import { hold } from './errors.ts';
 
@@ -23,6 +24,10 @@ export interface StageBatch {
   context?: readonly ContextItem[];
   approval?: Approval;
   command?: StoredCommand;
+  /** Interview turns: append-only, unique by sequence within a project. */
+  turns?: readonly InterviewTurn[];
+  /** Interview proposal versions: append-only, unique by (id, version). */
+  proposals?: readonly InterviewProposal[];
   modelTaskId?: string;
   checkpoint?: { contextVersion: number; upstream: ReadonlyMap<LifecycleStage, number> };
 }
@@ -37,6 +42,10 @@ export interface StageStore {
   listContext(projectId: string): Promise<ContextItem[]>;
   approvedRevision(projectId: string, stage: LifecycleStage): Promise<number | null>;
   findCommand(projectId: string, key: string): Promise<StoredCommand | null>;
+  /** The newest `limit` interview turns, oldest first, optionally for one stage. */
+  listTurns(projectId: string, limit: number, stage?: LifecycleStage): Promise<InterviewTurn[]>;
+  /** Every interview proposal version, oldest first. */
+  listProposals(projectId: string): Promise<InterviewProposal[]>;
   apply(projectId: string, batch: StageBatch): Promise<void>;
   close(): Promise<void>;
 }
@@ -61,6 +70,8 @@ export class MemoryStageStore implements StageStore {
   #context: ContextItem[] = [];
   #approvals: Approval[] = [];
   #commands = new Map<string, StoredCommand>();
+  #turns: InterviewTurn[] = [];
+  #proposals: InterviewProposal[] = [];
 
   async listExecutions(projectId: string) {
     return structuredClone([...this.#executions.values()].filter((item) => item.projectId === projectId));
@@ -100,6 +111,14 @@ export class MemoryStageStore implements StageStore {
     return command ? structuredClone(command) : null;
   }
 
+  async listTurns(projectId: string, limit: number, stage?: LifecycleStage) {
+    return structuredClone(this.#turns.filter((item) => item.projectId === projectId && (!stage || item.stage === stage)).slice(-limit));
+  }
+
+  async listProposals(projectId: string) {
+    return structuredClone(this.#proposals.filter((item) => item.projectId === projectId));
+  }
+
   async apply(projectId: string, batch: StageBatch) {
     if (batch.modelTaskId) throw new Error('Model runs require the shared SQLite store.');
     if (batch.checkpoint) {
@@ -133,6 +152,14 @@ export class MemoryStageStore implements StageStore {
         hold('APPROVAL_TARGET_CHANGED', 'The finished stage changed before approval. Reload the current revision.');
       }
     }
+    for (const turn of batch.turns ?? []) {
+      if (this.#turns.some((other) => other.projectId === projectId && other.seq === turn.seq)) stageConflict();
+    }
+    for (const proposal of batch.proposals ?? []) {
+      if (this.#proposals.some((other) => other.projectId === projectId && other.id === proposal.id && other.version === proposal.version)) {
+        stageConflict();
+      }
+    }
     if (batch.command && this.#commands.has(projectId + '/' + batch.command.key)) {
       hold('IDEMPOTENCY_CONFLICT', 'This idempotency key was already used.', [batch.command.key]);
     }
@@ -145,6 +172,8 @@ export class MemoryStageStore implements StageStore {
     this.#context.push(...structuredClone([...(batch.context ?? [])]));
     if (batch.approval) this.#approvals.push({ ...batch.approval });
     if (batch.command) this.#commands.set(projectId + '/' + batch.command.key, structuredClone(batch.command));
+    this.#turns.push(...structuredClone([...(batch.turns ?? [])]));
+    this.#proposals.push(...structuredClone([...(batch.proposals ?? [])]));
   }
 
   async close() {}

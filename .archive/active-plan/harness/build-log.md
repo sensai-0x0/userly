@@ -532,5 +532,5 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 ## 2026-12-08 / Claude / Merge v1.1 frontend into `develop`
 
-- Merged `feat/2.0-frontend` (`9a54905`) into `develop` (`4c3a7fd`). Only the build log conflicted (GC-0013).
-- Observed on Node 24.7: `bun run test` passed 390. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 51 and skipped 1 opt-in case. `api/` passed 92, and `contract:check` matched 33 paths. The contract and OpenAPI exports passed, and `bun run build` passed.
+- Merged `feat/2.0-frontend` (`9a54905`) into `develop`, first at `4c3a7fd`, then again over PR #27 at `80094ef` (agent interview and light and dark themes). Conflicts kept both sides (GC-0013). Added a dark-theme axe test for the recorded trace.
+- Observed on Node 24.7: `bun run test` passed 451. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 64 and skipped 1 opt-in case. `api/` passed 92, and `contract:check` matched 33 paths. The contract and OpenAPI exports passed, and `bun run build` passed.

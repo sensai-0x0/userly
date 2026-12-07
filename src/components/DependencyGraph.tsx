@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import cytoscape, { type Core, type ElementDefinition } from 'cytoscape';
 import { githubFileUrl } from '@src/research/repository';
 import { currentSnapshot, draftKey, draftTypes, type Workspace } from '@src/research/workspace';
+import { useDocumentTheme } from './ui/useDocumentTheme';
 
 interface GraphItem {
   id: string;
@@ -41,9 +42,12 @@ export function DependencyGraph({ state }: { state: Workspace }) {
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
   itemsRef.current = items;
   const model = JSON.stringify(items);
+  const theme = useDocumentTheme();
 
   useEffect(() => {
     if (!container.current) return;
+    const tokens = getComputedStyle(document.documentElement);
+    const token = (name: string) => tokens.getPropertyValue(name).trim();
     const nodes = itemsRef.current;
     const elements: ElementDefinition[] = [
       ...nodes.map((node) => ({ data: { id: node.id, label: node.kind }, classes: node.status === 'Missing' ? 'missing' : '' })),
@@ -55,16 +59,16 @@ export function DependencyGraph({ state }: { state: Workspace }) {
       container: container.current, elements, autoungrabify: true, userZoomingEnabled: false, minZoom: 0.2, maxZoom: 4,
       layout: { name: 'grid', rows: 2, padding: 20 },
       style: [
-        { selector: 'node', style: { label: 'data(label)', 'background-color': '#dcebe8', 'border-color': '#0f5a58', 'border-width': 1, color: '#0a3f3e', width: 84, height: 36, shape: 'round-rectangle', 'font-size': 11, 'font-weight': 600, 'text-valign': 'center', 'text-halign': 'center' } },
-        { selector: 'node.missing', style: { 'background-color': '#f6f6f3', 'border-color': '#8a8b85', 'border-style': 'dashed', 'border-width': 1, color: '#5c5d58' } },
-        { selector: 'node:selected', style: { 'border-width': 2, 'border-color': '#0a3f3e' } },
-        { selector: 'edge', style: { width: 1.5, 'line-color': '#9a9b94', 'line-style': 'dashed', 'target-arrow-color': '#9a9b94', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier' } },
+        { selector: 'node', style: { label: 'data(label)', 'background-color': token('--accent-soft'), 'border-color': token('--accent'), 'border-width': 1, color: token('--accent-strong'), width: 84, height: 36, shape: 'round-rectangle', 'font-size': 11, 'font-weight': 600, 'text-valign': 'center', 'text-halign': 'center' } },
+        { selector: 'node.missing', style: { 'background-color': token('--surface-sunk'), 'border-color': token('--line-input'), 'border-style': 'dashed', 'border-width': 1, color: token('--muted') } },
+        { selector: 'node:selected', style: { 'border-width': 2, 'border-color': token('--accent-strong') } },
+        { selector: 'edge', style: { width: 1.5, 'line-color': token('--line-strong'), 'line-style': 'dashed', 'target-arrow-color': token('--line-strong'), 'target-arrow-shape': 'triangle', 'curve-style': 'bezier' } },
       ],
     });
     visual.current = graph;
     graph.on('tap', 'node', (event) => setSelectedId(event.target.id()));
     return () => { visual.current = null; graph.destroy(); };
-  }, [model]);
+  }, [model, theme]);
 
   function zoom(scale: number) {
     const graph = visual.current;

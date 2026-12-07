@@ -50,6 +50,17 @@ test('a saved view opens every step and is remembered in this browser', async ({
   expect(stored).toBe('{"openAllSteps":true}');
 });
 
+test('the recorded trace passes axe in the system dark theme with every step open', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/#impact');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByLabel('Preview a synthetic fixture').selectOption('intent-revised');
+  await page.getByLabel('Open every step (remembered in this browser)').check();
+  await expect(page.locator('.recorded-invalidation')).toBeVisible();
+  const results = await new AxeBuilder({ page }).include('#workspace-content').analyze();
+  expect(results.violations.map(({ id }) => id)).toEqual([]);
+});
+
 test('a deep link opens and focuses one recorded step', async ({ page }) => {
   await page.goto('/#impact/trace/evidence');
   await page.getByLabel('Preview a synthetic fixture').selectOption('empty');

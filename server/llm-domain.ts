@@ -22,15 +22,18 @@ export const invocationOwner = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('stage_run'), id: runIdSchema, stage: lifecycleStage }),
   z.strictObject({ kind: z.literal('assistance'), id: z.uuid() }),
   z.strictObject({ kind: z.literal('research_job'), id: z.uuid() }),
+  // One agent-interview turn (docs/design/agent-interview). Fixture projects only, behind its own transfer approval.
+  z.strictObject({ kind: z.literal('interview'), id: z.uuid(), stage: lifecycleStage }),
 ]);
 
 const tasksByOwner = {
   stage_run: [...runOperations, 'repair_document_sections'],
   assistance: ['suggest_actions'],
   research_job: ['synthesize_evidence', 'evaluate_synthesis'],
+  interview: ['interview_turn'],
 } as const;
 
-export const taskKind = z.enum([...tasksByOwner.stage_run, ...tasksByOwner.assistance, ...tasksByOwner.research_job]);
+export const taskKind = z.enum([...tasksByOwner.stage_run, ...tasksByOwner.assistance, ...tasksByOwner.research_job, ...tasksByOwner.interview]);
 export type TaskKind = z.infer<typeof taskKind>;
 
 export const versionRef = z.strictObject({ id: identifier, revision });

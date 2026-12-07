@@ -146,9 +146,17 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
 - **Result:** root unit 353/353, `api/` 92/92 with the 33-path contract check, both typechecks (including strict `tsconfig.server.json`), contract and OpenAPI exports, and Chrome 39 passed with 1 opt-in skip.
 - **Observation:** `develop`'s build log no longer contains the 2026-12-07 Codex entry "Research engine and runtime ownership", which the merge base had. It was not restored here. The owner should decide whether to restore it.
 
+## 2026-12-08 · Claude · merge `develop` into `feat/2.0-agent-interview`
+
+- **Owner instruction:** merge `develop` and route the interviewer through the gateway, to update LangSmith.
+- **Branches:** `feat/2.0-agent-interview` was built from `feat/2.0-backend` (`4c0b091`), which `develop` already contains. `develop` was at `77f1443` when merged (82 commits ahead of the base). It moved from `f313279` during the work, when PR #18 landed.
+- **Conflicts (10, all resolved by hand):** `package.json` (union of dependencies), `bun.lock` (regenerated from `develop`'s lockfile plus `dotenv`), `server/{http,start,stage-service,stage-store}.ts` (both sides kept; the interview service is a trailing `createWorkflowServer` parameter), `src/research/stage-client.ts` (`develop`'s resumable streams plus per-call timeouts), `tests/browser/support/e2e-api.ts` (fixture listener plus interview), `plans/STATE.md` and the build log (both kept).
+- **No worktree, branch or stash was touched** other than this worktree's own branch.
+
 ### GC-0013 — 2026-12-08 — Claude Code — merge `feat/2.0-frontend` into `develop`
 
 - **Type:** merge, authorised by the owner ("do that and then merge with develop")
 - **Refs:** `develop` `4c3a7fd`, plus `feat/2.0-frontend` `9a54905` (FE-00…FE-07, 8 commits), merged on local branch `merge/2.0-frontend-into-develop`
 - **Action:** One conflict, in the append-only build log. Resolved as `develop`'s file with the 8 frontend entries appended. Every other file merged cleanly, including `develop`'s Bifrost changes alongside the impact routes.
-- **Result:** root unit 390/390, both typechecks, Chrome 51 passed with 1 opt-in skip, `api/` 92/92 with the 33-path contract check, contract and OpenAPI exports, and the production build (main bundle 376.41 kB, impact chunk 41.09 kB).
+- **Result:** root unit 451/451, both typechecks, Chrome 64 passed with 1 opt-in skip, `api/` 92/92 with the 33-path contract check, contract and OpenAPI exports, and the production build (main bundle 379.55 kB, impact chunk 41.09 kB).
+- **Second merge:** PR #27 (agent interview and system-aware light and dark themes) landed while the checks ran, so the latest `develop` (`80094ef`) was merged in before pushing. The conflicts kept both sides: `styles.css` imports both new sheets, the browser test API wires both the outcome service and the interview service, and the design state table, this ledger and the build log keep both entries. A dark-theme axe test now covers the recorded trace.
