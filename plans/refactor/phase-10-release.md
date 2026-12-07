@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| State | **REVIEW: ready for a human release decision.** Engineering verification is complete and green. Promotion to `main` needs explicit human approval; no agent merges or pushes `main` (RD-01). |
+| State | **ACCEPTED: released.** The owner merged release PR #17 (`develop` `77f1443` → `main` `4172d58`) after the verification below. No agent merged or pushed `main`. |
 | Branch | `release/userly-refactor-validation` from `develop` `be122c5` |
 | Environment | Node 24.7.0, Bun 1.3.14, Python 3.11.6, Chrome (Playwright) |
 
@@ -49,6 +49,8 @@
 - **Data:** restore a consistent `VACUUM INTO` snapshot, as rehearsed in `tests/restore-rehearsal.test.ts`. Additive tables can stay in place.
 
 ## Human release decision (recorded evidence)
+
+- **PR #17** (`develop → main`), merged by the repository owner: `main` `4172d58` contains `develop` `77f1443`. At that head, typecheck was clean and the root suite passed 354/354, including PR #18 (RF-00 re-verification) and the `feat/2.0-backend` merge.
 
 On 2026-12-08 the repository owner merged **PR #14 (`develop → main`)**, releasing RF-00 to RF-09 (`main` `101dd83` contains `develop` `be122c5`). RF-10's own additions (the restore rehearsal and this report) are on `develop` and go to `main` through the next owner-approved release PR.
 
