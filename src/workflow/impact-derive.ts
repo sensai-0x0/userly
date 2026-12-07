@@ -55,8 +55,19 @@ function currentTransitions(ctx: Context, step: TraceStep): Placed[] {
     .map((transition) => ({ transition, phase })));
 }
 
-/** Settled: reviewed at its digest, or recorded when the workflow has no separate review for its kind. */
-const isSettled = (artifact: Artifact) => isApproved(artifact) || !reviewable(artifact.kind);
+/**
+ * Settled: reviewed at its digest (or recorded, when the workflow has no separate review for its
+ * kind) and still usable — inputs current and consent valid, as the gate's `usable` requires.
+ */
+const isSettled = (ctx: Context, artifact: Artifact) =>
+  (isApproved(artifact) || !reviewable(artifact.kind)) && usability(ctx, artifact) === 'ok';
+
+/** A review the gate would hold because the artifact under review is no longer usable. */
+function reviewTargetUnusable(ctx: Context, transition: Transition): boolean {
+  if (transition.role !== 'reviewer' || !transition.artifact) return false;
+  const target = latestActive(ctx, transition.artifact);
+  return target === undefined || usability(ctx, target) !== 'ok';
+}
 
 function reviewOf(ctx: Context, artifact: Artifact): ArtifactReference['review'] {
   if (!reviewable(artifact.kind)) return null;
@@ -93,6 +104,9 @@ function unavailableReason(ctx: Context, transition: Transition): string | null 
   if (ctx.role !== transition.role) return transition.role === 'reviewer' ? 'Needs an independent human reviewer.' : 'Needs an author.';
   const missing = (transition.needs ?? []).filter((kind) => !needMet(ctx, kind));
   if (missing.length) return 'Needs a reviewed, current ' + missing.map(kindLabel).join(', ') + '.';
+  if (reviewTargetUnusable(ctx, transition)) {
+    return 'The artifact relies on superseded inputs or consent that is no longer current, so the gate would hold this review.';
+  }
   return null;
 }
 
@@ -108,7 +122,7 @@ function actionsOf(ctx: Context, step: TraceStep): AvailableAction[] {
 
 /** Role-agnostic: could anyone with the right role move this step forward now? */
 const canProceed = (ctx: Context, transition: Transition) =>
-  !transition.external && (transition.needs ?? []).every((kind) => needMet(ctx, kind));
+  !transition.external && (transition.needs ?? []).every((kind) => needMet(ctx, kind)) && !reviewTargetUnusable(ctx, transition);
 
 function waitingBlockers(ctx: Context, step: TraceStep, kind: ArtifactKind): Blocker[] {
   const writer = artifactWriter(kind);
@@ -155,11 +169,13 @@ function blockersOf(ctx: Context, step: TraceStep, active: readonly Artifact[], 
 function executionOf(ctx: Context, step: TraceStep, active: readonly Artifact[]): [ExecutionState, string] {
   if (!active.length) return ['INACTIVE', 'Nothing is recorded on this step yet.'];
   const kinds: readonly ArtifactKind[] = stepDefinitions[step].kinds;
-  const complete = kinds.every((kind) => active.some((item) => item.kind === kind && isSettled(item)));
+  const complete = kinds.every((kind) => active.some((item) => item.kind === kind && isSettled(ctx, item)));
   if (complete && stepDefinitions[step].requiresMeasurement && !ctx.measurements.length) {
     return ['ACTIVE', 'The plan is reviewed, but no measurements are recorded.'];
   }
-  if (complete && active.every(isSettled)) return ['FINISHED', 'Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.'];
+  if (complete && active.every((item) => isSettled(ctx, item))) {
+    return ['FINISHED', 'Every artifact on this step is recorded, reviewed where the workflow reviews it, and still usable.'];
+  }
   return ['ACTIVE', 'Some artifacts on this step are recorded and others are still open.'];
 }
 

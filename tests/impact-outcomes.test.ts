@@ -11,7 +11,8 @@ import test from 'node:test';
 import { tokenDigest, type Principal } from '../server/auth.ts';
 import { createWorkflowServer } from '../server/http.ts';
 import { buildScenarios, fixtureAuthor, fixtureClock, fixtureProjectId, fixtureReviewer } from '../server/impact-fixtures.ts';
-import { MemoryOutcomeStore, SqliteOutcomeStore, outcomeMigrations } from '../server/outcome-store.ts';
+import { MemoryOutcomeStore } from '../server/outcome-store.ts';
+import { SqliteOutcomeStore, outcomeMigrations } from '../server/outcome-sqlite-store.ts';
 import { OutcomeService } from '../server/outcomes.ts';
 import { WorkflowRunner } from '../server/runner.ts';
 import { MemoryStore } from '../server/store.ts';
@@ -25,7 +26,7 @@ const scenarios = await buildScenarios();
 const delivered = scenarios.find(({ name }) => name === 'delivered')!.project;
 const measurement = (overrides: Record<string, unknown> = {}) => ({
   key: 'completion-week-1', metric: 'Completion', value: 1,
-  period: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-08T00:00:00.000Z' },
+  period: { from: '2025-12-25T00:00:00.000Z', to: '2026-01-01T00:00:00.000Z' },
   source: 'fixture', limitations: ['Synthetic fixture count'], ...overrides,
 });
 
@@ -74,16 +75,27 @@ test('a measurement that misses the target contradicts the expected outcome', as
   assert.equal(outcomeNode(delivered, view.measurements).evidenceSupport, 'CONTRADICTORY');
 });
 
-test('a causal claim needs a reviewed controlled comparison in the same project', async () => {
-  const { outcomes } = await service();
+test('causal claims are refused because no workflow-3 record captures a controlled comparison', async () => {
+  const { outcomes, store } = await service();
   await assert.rejects(outcomes.record(fixtureAuthor, fixtureProjectId, measurement({ attribution: 'controlled_comparison' })),
     { code: 'INVALID_CONTRACT' });
-  await assert.rejects(outcomes.record(fixtureAuthor, fixtureProjectId, measurement({ attribution: 'controlled_comparison', comparisonRef: 'not-an-artifact' })),
-    { code: 'COMPARISON_NOT_FOUND' });
   const readout = delivered.artifacts.find(({ kind, supersededBy }) => kind === 'usability_readout' && supersededBy === undefined)!;
-  const record = await outcomes.record(fixtureAuthor, fixtureProjectId, measurement({ attribution: 'controlled_comparison', comparisonRef: readout.id }));
-  assert.equal(record.comparisonRef, readout.id);
-  assert.match((await outcomes.view(fixtureAuthor, fixtureProjectId)).claim, /controlled comparison/i);
+  await assert.rejects(outcomes.record(fixtureAuthor, fixtureProjectId, measurement({ attribution: 'controlled_comparison', comparisonRef: readout.id })),
+    { code: 'COMPARISON_UNSUPPORTED' });
+  assert.deepEqual(await store.list(fixtureProjectId), []);
+  const stored = { ...(await outcomes.record(fixtureAuthor, fixtureProjectId, measurement())), attribution: 'controlled_comparison' as const, comparisonRef: readout.id };
+  assert.match(outcomeView(delivered, [stored]).claim, /association with the change, not cause/, 'even a stored causal attribution reads as association');
+});
+
+test('outcome payload values and future-dated measurements are refused', async () => {
+  const { outcomes } = await service();
+  await assert.rejects(outcomes.record(fixtureAuthor, fixtureProjectId, measurement({ period: { from: '2026-01-01T00:00:00.000Z', to: '2026-02-01T00:00:00.000Z' } })),
+    { code: 'PERIOD_IN_FUTURE' });
+  const operator: Principal = { ...fixtureAuthor, id: 'operator', role: 'operator' };
+  await assert.rejects(outcomes.view(operator, fixtureProjectId), { code: 'ROLE_DENIED' });
+  const research = await service({ ...delivered, mode: 'research' });
+  await assert.rejects(research.outcomes.view(fixtureAuthor, fixtureProjectId), { code: 'PAYLOAD_UNAVAILABLE' });
+  assert.equal((await outcomes.view(fixtureReviewer, fixtureProjectId)).status, 'NO_MEASUREMENTS');
 });
 
 test('only fixture authors record measurements; retries are idempotent and key reuse is refused', async () => {

@@ -13,7 +13,7 @@ import { block, hold, notFound, parse } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
 import { impactStepDetail } from './impact.ts';
 import { runIntelligence } from './impact-intelligence.ts';
-import type { OutcomeService } from './outcomes.ts';
+import { requirePayloadAccess, type OutcomeService } from './outcomes.ts';
 import type { WorkflowRunner } from './runner.ts';
 import type { StageService } from './stage-service.ts';
 
@@ -61,7 +61,11 @@ async function readModel(deps: ImpactRouteDeps, principal: Principal, parts: rea
   const [id, , sub, artifactId, view] = parts;
   const load = async () => (await deps.runner.impact(principal, id)).project;
   if (parts.length === 3 && sub === 'relationships') return relationships(await load());
-  if (parts.length === 3 && sub === 'delivery') return deliveryRecords(await load());
+  if (parts.length === 3 && sub === 'delivery') {
+    const project = await load();
+    requirePayloadAccess(principal, project.mode);
+    return deliveryRecords(project);
+  }
   if (parts.length === 3 && sub === 'outcomes') return outcomesOf(deps).view(principal, id);
   if (parts.length === 5 && sub === 'artifacts' && (view === 'changes' || view === 'affected')) {
     const project = await load();

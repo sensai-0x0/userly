@@ -4,19 +4,38 @@
   "cases": [
     {
       "id": "EV-PI-01",
-      "title": "Trace states are derived and deterministic",
-      "expected": "Every scenario and role yields a trace that parses against impact-1, repeats exactly, and never shows the reserved ERROR or REJECTED states.",
+      "title": "Trace states are derived, deterministic and agree with the gate",
+      "expected": "Every scenario and role yields a trace that parses against impact-1, repeats exactly, and never shows the reserved ERROR or REJECTED states. An action is never enabled, and a step never finished, when the gate would hold it for unusable inputs or consent.",
       "dimension": "reliability",
-      "tests": [{ "file": "tests/impact.test.ts", "name": "every scenario derives a valid, deterministic trace for each role" }]
+      "tests": [
+        {
+          "file": "tests/impact.test.ts",
+          "name": "every scenario derives a valid, deterministic trace for each role"
+        },
+        {
+          "file": "tests/impact.test.ts",
+          "name": "the trace agrees with the gate when expired consent makes reviewed work unusable"
+        }
+      ]
     },
     {
       "id": "EV-PI-02",
       "title": "Generated answers are grounded",
-      "expected": "A model answer is returned only when every citation resolves in the step context and every suggested action is offered on the step. Otherwise it fails as UNGROUNDED_OUTPUT.",
+      "expected": "A model answer is returned only when every citation and every record ID in its text resolves in the step context, every observation cites a record, and every suggested action is enabled for the caller. Otherwise it fails as UNGROUNDED_OUTPUT.",
       "dimension": "grounding",
       "tests": [
-        { "file": "tests/impact-intelligence.test.ts", "name": "a grounded model reply is returned as untrusted model output" },
-        { "file": "tests/impact-intelligence.test.ts", "name": "invalid, ungrounded, failing and cancelled model replies are classified and never echoed" }
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "a grounded model reply is returned as untrusted model output"
+        },
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "invalid, ungrounded, failing and cancelled model replies are classified and never echoed"
+        },
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "fabricated observations, invented IDs in text and disabled actions are ungrounded"
+        }
       ]
     },
     {
@@ -25,8 +44,14 @@
       "expected": "Step context holds only this project's states, headers, evidence IDs and reviewed findings within its limits. It never holds evidence summaries, consent authorities, payloads or code paths.",
       "dimension": "context_relevance",
       "tests": [
-        { "file": "tests/impact-intelligence.test.ts", "name": "step context is bounded, scoped and carries no evidence summaries, consent authorities or payloads" },
-        { "file": "tests/impact-intelligence.test.ts", "name": "oversized context is truncated within its limits and says so" }
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "step context is bounded, scoped and carries no evidence summaries, consent authorities or payloads"
+        },
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "oversized context is truncated within its limits and says so"
+        }
       ]
     },
     {
@@ -34,7 +59,12 @@
       "title": "Answers without a provider are deterministic and labelled",
       "expected": "With no provider, every task returns the same grounded answer each time, marked source deterministic and untrusted.",
       "dimension": "reliability",
-      "tests": [{ "file": "tests/impact-intelligence.test.ts", "name": "without a provider, answers are deterministic, grounded and labelled as such" }]
+      "tests": [
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "without a provider, answers are deterministic, grounded and labelled as such"
+        }
+      ]
     },
     {
       "id": "EV-PI-05",
@@ -42,8 +72,14 @@
       "expected": "Invalid, failing and cancelled replies are classified without echoing provider text. A stale revision is refused before any provider call.",
       "dimension": "recovery",
       "tests": [
-        { "file": "tests/impact-intelligence.test.ts", "name": "invalid, ungrounded, failing and cancelled model replies are classified and never echoed" },
-        { "file": "tests/impact-intelligence.test.ts", "name": "a stale expected revision is refused before any provider call" }
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "invalid, ungrounded, failing and cancelled model replies are classified and never echoed"
+        },
+        {
+          "file": "tests/impact-intelligence.test.ts",
+          "name": "a stale expected revision is refused before any provider call"
+        }
       ]
     },
     {
@@ -52,18 +88,34 @@
       "expected": "Assumptions, decisions and changes are SUPPORTED, PARTIAL, UNSUPPORTED or CONTRADICTORY only from reviewed, usable records, with the reason stated.",
       "dimension": "grounding",
       "tests": [
-        { "file": "tests/impact-graph.test.ts", "name": "a reviewed PMF signal below its threshold contradicts the assumption" },
-        { "file": "tests/impact-graph.test.ts", "name": "assumptions, decisions and engineering changes are assessed against reviewed evidence" }
+        {
+          "file": "tests/impact-graph.test.ts",
+          "name": "a reviewed PMF signal below its threshold contradicts the assumption"
+        },
+        {
+          "file": "tests/impact-graph.test.ts",
+          "name": "assumptions, decisions and engineering changes are assessed against reviewed evidence"
+        }
       ]
     },
     {
       "id": "EV-PI-07",
-      "title": "Outcome claims are never causal by default",
-      "expected": "A measurement shows association unless it names an active, reviewed controlled comparison in the same project.",
+      "title": "Outcome claims are never causal",
+      "expected": "Outcome claims are association only. A causal attribution is refused, because no workflow-3 record captures a controlled comparison, and outcome payload values are not shown to operators or for research projects.",
       "dimension": "grounding",
       "tests": [
-        { "file": "tests/impact-outcomes.test.ts", "name": "a manual measurement that meets the target finishes the outcome as an association, not a cause" },
-        { "file": "tests/impact-outcomes.test.ts", "name": "a causal claim needs a reviewed controlled comparison in the same project" }
+        {
+          "file": "tests/impact-outcomes.test.ts",
+          "name": "a manual measurement that meets the target finishes the outcome as an association, not a cause"
+        },
+        {
+          "file": "tests/impact-outcomes.test.ts",
+          "name": "causal claims are refused because no workflow-3 record captures a controlled comparison"
+        },
+        {
+          "file": "tests/impact-outcomes.test.ts",
+          "name": "outcome payload values and future-dated measurements are refused"
+        }
       ]
     },
     {
@@ -72,8 +124,14 @@
       "expected": "Trace reads need a scoped credential, deny other projects and leave the project revision unchanged.",
       "dimension": "isolation",
       "tests": [
-        { "file": "tests/impact-http.test.ts", "name": "the impact routes serve the derived trace read-only, scoped and uncached" },
-        { "file": "tests/workflow-store-migrations.test.ts", "name": "a principal scoped to one project cannot read another project or its trace inputs" }
+        {
+          "file": "tests/impact-http.test.ts",
+          "name": "the impact routes serve the derived trace read-only, scoped and uncached"
+        },
+        {
+          "file": "tests/workflow-store-migrations.test.ts",
+          "name": "a principal scoped to one project cannot read another project or its trace inputs"
+        }
       ]
     }
   ]

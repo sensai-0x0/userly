@@ -1,14 +1,13 @@
 // Outcome measurements (outcome-1, BE-M11). Stored outside the workflow-3 project body, like the
-// documentation tables (ADR 0003 D-2). A measurement shows association with a change unless it
-// names a reviewed controlled comparison. No analytics source is connected: values are entered
-// manually or come from synthetic fixtures.
+// documentation tables (ADR 0003 D-2). A measurement shows association with a change, never cause:
+// no workflow-3 record captures a controlled comparison. No analytics source is connected: values
+// are entered manually or come from synthetic fixtures.
 import { z } from 'zod';
 import { identifier, items, label, type ArtifactData } from './artifacts.ts';
 import type { Project } from './contracts.ts';
 import { isActive, isApproved } from './impact-records.ts';
 
 export const outcomeContractVersion = 'outcome-1';
-export const comparisonKinds = ['pmf_readout', 'usability_readout'] as const;
 
 export const measurementInput = z.strictObject({
   /** Idempotency key, unique per project. */
@@ -18,8 +17,11 @@ export const measurementInput = z.strictObject({
   period: z.strictObject({ from: z.iso.datetime(), to: z.iso.datetime() })
     .refine(({ from, to }) => Date.parse(from) < Date.parse(to), 'The period must end after it starts'),
   source: z.enum(['manual', 'fixture']),
+  /**
+   * `controlled_comparison` is reserved: no workflow-3 artifact records a control, so the service
+   * refuses it (COMPARISON_UNSUPPORTED) until a contract that records controls exists (BE-L06).
+   */
   attribution: z.enum(['association', 'controlled_comparison']).default('association'),
-  /** A reviewed readout that compared against a control. Required for a causal reading. */
   comparisonRef: identifier.optional(),
   limitations: items,
 }).refine((input) => input.attribution !== 'controlled_comparison' || input.comparisonRef !== undefined,
@@ -84,14 +86,7 @@ export function outcomeView(project: Project, measurements: readonly OutcomeMeas
   const latest = latestFor(measurements, target.metric);
   if (!latest) return { ...base, status: 'NO_MEASUREMENTS', claim: 'No measurement of ' + target.metric + ' is recorded.' };
   const met = target.direction === 'at_least' ? latest.value >= target.threshold : latest.value <= target.threshold;
-  const claim = latest.attribution === 'controlled_comparison'
-    ? 'A reviewed controlled comparison (' + latest.comparisonRef + ') supports a causal reading of this measurement.'
-    : association;
-  return { ...base, status: met ? 'MET' : 'NOT_MET', claim: (met ? 'The latest value meets the target. ' : 'The latest value misses the target. ') + claim };
-}
-
-/** A comparison must be an active, reviewed readout of this project. */
-export function isValidComparison(project: Project, ref: string): boolean {
-  const kinds: readonly string[] = comparisonKinds;
-  return project.artifacts.some((item) => item.id === ref && kinds.includes(item.kind) && isActive(item) && isApproved(item));
+  // Always association: no workflow-3 artifact records a control group, so nothing here can carry a
+  // causal reading. A stored causal attribution would still be reported as association.
+  return { ...base, status: met ? 'MET' : 'NOT_MET', claim: (met ? 'The latest value meets the target. ' : 'The latest value misses the target. ') + association };
 }

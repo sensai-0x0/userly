@@ -9,7 +9,7 @@ import { providerFromEnvironment } from './model-provider.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
 import { StageService } from './stage-service.ts';
 import { SqliteStore } from './sqlite-store.ts';
-import { SqliteOutcomeStore } from './outcome-store.ts';
+import { SqliteOutcomeStore } from './outcome-sqlite-store.ts';
 import { OutcomeService } from './outcomes.ts';
 
 const configPath = process.env.USERLY_PRINCIPALS;

@@ -2,11 +2,16 @@
 // projects record values. Retries with the same key and body return the original record; reusing
 // a key for a different body is refused. Measurements never change the workflow-3 project.
 import { isDeepStrictEqual } from 'node:util';
-import {
-  isValidComparison, measurementInput, outcomeView, type OutcomeMeasurement, type OutcomesView,
-} from '../src/workflow/outcomes.ts';
+import type { Project } from '../src/workflow/contracts.ts';
+import { measurementInput, outcomeView, type OutcomeMeasurement, type OutcomesView } from '../src/workflow/outcomes.ts';
 import type { Principal } from './auth.ts';
 import { block, hold, parse } from './errors.ts';
+
+/** Artifact payload values are for fixture authors and reviewers, as with `revision-targets`. */
+export function requirePayloadAccess(principal: Principal, mode: Project['mode']): void {
+  if (principal.role === 'operator') block('ROLE_DENIED', 'Operator credentials cannot read artifact payload values.');
+  if (mode !== 'fixture') block('PAYLOAD_UNAVAILABLE', 'This service shows artifact payload values only for synthetic fixture projects.');
+}
 import { DuplicateOutcomeKey, type OutcomeStore } from './outcome-store.ts';
 import type { WorkflowRunner } from './runner.ts';
 import { keyConflict } from './store.ts';
@@ -34,8 +39,13 @@ export class OutcomeService {
     return this.#store.list(projectId);
   }
 
+  /**
+   * The outcome view includes the experiment target, which is artifact payload. Like
+   * `revision-targets`, payload values are shown to fixture authors and reviewers only.
+   */
   async view(principal: Principal, projectId: string): Promise<OutcomesView> {
     const { project } = await this.#runner.getProject(principal, projectId);
+    requirePayloadAccess(principal, project.mode);
     return outcomeView(project, await this.#store.list(projectId));
   }
 
@@ -50,11 +60,15 @@ export class OutcomeService {
     };
     const prior = await this.#store.findByKey(projectId, input.key);
     if (prior) return this.#replay(prior, candidate);
-    if (candidate.comparisonRef !== null && !isValidComparison(project, candidate.comparisonRef)) {
-      hold('COMPARISON_NOT_FOUND', 'A controlled comparison must name an active, reviewed readout in this project.', [candidate.comparisonRef]);
+    if (candidate.attribution === 'controlled_comparison') {
+      hold('COMPARISON_UNSUPPORTED', 'No workflow record captures a controlled comparison, so outcomes are recorded as association only.');
+    }
+    const recordedAt = this.#now();
+    if (Date.parse(candidate.period.to) > Date.parse(recordedAt)) {
+      hold('PERIOD_IN_FUTURE', 'A measurement period cannot end after the time it is recorded.');
     }
     try {
-      return await this.#store.append({ ...candidate, recordedAt: this.#now() });
+      return await this.#store.append({ ...candidate, recordedAt });
     } catch (error) {
       if (!(error instanceof DuplicateOutcomeKey)) throw error;
       const raced = await this.#store.findByKey(projectId, input.key);

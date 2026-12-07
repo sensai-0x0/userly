@@ -15,7 +15,10 @@ function assessEvidence(ctx: RecordContext, active: readonly Artifact[]): Assess
   if (usable.length === active.length && kinds.every((kind) => usable.some((item) => item.kind === kind))) {
     return ['SUPPORTED', 'Every readout is reviewed, current and backed by valid consent.'];
   }
-  if (usable.length) return ['PARTIAL', usable.length + ' of ' + kinds.length + ' readout kinds are reviewed and usable.'];
+  if (usable.length) {
+    const covered = kinds.filter((kind) => usable.some((item) => item.kind === kind)).length;
+    return ['PARTIAL', covered + ' of ' + kinds.length + ' readout kinds have a reviewed, usable readout.'];
+  }
   return ['UNSUPPORTED', 'No readout is both reviewed and usable.'];
 }
 
@@ -29,9 +32,10 @@ function assessAssumption(ctx: RecordContext): Assessment {
   const { threshold, direction } = (experiment.data as ArtifactData<'pmf_experiment'>).measure;
   if (observed === null || threshold === null) return ['UNASSESSED', 'The signal or its threshold has no value to compare.'];
   const met = direction === 'at_least' ? observed >= threshold : observed <= threshold;
+  // Values stay out of the reason: the trace is readable by operators, who never see payload values.
   return met
-    ? ['SUPPORTED', 'The reviewed signal (' + observed + ') meets the threshold (' + direction.replace('_', ' ') + ' ' + threshold + ').']
-    : ['CONTRADICTORY', 'The reviewed signal (' + observed + ') misses the threshold (' + direction.replace('_', ' ') + ' ' + threshold + ').'];
+    ? ['SUPPORTED', 'The reviewed signal meets the experiment threshold.']
+    : ['CONTRADICTORY', 'The reviewed signal misses the experiment threshold.'];
 }
 
 /** Each finding counts as supported when every citation resolves to a reviewed, usable readout. */

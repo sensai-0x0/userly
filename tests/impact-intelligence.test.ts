@@ -105,6 +105,21 @@ test('invalid, ungrounded, failing and cancelled model replies are classified an
   assert.equal(failed(cancelled), 'CANCELLED');
 });
 
+test('fabricated observations, invented IDs in text and disabled actions are ungrounded', async () => {
+  const project = projectOf('intent-drafted');
+  const fabricated = { summary: 'Participants struggled.', points: [{
+    statement: 'Seven of eight participants abandoned checkout.', kind: 'observation', cites: ['intent'] }] };
+  assert.equal(failed(await ask(project, 'intent', fakeProvider(async () => fabricated))), 'UNGROUNDED_OUTPUT', 'an observation needs a record');
+  const intent = project.artifacts[0];
+  const inventedId = { summary: 'See session artifact-999.', points: [{ statement: 'Recorded intent.', kind: 'observation', cites: [intent.id] }] };
+  assert.equal(failed(await ask(project, 'intent', fakeProvider(async () => inventedId))), 'UNGROUNDED_OUTPUT', 'IDs in text must resolve');
+  const disabled = { summary: 'Approve it.', points: [{ statement: 'The intent is drafted.', kind: 'observation', cites: [intent.id] }],
+    suggestedActions: [{ action: 'agree_research_direction', step: 'intent' }] };
+  assert.equal(failed(await ask(project, 'intent', fakeProvider(async () => disabled))), 'UNGROUNDED_OUTPUT', 'authors cannot approve');
+  const hypothesis = { summary: 'Possible reason.', points: [{ statement: 'The audience may be too broad.', kind: 'hypothesis', cites: ['intent'] }] };
+  assert.equal((await ask(project, 'intent', fakeProvider(async () => hypothesis))).status, 'complete', 'labelled hypotheses may cite a step');
+});
+
 test('a stale expected revision is refused before any provider call', async () => {
   const project = projectOf('decision-reviewed');
   const provider = fakeProvider(async () => ({}));

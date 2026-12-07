@@ -122,7 +122,7 @@ test('relationship, delivery, change and impact routes are scoped reads with cle
     return body;
   };
   relationshipsResponse.parse(await get('/relationships', 200));
-  deliveryResponse.parse(await get('/delivery', 200));
+  assert.equal((await get('/delivery', 403) as { code: string }).code, 'ROLE_DENIED', 'operators never see payload values');
   const intent = active(project, 'research_intent');
   changesResponse.parse(await get('/artifacts/' + intent.id + '/changes', 200));
   affectedResponse.parse(await get('/artifacts/' + intent.id + '/affected', 200));

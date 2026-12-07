@@ -21,7 +21,7 @@
         "freshness": "CURRENT",
         "integration": "NOT_REQUIRED",
         "because": {
-          "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
+          "execution": "Every artifact on this step is recorded, reviewed where the workflow reviews it, and still usable.",
           "readiness": "Finished. Later steps can build on it.",
           "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "Reviewed at the current digest.",
@@ -59,9 +59,9 @@
         "freshness": "CURRENT",
         "integration": "NOT_REQUIRED",
         "because": {
-          "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
+          "execution": "Every artifact on this step is recorded, reviewed where the workflow reviews it, and still usable.",
           "readiness": "Finished. Later steps can build on it.",
-          "evidenceSupport": "The reviewed signal (0) misses the threshold (at least 1).",
+          "evidenceSupport": "The reviewed signal misses the experiment threshold.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -165,7 +165,7 @@
         "because": {
           "execution": "Some artifacts on this step are recorded and others are still open.",
           "readiness": "Usability research must reach \"sessions approved\" before the usability readout can be recorded.",
-          "evidenceSupport": "2 of 3 readout kinds are reviewed and usable.",
+          "evidenceSupport": "2 of 3 readout kinds have a reviewed, usable readout.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."

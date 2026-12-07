@@ -37,13 +37,35 @@ export const intelligenceResponse = z.discriminatedUnion('status', [
 ]);
 export type IntelligenceResponse = z.infer<typeof intelligenceResponse>;
 
-/** Uncited IDs and suggested actions that the focus step does not offer. Empty means grounded. */
+/** IDs of records (artifacts, evidence, findings, reports) in the context, as opposed to step names. */
+function recordIds(context: ImpactContext): ReadonlySet<string> {
+  return new Set([
+    ...context.artifacts.map(({ id }) => id), ...context.evidence.map(({ id }) => id),
+    ...context.findings.flatMap(({ id, reportId }) => [id, reportId]),
+  ]);
+}
+
+/** Record-shaped tokens in free text: artifact IDs, evidence IDs and measurement IDs. */
+const idLikeToken = /\b(?:artifact-[a-z0-9-]+|E\d{1,9}|m-\d{1,9})\b/g;
+
+/**
+ * Grounding problems; empty means grounded. Every citation and every record-shaped ID in the text
+ * must exist in the context. An observation must cite a record when the context has any (a step
+ * name alone does not support a claim about what happened). Suggested actions must be enabled for
+ * the caller on the focus step.
+ */
 export function groundingProblems(output: IntelligenceOutput, context: ImpactContext): string[] {
   const allowed = citableIds(context);
-  const offered = new Set(context.focus.actions.map(({ action }) => action));
+  const records = recordIds(context);
+  const enabled = new Set(context.focus.actions.filter((item) => item.enabled).map(({ action }) => action));
+  const texts = [output.summary, ...output.points.map(({ statement }) => statement)];
   return [
     ...output.points.flatMap(({ cites }) => cites.filter((id) => !allowed.has(id)).map((id) => 'unknown citation ' + id)),
-    ...output.suggestedActions.filter(({ action, step }) => step !== context.focus.step || !offered.has(action))
+    ...texts.flatMap((text) => [...text.matchAll(idLikeToken)].map(([token]) => token))
+      .filter((token) => !allowed.has(token)).map((token) => 'unknown reference in text ' + token),
+    ...(records.size ? output.points.filter(({ kind, cites }) => kind === 'observation' && !cites.some((id) => records.has(id)))
+      .map(() => 'observation without a cited record') : []),
+    ...output.suggestedActions.filter(({ action, step }) => step !== context.focus.step || !enabled.has(action))
       .map(({ action }) => 'unavailable action ' + action),
   ];
 }
@@ -52,7 +74,8 @@ export function groundingProblems(output: IntelligenceOutput, context: ImpactCon
 export function deterministicAnswer(task: IntelligenceTask, context: ImpactContext): IntelligenceOutput {
   const { focus } = context;
   const own = context.artifacts.filter(({ step }) => step === focus.step).map(({ id }) => id);
-  const cite = [focus.step, ...own].slice(0, 12);
+  // Derived states rest on this step's records, or on the neighbouring records they were derived from.
+  const cite = [focus.step, ...(own.length ? own : [...recordIds(context)])].slice(0, 12);
   if (task === 'explain') {
     return {
       summary: focus.label + ': ' + focus.because.execution,

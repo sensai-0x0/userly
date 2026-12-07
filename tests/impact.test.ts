@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { assessGate } from '../server/gate.ts';
 import { buildScenarios, fixtureClock, type ScenarioName } from '../server/impact-fixtures.ts';
 import { artifactKinds } from '../src/workflow/artifacts.ts';
 import type { Project } from '../src/workflow/contracts.ts';
@@ -125,6 +126,25 @@ test('research-mode projects are read-only here and their evidence source is not
     assert.equal(item.enabled, false);
     assert.match(item.unavailableBecause!, /fixture/);
   }
+});
+
+test('the trace agrees with the gate when expired consent makes reviewed work unusable', () => {
+  const later = '2026-03-01T00:00:00.000Z';
+  const partial = projectOf('evidence-partial');
+  const action = deriveTrace(partial, { now: later, role: 'reviewer' }).nodes.find(({ step }) => step === 'evidence')!
+    .actions.find(({ action: name }) => name === 'review_pmf_signals')!;
+  const pmf = partial.artifacts.find(({ kind, supersededBy }) => kind === 'pmf_readout' && supersededBy === undefined)!;
+  const gate = assessGate(partial, {
+    key: 'consistency', expectedRevision: partial.revision, phase: 'pmf', action: 'review_pmf_signals', inputs: [],
+    data: { artifactId: pmf.id, digest: pmf.digest, rationale: 'Consistency check' },
+  }, { id: 'fixture-reviewer', role: 'reviewer' }, later);
+  assert.equal(gate.status, 'HOLD');
+  assert.equal(action.enabled, false, 'the trace must not enable what the gate holds');
+  assert.match(action.unavailableBecause!, /gate would hold/);
+
+  const decision = deriveTrace(projectOf('decision-reviewed'), { now: later, role: 'author' }).nodes.find(({ step }) => step === 'decision')!;
+  assert.notEqual(decision.execution, 'FINISHED');
+  assert.equal(decision.readiness, 'BLOCKED');
 });
 
 test('expired consent makes otherwise reviewed evidence partial and lists the consent blocker', () => {
