@@ -1,0 +1,2 @@
+Never declare PMF from surveys alone; distinguish behavioural evidence from stated intent.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.

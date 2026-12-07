@@ -1,0 +1,2 @@
+Delegate only bounded implementation tasks; use SUPERVISOR.md for approvals and blockers.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.

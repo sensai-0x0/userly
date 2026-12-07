@@ -13,7 +13,7 @@ A missing adapter or credential is `MODEL_UNAVAILABLE`; an explicit choice is ne
 | A2 — selection and persistence | Implemented and tested with fake adapters | None for this slice. |
 | A3 — live Anthropic/OpenAI adapters | Implemented; exercised only through the runtime boundary | Fake-HTTP adapter tests and one owner-approved synthetic live call per enabled provider. No live call has been made. |
 
-The backend programme BE-00–BE-12 is complete for local handover (`94e30c6`; `server/llm-*.ts`, `tests/llm-*.test.ts`; the PRD is under [plans/backend/userly-llm-phases](backend/userly-llm-phases/README.md)). The frontend programme FE-00–FE-12 is on `codex/llm-userly-front` (`6fd3b4c`, synthetic fixtures) and is not merged. Hosted rollout and Phase 13 remain deferred. Reconcile this A2/A3 slice with the gateway before widening provider use.
+The backend programme BE-00–BE-12 is complete for local handover (`94e30c6`; `server/llm-*.ts`, `tests/llm-*.test.ts`; the PRD is archived under [plans/.archive/backend/userly-llm-phases](.archive/backend/userly-llm-phases/README.md)). The frontend programme FE-00–FE-12 is on `codex/llm-userly-front` (`6fd3b4c`, synthetic fixtures) and is not merged. Hosted rollout and Phase 13 remain deferred. Reconcile this A2/A3 slice with the gateway before widening provider use.
 
 ## Engineering state
 
@@ -69,5 +69,7 @@ A successful command advances the project revision and appends a journal entry. 
 | Archived specifications and evaluation runner | 289 entries, 888 dependencies, 55 eval contracts and 14 runner unit tests passed. Codex harness checks were static. |
 | `api/` Bun 1.3.14 | `bun run typecheck` passed. `bun test` passed 86 tests against the real workflow server in-process, with 97.6% line and 93.5% function coverage for `api/` code. These include the store conformance suite, the v1→v2 migration, orphaned-project handling, least-privilege roles, the failed-authentication limit and atomic idempotency. `bun run contract:check` matched 33 paths. An independent review's six findings were fixed with regression tests. A live two-process boot smoke test was not run. |
 | G00–G04 evaluation catalog | 31 `NOT_IMPLEMENTED`, 3 `HOLD_REVIEW`. The runner reported `NOT_PASS` for the selection, with research readiness unevaluated and no phase promotion. |
+
+| Refactor Phase 00 baseline on `develop` `539d8db` (Node 24.7) | Typecheck, build, contracts, engine (260), `api/` (87, 33 paths) and archive checks passed. **Root unit tests: 157 of 176 passed; Chrome: 32 passed, 5 failed** (`llm-stream.spec.ts`). The failures followed the `codex/llm-userly-front` merge and remain open (git-cleanup D2). See [Phase 00 record](refactor/phase-00-baseline.md). |
 
 The workbench and application package checks cover implementation behavior. A real project advances only through its research gates and approvals.

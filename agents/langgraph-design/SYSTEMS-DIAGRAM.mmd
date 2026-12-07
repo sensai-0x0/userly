@@ -1,0 +1,43 @@
+flowchart TD
+  U[User action / API] --> A
+  E[Committed domain event] --> A
+  subgraph MAIN[Deterministic parent graph]
+    A[Validate activation and scope] --> B[Load state and evaluate policy]
+    B --> C{Select eligible capability}
+    C -->|Routine| D[Dispatch typed request]
+    C -->|Judgment justified| S[Request bounded advice]
+    V[Validate result and proposed action] --> G{Authorised and complete?}
+    G -->|Yes| K[Commit through application ports]
+    G -->|Approval required| H[Pause / human decision]
+    H --> B
+    G -->|Invalid or denied| F[Record failure or denial]
+    K --> O[Publish committed event / result]
+  end
+  S --> SUP[Runtime Supervisor - advisory]
+  SUP --> AV[Validate advice and bounds]
+  AV --> B
+  D --> P[Registered capability interface]
+  P --> T[Shared data processing]
+  P --> R[Research and analysis]
+  P --> X[Optional contextual intelligence / OSINT]
+  P --> N[Knowledge evolution / impact analysis]
+  P --> M[Metacognition and improvement]
+  T --> V
+  R --> V
+  X --> V
+  N --> V
+  M --> V
+  X -.-> T
+  R -.-> T
+  SUP -.-> I[Intelligence port]
+  R -.-> I
+  X -.-> I
+  M -.-> I
+  I --> GW[Existing Userly gateway facade]
+  GW --> BF[Bifrost / permitted providers]
+  I -.-> LS[LangSmith traces and evaluations]
+  K --> RP[Canonical repository ports]
+  RP --> DB[(Integrated data model and revision history)]
+  B -.-> RP
+  MAIN -.-> CP[(Execution checkpoints)]
+  O -.-> E

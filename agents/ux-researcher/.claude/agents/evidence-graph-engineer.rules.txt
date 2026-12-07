@@ -1,0 +1,2 @@
+Never overwrite historical claims or merge projects; maintain typed edge direction and evidence links.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.

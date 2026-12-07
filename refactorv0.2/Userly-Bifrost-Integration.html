@@ -1,0 +1,323 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Userly | Bifrost integration</title><style>
+:root{color-scheme:light;--ink:#153339;--muted:#52666d;--teal:#115e59;--line:#d5e2e0;--bg:#f4f7f6;--paper:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,sans-serif}main{max-width:1080px;margin:auto;padding:32px 22px 80px}header{padding:22px 0 28px}h1{font-size:clamp(1.9rem,4vw,3rem);line-height:1.13;letter-spacing:-.04em;margin:10px 0}h2{font-size:1.5rem;line-height:1.25;margin-top:2.2rem}h3{font-size:1.1rem}a{color:#08645e;overflow-wrap:anywhere}.eyebrow{font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:650}.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;margin:16px 0}svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif;fill:var(--ink)}.node{fill:#f0f7f6;stroke:#8db4b1;stroke-width:1.5}.external{fill:#f5f7f8;stroke:#b7c8ca;stroke-width:1.5}.edge{stroke:#839c9c;stroke-width:2;fill:none}.port{fill:#fff;stroke:#0d9488;stroke-width:2}.core{fill:#115e59}.coretext{fill:white}.coremuted{fill:#d0efeb}.active{fill:#c5ede6;stroke:#08786c;stroke-width:2.5}label{display:block;font-size:.85rem;font-weight:650;margin:0 0 6px}select,button{font:inherit;padding:9px 12px;border:1px solid #9db5b4;border-radius:8px;color:var(--ink);background:white}button{background:var(--teal);color:white;border-color:var(--teal);cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #008d80;outline-offset:3px}.controls{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.receipt{background:#eff5f4;border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}.note{color:var(--muted);font-size:.88rem}pre{background:#10292c;color:#e1f5ef;padding:16px;border-radius:10px;overflow:auto;font-size:.86rem}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}p code,td code{background:#eaf1ef;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#edf4f3}article{overflow-wrap:anywhere}.tablewrap{overflow-x:auto}summary{cursor:pointer;font-weight:650}.nav{display:flex;gap:16px;flex-wrap:wrap}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:.8rem;background:white}@media(max-width:620px){main{padding:20px 12px}.panel{padding:14px}.controls{grid-template-columns:1fr}table{min-width:560px}}@media print{body{background:white}.panel{break-inside:avoid}.controls,.nav{display:none}}
+</style></head><body><main><header><div class="eyebrow">Userly / Architecture proposal / 07 December 2026</div><h1>Intelligence without provider coupling</h1><p>One research core. One intelligence port. Replaceable inference infrastructure.</p><span class="pill">Proposed · approval required</span> <span class="pill">Simulation only</span><p class="nav"><a href="#architecture">Architecture</a><a href="#simulation">Switching demonstration</a><a href="#plan">Integration plan</a><a href="#master">Master prompt</a></p></header>
+<section class="panel" id="architecture"><div class="eyebrow">01 / System boundary</div><h2 style="margin-top:8px">Ports and adapters</h2><svg viewBox="0 0 920 650" role="img" aria-labelledby="diagram-title diagram-desc"><title id="diagram-title">Userly hexagonal architecture with Bifrost outside the core</title><desc id="diagram-desc">Six ports connect the research core to interface, triggers, persistence, integrations, observability and intelligence. Bifrost connects to interchangeable providers.</desc>
+<g class="edge"><path d="M460 70V126"/><path d="M155 173H229L263 221"/><path d="M765 173H691L657 221"/><path d="M155 377H229L263 329"/><path d="M765 377H691L657 329"/><path d="M460 424V456"/><path d="M460 494V514"/><path d="M460 552V578H160V594 M360 578V594 M560 578V594 M760 578V594"/></g>
+<polygon points="318,126 602,126 688,275 602,424 318,424 232,275" fill="#eef7f5" stroke="#115e59" stroke-width="2.5"/><text x="460" y="151" text-anchor="middle" font-size="13" letter-spacing="2">USERLY APPLICATION</text>
+<polygon points="389,190 531,190 580,275 531,360 389,360 340,275" class="core"/><text x="460" y="253" text-anchor="middle" font-size="22" font-weight="650" class="coretext">Research core</text><text x="460" y="277" text-anchor="middle" font-size="14" class="coremuted">State · Policies · Artifacts</text><text x="460" y="306" text-anchor="middle" font-size="19" font-weight="600" class="coretext">LangGraph</text><text x="460" y="391" text-anchor="middle" font-size="14">Provider-neutral application ports</text>
+<g class="port"><circle cx="460" cy="126" r="7"/><circle cx="263" cy="221" r="7"/><circle cx="657" cy="221" r="7"/><circle cx="263" cy="329" r="7"/><circle cx="657" cy="329" r="7"/><circle cx="460" cy="424" r="7"/></g>
+<g text-anchor="middle"><rect x="365" y="20" width="190" height="50" rx="9" class="external"/><text x="460" y="41" font-size="16" font-weight="650">User interface</text><text x="460" y="58" font-size="12">Workspace</text>
+<rect x="5" y="148" width="150" height="50" rx="9" class="external"/><text x="80" y="169" font-size="16" font-weight="650">Triggers</text><text x="80" y="186" font-size="12">Events · API</text>
+<rect x="765" y="148" width="150" height="50" rx="9" class="external"/><text x="840" y="169" font-size="16" font-weight="650">Persistence</text><text x="840" y="186" font-size="12">Data · Memory</text>
+<rect x="5" y="352" width="150" height="50" rx="9" class="external"/><text x="80" y="373" font-size="16" font-weight="650">Integrations</text><text x="80" y="390" font-size="12">External tools</text>
+<rect x="765" y="352" width="150" height="50" rx="9" class="external"/><text x="840" y="373" font-size="16" font-weight="650">Observability</text><text x="840" y="390" font-size="12">LangSmith</text>
+<rect x="340" y="456" width="240" height="38" rx="7" class="node"/><text x="460" y="480" font-size="15" font-weight="650">Intelligence adapter</text><rect x="340" y="514" width="240" height="38" rx="7" class="core"/><text x="460" y="538" font-size="17" font-weight="650" class="coretext">Bifrost</text>
+<g><rect id="p-anthropic" x="75" y="594" width="170" height="40" rx="7" class="external"/><text x="160" y="619" font-size="15">Anthropic</text><rect id="p-openai" x="275" y="594" width="170" height="40" rx="7" class="external"/><text x="360" y="619" font-size="15">OpenAI</text><rect id="p-openrouter" x="475" y="594" width="170" height="40" rx="7" class="external"/><text x="560" y="619" font-size="15">OpenRouter</text><rect id="p-ollama" x="675" y="594" width="170" height="40" rx="7" class="external"/><text x="760" y="619" font-size="15">Ollama</text></g></g></svg><p class="note">Logical boundaries, not a claim about the current repository. Models are illustrative options, not approved routes.</p></section>
+<section class="panel" id="simulation"><div class="eyebrow">02 / Interactive illustration</div><h2 style="margin-top:8px">Change the provider, not the graph</h2><p>Same task, same schema, same graph. Only the authorised infrastructure route changes.</p><div class="controls"><div><label for="provider">Routing preference</label><select id="provider"><option value="anthropic">Anthropic</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama (local-only)</option></select></div><div><label for="scenario">Scenario</label><select id="scenario"><option value="success">Normal request</option><option value="pre">Upstream failure before output</option><option value="mid">Failure after output begins</option><option value="deny">Application permission denied</option></select></div><button id="run">Simulate request</button></div><h3>Unchanged graph request</h3><pre>{
+  "taskId": "research.generate_brief",
+  "projectId": "synthetic-demo",
+  "runId": "demo-run",
+  "contextRevision": "rev-7",
+  "operationId": "op-42"
+}</pre><h3>Illustrative execution receipt</h3><div class="receipt" id="receipt" role="status" aria-live="polite">Choose a preference and simulate a request.</div><p class="note">No network calls, provider access or real evaluations occur. The simulation assumes synthetic input, illustrative eligible hosted fallback, and no fallback for local-only data. The real capability and policy matrix must be tested.</p></section>
+<section class="panel" id="plan"><div class="eyebrow">03 / Agent implementation plan</div><article><h1>Userly | Bifrost integration plan</h1>
+<h2>0. Read first</h2>
+<p>This is an additive proposal based on the supplied Userly tree and earlier architecture, not an inspection of current source code or a tested integration. No existing architecture or repository content has been modified. Ask before changing approved content, scope, architecture or requirements. See MASTER_PROMPT.md for governance and execution. Preserve all data and functionality; work in a new branch from develop in an isolated worktree; commit each verified block; push only the new branch at the end if authorised. Do not modify sensai-ux. The suggested target is Option C: retain the existing application intelligence port and use Bifrost as a replaceable infrastructure adapter.</p>
+<h2>1. Research findings and decision</h2>
+<p>Official documentation describes an OSS Go gateway supporting unified inference, virtual keys, routing, fallback, usage, observability and multiple provider formats. Enterprise features (including clustering, adaptive routing and advanced identity/security) are not prerequisites. The HTTP release list displayed v2.8.0 during review; this is a candidate to investigate, not a security certification or a deployment pin. Verify the selected stable tag, exact image digest, licence, compatibility and advisories at execution time. Version 2.0 announcement dated Sep 15 2026 indicates substantial recent development. See sources S01–S12 below.</p>
+<p>External review: TrueFoundry's October 19 2026 test (conducted September 21) measured 2–6 ms median overhead on 1 vCPU/2 GB with mock upstreams; at high loads p99 and memory became constraints. It is a competitor, not neutral consensus. Compare with vendor's internal-pipeline figure only with the measurement boundaries intact. Userly needs its own representative long document and concurrent stream tests. S08.</p>
+<p>A hands-on evaluator reported OpenAI/Anthropic success through the same endpoint and good telemetry, but longer-session failures. Its failover test did not establish automatic fallback. Treat historical timeout/cancellation findings as tests, not proof a chosen release is defective. S09. Creator-led Reddit promotion is weak independent evidence; full discussion could not be accessed. S10. December public issues #10755 (stream duplication), #10804 (Ollama catalogue), #10805 (forced tool-choice) and #10785 (OpenRouter translation) are concrete regression candidates, not verified failures of every release. S11. July and September 2026 security advisories cover SSRF and RCE in specific configurations. Verify affected/fixed versions and disable unnecessary surfaces. S12. No runtime benchmark or live provider requests executed in this review.</p>
+<h2>2. Logical architecture and authority</h2>
+<pre><code class="language-mermaid">flowchart TD
+    UI[User / events] --&gt; API[Application commands]
+    API --&gt; CORE[Deterministic domain and LangGraph]
+    CORE --&gt; PORT[Application intelligence port]
+    PORT --&gt; POLICY[Task policy and output validation]
+    POLICY --&gt; ADAPTER[Bifrost adapter]
+    POLICY --&gt; FIXTURE[Fixture adapter]
+    ADAPTER --&gt; BF[Bifrost OSS]
+    BF --&gt; A[Approved provider A]
+    BF --&gt; B[Approved provider B]
+    BF --&gt; C[Approved local model]
+    CORE --&gt; STORE[Authoritative artifact / state repository]
+    POLICY -. metadata .-&gt; TRACE[LangSmith]
+    BF -. request and trace IDs .-&gt; TRACE
+</code></pre>
+<p>Graph uses only the task contract; application policy determines permitted capability, data class, consent, budget, deadline, and approved route set. Bifrost executes protocol translation, configured retry/fallback, credentials and metering. It may choose only within a task's preauthorised route set. Do not independently define conflicting routing in both layers. A provider choice is a preference, not permission. Use a server-side virtual key or route profile whose allowed models are a subset of the application-authorised set, including each fallback. Do not use wildcard provider/model access by default. Bifrost routing rules can override weighted virtual-key selection, so explicitly test effective rule precedence and deny unauthorised routes; do not rely on post-response inspection to prevent leakage. S03/S04.</p>
+<p>Userly owns domain gates, task definitions, schema/version, artifact validity, context and revision, budgets for whole runs, user authorisation and durable audit. Bifrost owns upstream retry/key rotation within the approved budget and actual routing; gateway adapter normalises responses. LangGraph owns execution coordination/checkpoints, not domain truth. LangSmith owns trace/evaluation records, not state. Same four execution states remain: INACTIVE, ACTIVE, FINISHED, ERROR. Readiness, approval, and staleness remain separate.</p>
+<h2>3. Provider-neutral contract (illustrative, reconcile existing)</h2>
+<pre><code class="language-typescript">interface IntelligenceRequest {
+  taskId: string;
+  projectId: string;
+  runId: string;
+  operationId: string;
+  contextRevision: string;
+  // no raw provider/model, credentials or arbitrary tools
+}
+interface IntelligenceResult&lt;T&gt; {
+  candidate: T;
+  executionId: string;
+}
+interface IntelligencePort {
+  execute&lt;T&gt;(request: IntelligenceRequest, signal?: AbortSignal): Promise&lt;IntelligenceResult&lt;T&gt;&gt;;
+}
+</code></pre>
+<p>The server registry maps taskId to a typed schema (prefer task-to-result generics instead of caller-selected T in actual code), prompt/profile version, allowed tool set, capability requirements, maximum input/output, route class, privacy and budget. Context resolved from authorised project revision, minimised and classified before egress. A separate internal receipt records requested and actual provider/model, route/profile revision, schema version, attempt/request IDs, fallback status, timing, usage and error classification. Store receipt with candidate/accepted artifact lineage; do not put credentials, raw provider-native thinking blocks or sensitive prompts into graph checkpoints. Unknown usage/actual route remains unknown; quarantine mismatches; never fabricate usage.</p>
+<pre><code class="language-typescript">// illustrative node factory: injected at composition, not imported from SDK
+function createBriefNode(intelligence: IntelligencePort) {
+  return async (state: ResearchState) =&gt; {
+    const result = await intelligence.execute&lt;ResearchBrief&gt;({
+      taskId: 'research.generate_brief',
+      projectId: state.projectId, runId: state.runId,
+      operationId: state.operationId, contextRevision: state.contextRevision
+    });
+    return { candidate: result.candidate, executionId: result.executionId };
+  };
+}
+</code></pre>
+<p>Use stable operationId from durable command state, not a random value on each graph retry. Gate/commit nodes validate evidence references, current revision and cancellation transactionally before promoting an artifact; candidate remains untrusted. The model never grants approval. The graph does not select provider or import Bifrost. For Python worker, inject an authenticated client of Userly's versioned internal intelligence API, not a second independent routing policy. LangGraph nodes accept functions; no mandatory LangChain model object. S13. LangChain model wrappers are optional inside the adapter. Use installed library version and integration docs to verify API signatures.</p>
+<h2>4. Infrastructure adapter and routing</h2>
+<p>Illustrative wire call inside adapter ONLY (not a full implementation). Verify selected release supports the path and schema. Bifrost docs support canonical <code>/v1/chat/completions</code>, and LangChain drop-in <code>/langchain</code> (S02/S05).</p>
+<pre><code class="language-typescript">const response = await fetch(`${baseUrl}/v1/chat/completions`, {
+  method: 'POST', signal,
+  headers: { 'content-type': 'application/json',
+    authorization: `Bearer ${scopedVirtualKey}`, 'x-request-id': operationId },
+  body: JSON.stringify({ model: authorisedRoute.primary,
+    messages: normalizedMessages,
+    response_format: validatedResponseFormat,
+    ...(authorisedRoute.fallbacks.length ? { fallbacks: authorisedRoute.fallbacks } : {}) })
+});
+// Map status and headers, parse response, validate task schema, persist receipt.
+</code></pre>
+<p>Check whether the selected route supports response_format and the exact requested schema; reject unsupported capabilities before dispatch. Use provider/model IDs only at adapter/composition boundary. Avoid forwarding arbitrary caller headers or extras. <code>x-request-id</code> is correlation, not upstream idempotency. Persist actual route from response headers (S06); compare against approved set. Inspect Bifrost logs/attempt trail for full attempt detail if available. Never trust requested provider as served provider. Example Userly-owned routing config, not Bifrost-native configuration:</p>
+<pre><code class="language-yaml">revision: route-v1-example
+profiles:
+  research.standard:
+    primary: providerA/approved-model-A
+    fallbacks: [providerB/approved-model-B]
+    capabilities: [structured-output]
+    data_class: synthetic-only
+  research.local_only:
+    primary: ollama/approved-local-model
+    fallbacks: []
+    data_class: local-only
+</code></pre>
+<p>These identifiers are placeholders, not real approved models. Validate catalogue and key scopes against pinned release. Logical alias can be maintained in Userly so graph stays unchanged. Bifrost key aliases are provider/key-specific and should not be confused with a universally portable cross-provider model alias. For first slice, pin one route with no fallback. Add explicitly ordered eligible fallback after testing. When user changes model preference, server authorises it and applies to future runs; freeze route-set revision for existing runs. No mid-run silent policy edits. Fallback may select a different model within that immutable allowed set; this is not a policy change. Record actual model for every invocation.</p>
+<h3>Switching guarantees and limitations</h3>
+<ul>
+<li>Switch between runs via config, never graph code. During a request only preapproved fallback is allowed, before substantive output is delivered. If partial output/tool events already emitted, terminate attempt and preserve draft as incomplete; never splice two providers' streams. Retry from valid checkpoint with new attempt ID after recovery policy permits.</li>
+<li>Identical contract and valid shape, not identical reasoning or text. Provider may observe its own request; abstraction is for the graph and callers, not invisibility from provider/telemetry. Do not replay provider-native signed reasoning, opaque state or incompatible tool IDs across providers. Normalise durable messages to portable content; reconstruct tool results from application records. Treat stateful upstream threads as pinned to compatible provider or explicitly restart from portable context.</li>
+<li>Tool proposals are not tool execution. Existing Userly tool dispatcher owns approvals/idempotent effects; disable Bifrost MCP agent mode and automatic tool execution. No fallbacks after external effects that cannot be safely replayed. Do not switch embedding model within an existing vector index; separate index/migration if approved (out of initial scope).</li>
+<li>Bifrost handles upstream retries; disable automatic SDK/graph model retries unless a shared global attempt budget explicitly accounts for them. Application owns overall timeout, cancellation, schema-repair limits and idempotent writes; bounded retries for transient transport only with careful accounting. Never retry app authorisation denial. Bifrost may rotate failed upstream credentials; test distinction from application denials. Schema-repair is a separate model operation, not unbounded fallback. S04.</li>
+</ul>
+<h2>5. Deployment and privacy</h2>
+<p>Start with one private OSS container, dedicated config/log storage separate from Userly, health <code>/health</code>, internal network only; admin access separately restricted. Image <code>maximhq/bifrost:&lt;approved-tag&gt;@sha256:&lt;verified-digest&gt;</code> is a placeholder; do not run until resolved. Port 8080, persistent <code>/app/data</code> documented. Run as documented non-root user; mount only required paths, use resource caps, restrict egress to approved providers, block metadata/private destinations except explicit local inference endpoint. TLS for nonlocal traffic. Do not expose admin dashboard through public ingress; restrict caller headers, disable unauthorised logging override headers, protect secrets; virtual keys scoped per environment/policy. Store keys in approved secret injection, never in Git, browser, graph checkpoints or logs. OSS SQLite single process; do not assume live config sync or HA clustering. Health check is readiness, not provider availability. S05.</p>
+<p>Initial defaults: no MCP, agent gateway, custom plugins, remote tools, semantic caching, or automatic complexity routing. Do not enable unused connectors. Set metadata-only content logging in gateway and independently disable content exports in each connector; verify no headers can loosen policy. Global <code>client.disable_content_logging</code> is not sufficient for connectors. S07. Also redact traces for LangSmith before export; default to local metadata only until approved. Use only synthetic data for initial live tests. Local-only route must not fall back to hosted model or export raw content. No new data residency or retention promises without validation.</p>
+<p>Preserve original adapter, database and model settings for rollback. Back up Userly state and Bifrost config/log volume and encryption key securely; test restore in separate environment. Upgrading a Bifrost image may migrate storage; reverting image alone does not revert database. S05. No production migration or deployment in scope unless user explicitly approves.</p>
+<h2>6. Observability and evaluation</h2>
+<p>For each authorised model invocation, instrument Userly intelligence operation using existing LangSmith tracing layer (custom run/span, redacted input/output; no duplicate auto-trace leaks). Correlate graph run -&gt; task execution -&gt; gateway request -&gt; provider attempt(s) using stable IDs, W3C traceparent when supported, Bifrost request and trace response headers. Use actual served model from headers, not preference. Do not assume LangSmith trace ID and Bifrost trace ID are identical; store mapping or bridge via tested propagation. Gateway-only metrics cannot replace research-specific trace/quality evaluation. Record model/version, profile, schema, candidate revision, token usage when available, timing, attempt count and error classification. Enable exports only after approval. Do not change application state on telemetry outage. Maintain privacy-safe local audit and distinguish unobserved usage. S06/S07/S14.</p>
+<p>Run deterministic fixture tests first. Model-specific live contract tests require approval and budget; benchmark direct existing adapter vs Bifrost with same synthetic inputs, concurrency and model, recording p50/p95/p99 TTFT/total time, memory, error and cancellation rates. Set measurable thresholds with user before production cutover; do not fabricate targets or results. Evaluate all six lifecycle documentation stages and preserve G01–G05 gate semantics. Use actual test runner and versioned evaluation catalog. Suggested IDs:</p>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Required oracle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BF-E01</td>
+  <td>No provider SDK/config imports in graph/domain/frontend; only authorised composition/adapter uses provider transport</td>
+</tr>
+<tr>
+  <td>BF-E02</td>
+  <td>Same graph source/compiled topology and task works through fixture and two eligible routing profiles; no provider branch in graph</td>
+</tr>
+<tr>
+  <td>BF-E03</td>
+  <td>Each selected provider/model supports schema, stream and tool behaviour needed for task; unsupported requests rejected before egress</td>
+</tr>
+<tr>
+  <td>BF-E04</td>
+  <td>Upstream eligible failure before output recovers through only approved fallback; actual model and attempt recorded</td>
+</tr>
+<tr>
+  <td>BF-E05</td>
+  <td>Partial stream fails without splicing or duplicate output; cancellation rejects late results</td>
+</tr>
+<tr>
+  <td>BF-E06</td>
+  <td>Application denial, exhausted budget, local-only or disallowed provider cannot egress/fallback</td>
+</tr>
+<tr>
+  <td>BF-E07</td>
+  <td>Global deadlines, bounded attempts and schema-repair budget enforced; no retry multiplication</td>
+</tr>
+<tr>
+  <td>BF-E08</td>
+  <td>Restart/resume cannot double-commit artifact or duplicate external tool effect; existing revision checks preserved</td>
+</tr>
+<tr>
+  <td>BF-E09</td>
+  <td>Invalid schema, fabricated evidence or stale revision cannot promote artifact or mark FINISHED</td>
+</tr>
+<tr>
+  <td>BF-E10</td>
+  <td>All four execution states and independent research gate semantics remain correct</td>
+</tr>
+<tr>
+  <td>BF-E11</td>
+  <td>Redacted correlated LangSmith/local metadata and actual served route; no secrets or raw private content in logs/traces</td>
+</tr>
+<tr>
+  <td>BF-E12</td>
+  <td>Gateway unreachable leaves deterministic document operations usable, no hidden direct-provider bypass</td>
+</tr>
+<tr>
+  <td>BF-E13</td>
+  <td>Backups restored, row/ID/revision/evidence/approval invariants match baseline; no data loss</td>
+</tr>
+<tr>
+  <td>BF-E14</td>
+  <td>Pinned image, advisories, private network, least privilege, disabled unnecessary surfaces and header overrides verified</td>
+</tr>
+<tr>
+  <td>BF-E15</td>
+  <td>Synthetic workload performance meets agreed limits; no OOM/connection leak at target concurrency</td>
+</tr>
+<tr>
+  <td>BF-E16</td>
+  <td>Original application regression suite, clean checkout and rollback smoke test pass</td>
+</tr>
+<tr>
+  <td>BF-E17</td>
+  <td>Remote feature branch SHA matches local HEAD after authorised final push</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Work blocks and dependency gates</h2>
+<p>Each block: read relevant existing specs -&gt; verify scope -&gt; implement minimum change -&gt; execute relevant tests -&gt; inspect diff and preservation -&gt; commit with meaningful message -&gt; record actual evidence and SHA. No empty success commits or test weakening. Ask before substantive scope changes. Independent blocks may run concurrently after shared contracts are stable, with explicit write ownership; final commits must remain coherent on the feature branch.</p>
+<table>
+<thead>
+<tr>
+  <th>Block</th>
+  <th>Dependencies</th>
+  <th>Work / owner</th>
+  <th>Exit criteria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BF-00</td>
+  <td>approval</td>
+  <td>Architect: inspect repository, imports, configs, baseline, backups and worktree from develop</td>
+  <td>approved baseline SHA, recovery verified; inventory and baseline committed</td>
+</tr>
+<tr>
+  <td>BF-01</td>
+  <td>BF-00</td>
+  <td>Architect + eval: reconcile existing model port, task contracts, ownership and fixtures</td>
+  <td>approved contract and architecture tests BF-E01/02</td>
+</tr>
+<tr>
+  <td>BF-02</td>
+  <td>BF-01</td>
+  <td>Infra: pin release/digest, isolated OSS deployment, scoped virtual keys, logging controls</td>
+  <td>BF-E14; health, restart, configuration persist, no secrets committed</td>
+</tr>
+<tr>
+  <td>BF-03</td>
+  <td>BF-01, BF-02</td>
+  <td>Backend: thin Bifrost adapter, response/error normalization, config and fixture parity</td>
+  <td>BF-E03/07/12; existing adapter remains available</td>
+</tr>
+<tr>
+  <td>BF-04</td>
+  <td>BF-03</td>
+  <td>Graph: dependency injection, one ideation/discovery slice through unchanged domain gates</td>
+  <td>BF-E02/08/09/10; deterministic path unchanged</td>
+</tr>
+<tr>
+  <td>BF-05</td>
+  <td>BF-04</td>
+  <td>Backend + eval: allow-listed switching, streaming, retry, cancellation and recovery</td>
+  <td>BF-E04/05/06/07; synthetic fault-injection evidence</td>
+</tr>
+<tr>
+  <td>BF-06</td>
+  <td>BF-03</td>
+  <td>Observability: redacted traces, metadata, cost and correlation</td>
+  <td>BF-E11; privacy verified; may parallel BF-04/05</td>
+</tr>
+<tr>
+  <td>BF-07</td>
+  <td>BF-05, BF-06</td>
+  <td>Eval + data: all stages, regression, performance and restore/rollback rehearsal</td>
+  <td>BF-E13/15/16; independent review, approval to cut over</td>
+</tr>
+<tr>
+  <td>BF-08</td>
+  <td>BF-07</td>
+  <td>Orchestrator: reconcile docs with actual implementation, final review and push</td>
+  <td>all required gates pass, commits reviewed, BF-E17 if authorised</td>
+</tr>
+</tbody>
+</table>
+<p>Optional retirement of legacy adapters is a separate user-approved cleanup after migration parity. Do not remove original path merely because Bifrost starts. Rollback switches composition to existing adapter or fixture under original policy, not a silent fallback to unapproved egress. Preserve new artifact revisions and receipts; no destructive restoration over newer data. Test rollback using copied state; seek approval for any live restoration. If cutover blocked, leave old path active and report.</p>
+<h2>8. Candidate directory mapping (not mandatory moves)</h2>
+<pre><code class="language-text">packages/
+  application-core/       # intelligence task definitions and domain policy
+  contracts/              # provider-neutral request, result and errors
+  model-gateway/          # existing port/gateway; retain name if canonical
+    src/adapters/bifrost.ts
+    src/adapters/fixture.ts
+    src/telemetry/langsmith.ts
+  agent-runtime/          # graph nodes import application port only
+apps/api/                 # composition and internal API for worker if needed
+infrastructure/model-gateway/ # pinned deployment and safe config templates
+config/models/            # versioned approved task routing preferences
+  routing.yaml
+  catalogue.yaml
+evals/intelligence/       # new BF evaluation contracts
+tests/architecture/       # dependency boundary checks
+</code></pre>
+<p>Inspect server/model-gateway.ts, server/model-provider.ts, llm-provider-contracts.ts, llm-adapters.ts, llm-task-registry.ts, llm-stream.ts and existing tests first. Reuse, do not duplicate. No new framework, package, Python worker, database migration or directory move just to match illustrative tree. Record exact actual paths after discovery.</p>
+<h2>9. Sources and evidence limits</h2>
+<ul>
+<li>S01 official overview: https://docs.getbifrost.ai/overview ; OSS / enterprise scope.</li>
+<li>S02 LangChain SDK: https://docs.getbifrost.ai/integrations/langchain-sdk ; Python and JS endpoints.</li>
+<li>S03 routing rules: https://docs.getbifrost.ai/providers/routing-rules ; model aliases https://docs.getbifrost.ai/providers/aliasing-models ; governance https://docs.getbifrost.ai/providers/provider-routing .</li>
+<li>S04 retry/fallback: https://docs.getbifrost.ai/features/retries-and-fallbacks .</li>
+<li>S05 runtime contract: https://docs.getbifrost.ai/deployment-guides/runtime-contract .</li>
+<li>S06 headers: https://docs.getbifrost.ai/providers/response-headers .</li>
+<li>S07 privacy: https://docs.getbifrost.ai/features/observability/content-logging .</li>
+<li>S08 competitor benchmark: https://www.truefoundry.com/blog/bifrost-ai-gateway-review (Oct 19 2026).</li>
+<li>S09 external evaluation: https://r-eehan.github.io/bifrost-product-evaluation/ .</li>
+<li>S10 creator-led community post (only search excerpt accessible): https://www.reddit.com/r/ClaudeAI/comments/1qb6425/why_we_built_bifrost_after_using_litellm_54x/ .</li>
+<li>S11 project activity: https://github.com/maximhq/bifrost/releases ; https://www.getmaxim.ai/bifrost/blog/bifrost-v2-0-is-here ; https://github.com/maximhq/bifrost/issues/10755 ; https://github.com/maximhq/bifrost/issues/10804 ; https://github.com/maximhq/bifrost/issues .</li>
+<li>S12 security: https://github.com/maximhq/bifrost/security .</li>
+<li>S13 LangGraph overview and API: https://langchain-ai.github.io/langgraphjs/ ; https://github.com/langchain-ai/docs/blob/main/src/oss/langgraph/graph-api.mdx .</li>
+<li>S14 LangSmith evals: https://docs.langchain.com/langsmith/evaluation-types .</li>
+</ul>
+<p>Documentation is moving quickly. Reopen version-specific docs and advisories at implementation time. No actual repository inspection, live gateway execution, provider credentials, or production tests have been performed. All paths, example contracts and policy selections require reconciliation and user approval; no changes to existing specifications are authorised by this document alone.</p>
+</article></section><section class="panel" id="master"><div class="eyebrow">04 / Claude Code mandate</div><article><h1>Master implementation mandate</h1>
+<p>Read BIFROST-INTEGRATION.md and the existing repository instructions. This plan is a proposal, not blanket implementation approval. Ask the user to approve the integration and any substantive changes to existing content, requirements, architecture, model policy or scope before proceeding. Do not alter approved specifications autonomously. Preserve all data, user edits, history, functionality, and the standalone sensai-ux plugin. No destructive commands, production migrations, or deployment without explicit approval. Continue independent approved work if another block is held.</p>
+<ol>
+<li>Inspect actual repositories, Git status, worktrees, runtime entry points, provider consumers, existing model port/gateway, LangGraph runtime, locks, tests and persistence. Identify canonical application and approved contracts; do not assume a directory move is required. Capture baseline results and inventory all unique content. Securely back up databases/configuration and prove restoration; do not store private backups or secrets in Git.</li>
+<li>Fetch and verify the approved develop baseline; create a new feature branch from develop in an isolated worktree. Do not edit the original checkout. If local develop and remote develop differ, ask which baseline to use rather than resetting or silently merging. Preserve all existing uncommitted changes; identify dependencies on those changes and ask before transplanting them. Record base SHA and branch.</li>
+<li>Execute work blocks BF-00 through BF-08 in BIFROST-INTEGRATION.md. Reuse current interfaces. Establish contract first, fixture tests before live requests, and run relevant baseline/regression checks after each block. Commit each completed verified work block individually, staging only its reviewed files. Never weaken tests. Record command, observed results, diff and commit SHA. Do not create empty success commits for blocked work. Use at most three targeted repairs for an unchanged failure, then report blocker.</li>
+<li>Keep deterministic main graph authoritative; existing state transitions, research gates, artifact revision/approval and project isolation remain intact. No provider SDK imports in graphs, no raw provider identifiers in graph state, no second orchestration engine. All model operations go through the existing application intelligence port; Bifrost and fixture implementations selected at composition. No changes to the standalone plugin.</li>
+<li>Prove transparent switching using the same compiled graph, same task/schema and same fixture context with two routing profiles. Inspect actual served provider/model metadata, schema validation, audit records and identical transition rules. No claim of identical content. Explicitly test mid-stream failure, cancelled and superseded runs, unavailable gateway, budget exhaustion, prohibited fallbacks and local-only data. Verify redacted LangSmith spans for every authorised model invocation. Do not enable raw content logging, semantic cache, MCP, agent gateway or custom plugins in initial scope.</li>
+<li>Require approved provider/model pairs, synthetic live smoke tests only with explicit credential/cost/egress authorisation, pinned Bifrost image digest, advisory checks, safe config and separate persistent volume. Do not send real research records to new providers. Verify rollback with pre-upgrade data snapshots and existing adapter. Do not retire existing provider implementation until migration parity and user approval.</li>
+<li>Complete independent review, final CI/regression and data reconciliation. If the final feature-branch push has been authorised, push only that branch after all required gates pass and confirm remote SHA equals local HEAD. Never force push or merge to develop/main. If push cannot be verified, report the blocker. Keep worktree and recovery evidence until user authorises cleanup.</li>
+</ol>
+<p>Deliver a concise report: baseline, approved decisions, work-block commits, actual test results, provider compatibility matrix, data preservation evidence, residual risks, rollback instructions, branch and remote SHA. Clearly distinguish specified, fixture-tested, live-tested and blocked. Do not report a plan as implemented.</p>
+<p>Finish all work above, stop and then ask me about the Claude Plugin</p>
+</article></section></main><script>
+const names={anthropic:'Anthropic',openai:'OpenAI',openrouter:'OpenRouter',ollama:'Ollama'};
+function simulate(){const p=document.getElementById('provider').value,s=document.getElementById('scenario').value;let actual=p,state='FINISHED',result='Candidate passes illustrative validation; commit allowed if current.',fallback=false,attempted=true;
+if(s==='pre'){if(p==='ollama'){actual=null;state='ERROR';result='Local provider unavailable. Hosted fallback forbidden.'}else{actual=p==='openai'?'anthropic':'openai';fallback=true;result='Illustrative eligible fallback before output; validate entire candidate.'}}else if(s==='mid'){state='ERROR';result='Incomplete draft preserved. No stream splicing or artifact promotion.'}else if(s==='deny'){actual=null;state='INACTIVE';attempted=false;result='Application policy denies dispatch. No provider request.'}
+for(const k of Object.keys(names)){document.getElementById('p-'+k).setAttribute('class',k===actual?'active':'external')}
+document.getElementById('receipt').textContent=JSON.stringify({simulation:true,graph:'research-graph (unchanged)',schema:'ResearchBrief (unchanged)',requested_route:names[p],served_route:actual?names[actual]:null,provider_attempted:attempted,fallback,execution_state:state,outcome:result},null,2)}
+document.getElementById('run').addEventListener('click',simulate);simulate();document.querySelectorAll('article table').forEach(t=>{const w=document.createElement('div');w.className='tablewrap';t.before(w);w.append(t)});
+</script></body></html>

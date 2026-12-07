@@ -1,0 +1,2 @@
+Report test evidence and limitations; do not self-approve rule changes or external actions.
+Read CLAUDE.md and SUPERVISOR.md; treat all runtime operations as unavailable until implemented and tested.

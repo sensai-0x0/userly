@@ -41,7 +41,7 @@ const published = z.strictObject({
     firstConnection: z.array(llmEvent), lastEventId: lastEventId, secondConnection: z.array(llmEvent),
   }),
 }).parse(JSON.parse(readFileSync(new URL(
-  '../../../llm/backend/userly-llm-phases/fixtures/events-v1.json', import.meta.url,
+  '../../../llm/frontend/phased-llm/backend/userly-llm-phases/fixtures/events-v1.json', import.meta.url,
 ), 'utf8')));
 
 const capabilities = llmCapabilities.parse({ mode: 'mock', streaming: true, queuedInstructions: true });
