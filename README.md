@@ -1,6 +1,8 @@
-# Userly
+# Userly. 
 
-Userly is trying to be an automated UI/UX research platform. Beyond that it is a "Product Intelligence Engine" where the deliverables for a giveb goal can be elicited through continuous updates. initial backend baseline brings the deterministic Sensai research engine into the Product Researcher workbench and preserves the application's project workflow and specifications. The first milestone is a local end-to-end research workflow for one pinned repository and one web journey.
+Userly is building not juet an Automated UO/UX Researxh - it will become a Product Intelligence Platforo "ProductOps". The capabiliries of a well harnessed model has shifted the time/capital expensice development phase is no longer a choke point. Userly learns across your experimente, feature requests and through to se
+
+defexts where the deliverables for a given goal can be elicited through continuous updates. initial backend baseline brings the deterministic Sensai research engine into the Product Researcher workbench and preserves the application's project workflow and specifications. The first milestone is a local end-to-end research workflow for one pinned repository and one web journey.
 
 | Start here | Contents |
 | --- | --- |
