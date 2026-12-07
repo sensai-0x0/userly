@@ -35,3 +35,21 @@
 .recorded-artifacts code { font-size: var(--text-xs); }
 .recorded-lineage { display: grid; gap: 8px; padding-top: 4px; font-size: var(--text-sm); }
 .recorded-lineage h4 { font-size: var(--text-sm); }
+
+/* FE-03: asking about a step. Answers are untrusted and visibly so; a previous answer is muted. */
+.step-ask { display: grid; gap: 8px; margin-top: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+.step-ask h4 { font-size: var(--text-sm); }
+.step-ask-tasks { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.step-ask-unavailable { color: var(--muted); font-size: var(--text-xs); }
+.step-ask-context { font-size: var(--text-sm); }
+.step-ask-context summary { color: var(--accent); font-weight: 600; cursor: pointer; }
+.step-ask-context ul { margin: 4px 0; padding-left: 18px; }
+.step-ask-state { color: var(--ink-2); font-size: var(--text-sm); }
+.step-answer { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font-size: var(--text-sm); animation: expand-in .18s var(--ease-out) both; }
+.step-answer[data-stale="true"] { color: var(--muted); }
+.step-answer ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; }
+.step-answer-kind { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-xs); font-size: var(--text-xs); font-weight: 600; }
+.step-answer-cites { color: var(--muted); font-size: var(--text-xs); }
+.impact-activity { display: grid; gap: 6px; }
+.impact-activity h3 { font-size: var(--text-lg); }
+.impact-activity ol { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: var(--text-sm); }

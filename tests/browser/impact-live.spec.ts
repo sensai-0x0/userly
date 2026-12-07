@@ -29,6 +29,50 @@ async function command(page: Page, project: string, revision: number, phase: str
   return (await response.json()) as { entry: { outcome: { artifactId?: string } } };
 }
 
+test('asking about a step returns a grounded, untrusted answer and survives cancel and failure', async ({ page }) => {
+  const project = 'impact-ask';
+  await connect(page, project);
+  await command(page, project, 0, 'ideation', 'draft_research_intent', intent);
+  await page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Product impact' }).click();
+  const ask = page.getByRole('region', { name: 'Ask about Product intent' });
+  await expect(ask).toContainText('Not asked yet.');
+  await expect(ask).toContainText('Compare versions: not available');
+  await ask.getByText('What is sent').click();
+  await expect(ask).toContainText('Never sent: artifact contents');
+
+  await ask.getByRole('button', { name: 'Explain this step' }).click();
+  await expect(ask.getByRole('status')).toHaveText(/Answered\. Untrusted/);
+  await expect(ask).toContainText('Observation');
+  await expect(ask.getByRole('link', { name: 'Product intent' }).first()).toHaveAttribute('href', '#impact/trace/intent');
+  await expect(ask).toContainText('Composed deterministically from recorded states');
+
+  // Cancelling an in-flight request returns to "not asked" and keeps the earlier answer visible.
+  let release: () => void = () => {};
+  await page.route('**/impact/intent/intelligence', async (route) => {
+    await new Promise<void>((resolve) => { release = resolve; });
+    await route.continue().catch(() => {});
+  });
+  await ask.getByRole('button', { name: 'Challenge this step' }).click();
+  await expect(ask.getByRole('status')).toHaveText('Asking the workflow service…');
+  await expect(ask).toContainText('Previous answer');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask.getByRole('status')).toHaveText('Cancelled. Nothing was saved.');
+  release();
+  await page.unroute('**/impact/intent/intelligence');
+
+  // An interrupted request fails with a plain message and can be retried.
+  await page.route('**/impact/intent/intelligence', (route) => route.abort());
+  await ask.getByRole('button', { name: 'What can I do next?' }).click();
+  await expect(ask.getByRole('status')).toContainText('Could not reach the local workflow API');
+  await page.unroute('**/impact/intent/intelligence');
+  await ask.getByRole('button', { name: 'Try again' }).click();
+  await expect(ask.getByRole('status')).toHaveText(/Answered\. Untrusted/);
+
+  await expect(page.getByRole('region', { name: 'Recorded activity' })).toContainText('Draft research intent');
+  const results = await new AxeBuilder({ page }).include('#workspace-content').analyze();
+  expect(results.violations.map(({ id }) => id)).toEqual([]);
+});
+
 test('the recorded trace follows the connected project and opens its artifacts', async ({ page }) => {
   const project = 'impact-live';
   await connect(page, project);

@@ -26,6 +26,7 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | v1.1 FE-00 Independent experience improvements | Done | see git log | [fe-phase-00](../../plans/design-2.0/frontend/fe-phase-00.md) |
 | v1.1 FE-01 Contract-driven trace and fixtures | Done | see git log | [fe-phase-01](../../plans/design-2.0/frontend/fe-phase-01.md) |
 | v1.1 FE-02 Live core trace and artifacts | Done | see git log | [fe-phase-02](../../plans/design-2.0/frontend/fe-phase-02.md) |
+| v1.1 FE-03 Contextual AI and living artifacts | Done | see git log | [fe-phase-03](../../plans/design-2.0/frontend/fe-phase-03.md) |
 
 ## v1.1 Product Impact frontend (design 2.0)
 
@@ -34,6 +35,10 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 **After FE-01.** Below the browser trace, Product impact has a *Recorded trace* section for the `impact-1` contract (`src/components/impact/`). Each step shows one headline (*Finished*, *Blocked*, *Out of date*, *Waiting for review*, *In progress*, *Ready to start*). It also lists the six dimensions with their reasons, what the step builds on, *Why it cannot move yet*, and each action with why it is unavailable. Connectors are solid only along real, finished and current dependencies. `#impact/trace/<step>` opens and focuses that step. Without a service, the section says what it needs and links to the workflow service settings. Test builds, and dev builds with `VITE_USERLY_IMPACT_FIXTURES=true`, can preview the seven validated fixtures. Production ships none.
 
 **After FE-02.** With a workflow session, the recorded trace is the connected project's (`LiveRecordedTrace`). It shows the service source and revision and has *Refresh*. Requests are abortable and keyed by connection, so a stale response never renders. Artifact IDs open the existing lineage view at `#settings/workflow/artifacts/<id>`, and each step can load what its artifacts use and feed. The fixture preview is hidden while connected.
+
+**After FE-03.** Each recorded step has *Ask about this step*: explain, challenge or *what can I do next?*. Compare and refine are listed as not available, with the reason. *What is sent* shows the scope and what is never sent. The request moves through *Not asked*, *Asking*, *Answered* or a plain failure, and *Cancel* returns it to not asked. Answers say they are untrusted and unsaved, label each point (observation, inference, hypothesis, unknown) and link citations to steps or artifacts. *Recorded activity* lists committed events by step. Operators and research projects see why they cannot ask.
+
+**Verification at FE-03.** 368 unit tests and both typechecks passed. The browser suite passed 43 with 1 opt-in skip, including the ask flow with cancel, an interrupted request with retry, and axe.
 
 **Verification at FE-02.** 363 unit tests and both typechecks passed. The browser suite passed 42 with 1 opt-in skip, including `impact-live.spec.ts`: a fixture project is written through the gate, read back, refreshed to revision 2 and opened in the lineage view, with axe.
 

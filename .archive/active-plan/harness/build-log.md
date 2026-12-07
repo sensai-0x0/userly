@@ -421,3 +421,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - With a session, Product impact reads `GET /impact` for the connected project, loads step lineage on request, and links artifacts to the existing lineage view (now addressable at `#settings/workflow/artifacts/<id>`). Requests are abortable and keyed by connection. Fixtures are hidden while connected.
 - Observed on Node 24.7: `bun run test` passed 363. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 42 and skipped 1 opt-in case, including `impact-live.spec.ts` against the real workflow server with axe.
+
+## 2026-12-08 / Claude / v1.1 frontend FE-03: asking about a step
+
+- Added *Ask about this step*. It offers the service's three tasks and explains why compare and refine are unavailable. It discloses what is sent, shows the four execution states with cancel and retry, keeps the previous answer, labels answers untrusted with linked citations, and lists recorded activity. No streaming is simulated, because the service is synchronous and push streaming is deferred.
+- Observed on Node 24.7: `bun run test` passed 368. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 43 and skipped 1 opt-in case, including cancel, interruption with retry, and axe against the real workflow server.

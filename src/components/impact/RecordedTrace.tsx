@@ -14,6 +14,8 @@ export interface RecordedTraceProps {
   readonly renderDetail?: (node: TraceNode) => ReactNode;
   /** Where an artifact ID opens, when the source can show it. */
   readonly artifactHref?: (id: string) => string;
+  /** Where an enabled action can be carried out (the workflow service commands view), when connected. */
+  readonly commandHref?: string;
   /** Shown beside the summary: where this trace came from (service or synthetic fixture). */
   readonly source: string;
 }
@@ -23,7 +25,7 @@ export interface RecordedTraceProps {
  * service; this view names it and explains what blocks each step. It never shows a
  * step as further along than its record.
  */
-export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, source }: RecordedTraceProps) {
+export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, commandHref, source }: RecordedTraceProps) {
   const displays = nodeDisplays(trace);
   return (
     <section className="recorded-trace" aria-labelledby="recorded-trace-heading">
@@ -35,7 +37,7 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, so
       <ol className="trace" aria-label="Recorded trace from intent to outcome">
         {trace.nodes.map((node, index) => (
           <RecordedNode key={node.step} trace={trace} node={node} display={displays.get(node.step) ?? 'compact'}
-            connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail} artifactHref={artifactHref} />
+            connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail} artifactHref={artifactHref} commandHref={commandHref} />
         ))}
       </ol>
     </section>
@@ -44,10 +46,10 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, so
 
 interface NodeProps {
   trace: ImpactTrace; node: TraceNode; display: NodeDisplay; connector: 'solid' | 'dashed'; focused: boolean;
-  renderDetail?: (node: TraceNode) => ReactNode; artifactHref?: (id: string) => string;
+  renderDetail?: (node: TraceNode) => ReactNode; artifactHref?: (id: string) => string; commandHref?: string;
 }
 
-function RecordedNode({ trace, node, display, connector, focused, renderDetail, artifactHref }: NodeProps) {
+function RecordedNode({ trace, node, display, connector, focused, renderDetail, artifactHref, commandHref }: NodeProps) {
   const [expanded, setExpanded] = useState(focused);
   const heading = useRef<HTMLHeadingElement>(null);
   const tone = toneOf(node);
@@ -102,7 +104,9 @@ function RecordedNode({ trace, node, display, connector, focused, renderDetail, 
                 {node.actions.map((action) => (
                   <li key={action.action} data-enabled={action.enabled}>
                     <strong>{actionLabel(action.action)}</strong>
-                    <span>{action.enabled ? 'Available to you' : action.unavailableBecause}</span>
+                    <span>{action.enabled
+                      ? (commandHref ? <a href={commandHref}>Available to you: open in the workflow service</a> : 'Available to you')
+                      : action.unavailableBecause}</span>
                   </li>
                 ))}
               </ul>

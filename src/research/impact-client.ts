@@ -3,6 +3,8 @@
 import type { z } from 'zod';
 import { impactStepResponse } from '../workflow/http-contracts.ts';
 import { impactTrace, type ImpactTrace, type TraceStep } from '../workflow/impact.ts';
+import { impactEventsResponse, type ImpactEventsResponse } from '../workflow/impact-events.ts';
+import { intelligenceResponse, type IntelligenceTask } from '../workflow/impact-intelligence.ts';
 import { projectPath, type RuntimeSession } from './runtime-client.ts';
 import { requestApi } from './stage-client.ts';
 
@@ -15,6 +17,15 @@ export const getImpactTrace = (session: RuntimeSession, signal?: AbortSignal): P
 
 export const getImpactStep = (session: RuntimeSession, step: TraceStep, signal?: AbortSignal): Promise<ImpactStepDetail> =>
   requestApi(impactPath(session) + '/' + step, impactStepResponse, { token: session.token, signal });
+
+/** One grounded intelligence task on a step. The answer is untrusted and never stored by the service. */
+export const askImpact = (session: RuntimeSession, step: TraceStep, task: IntelligenceTask, expectedRevision: number, signal?: AbortSignal) =>
+  requestApi(impactPath(session) + '/' + step + '/intelligence', intelligenceResponse,
+    { token: session.token, body: { task, expectedRevision }, signal });
+
+/** Recorded activity: committed research commands mapped to steps, and recent documentation runs. */
+export const getImpactEvents = (session: RuntimeSession, signal?: AbortSignal): Promise<ImpactEventsResponse> =>
+  requestApi(impactPath(session) + '/events?limit=10', impactEventsResponse, { token: session.token, signal });
 
 /**
  * Synthetic fixtures (src/workflow/fixtures/impact) for previewing the recorded trace without a

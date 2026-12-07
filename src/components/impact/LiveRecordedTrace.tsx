@@ -6,6 +6,7 @@ import { errorMessage } from '@src/research/stage-client';
 import type { ImpactTrace, TraceNode, TraceStep } from '@src/workflow/impact';
 import type { Load } from './ImpactArea';
 import { RecordedTrace } from './RecordedTrace';
+import { ImpactActivity, StepAsk } from './StepIntelligence';
 
 /** Where an artifact opens: the existing workflow-service lineage view. */
 export const artifactHref = (id: string) => '#settings/workflow/artifacts/' + encodeURIComponent(id);
@@ -41,10 +42,16 @@ export function LiveRecordedTrace({ session, focusStep }: { session: RuntimeSess
   if (load.status !== 'ready') return <p className="work-note" role="status">Loading the recorded trace…</p>;
   return (
     <div className="recorded-area">
-      <RecordedTrace trace={load.value} focusStep={focusStep} artifactHref={artifactHref}
+      <RecordedTrace trace={load.value} focusStep={focusStep} artifactHref={artifactHref} commandHref="#settings/workflow/commands"
         source={'Workflow service · ' + session.projectId + (session.mode === 'research' ? ' (research, read-only)' : '')}
-        renderDetail={(node) => <StepLineage session={session} node={node} revision={load.value.revision} />} />
+        renderDetail={(node) => (
+          <>
+            <StepLineage session={session} node={node} revision={load.value.revision} />
+            <StepAsk key={load.value.revision} session={session} trace={load.value} node={node} artifactHref={artifactHref} />
+          </>
+        )} />
       <div>{again}</div>
+      <ImpactActivity session={session} revision={load.value.revision} />
     </div>
   );
 }
