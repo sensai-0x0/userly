@@ -160,3 +160,10 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
 - **Action:** One conflict, in the append-only build log. Resolved as `develop`'s file with the 8 frontend entries appended. Every other file merged cleanly, including `develop`'s Bifrost changes alongside the impact routes.
 - **Result:** root unit 451/451, both typechecks, Chrome 64 passed with 1 opt-in skip, `api/` 92/92 with the 33-path contract check, contract and OpenAPI exports, and the production build (main bundle 379.55 kB, impact chunk 41.09 kB).
 - **Second merge:** PR #27 (agent interview and system-aware light and dark themes) landed while the checks ran, so the latest `develop` (`80094ef`) was merged in before pushing. The conflicts kept both sides: `styles.css` imports both new sheets, the browser test API wires both the outcome service and the interview service, and the design state table, this ledger and the build log keep both entries. A dark-theme axe test now covers the recorded trace.
+
+### GC-0014 — 2026-12-08 — Claude Code — delete merged session branches
+
+- **Type:** branch cleanup, authorised by the owner ("Do it")
+- **Refs:** local only: `design-updates` (`4c0b091`), `feat/2.0-backend` (`4e10a48`), `merge/2.0-backend-into-develop` (`5d7477f`), `feat/2.0-frontend` (`9a54905`), `merge/2.0-frontend-into-develop` (`62bc0a6`)
+- **Action:** Each branch was created in this session, fully merged into `develop` (`git branch --merged develop`), and not checked out in any worktree. Deleted with `git branch -d`, which refuses unmerged branches.
+- **Result:** All five are deleted locally. `origin/feat/2.0-backend` on GitHub was left in place. No other worktree, branch or stash was touched.
