@@ -4,6 +4,7 @@ import {
   phaseId, phases, phaseStatuses, projectInput, projectSchema, stages, workflowVersion, gateIds,
   assistanceResponse, suggestionInput, phaseStatus, workflow, registeredEvidence,
 } from './contracts.ts';
+import { impactTrace, traceNode } from './impact.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
@@ -79,6 +80,16 @@ export const findingItem = reportFinding.safeExtend({
 export const findingsResponse = z.strictObject({ revision, items: z.array(findingItem) });
 export const commandResponse = z.strictObject({ summary: projectSummary, entry: journalItem, replayed: z.boolean() });
 
+/** One trace step with the lineage of each active artifact on it (impact-1, BE-H08). */
+export const impactStepResponse = z.strictObject({
+  contractVersion: impactTrace.shape.contractVersion, projectId: identifier, revision,
+  evaluatedAt: z.iso.datetime(), role: z.enum(principalRoles), node: traceNode,
+  lineage: z.array(z.strictObject({
+    artifactId: identifier, href: z.string().startsWith(apiPrefix + '/projects/'),
+    inputs: z.array(artifactRef), dependents: z.array(artifactRef), unresolvedInputs: z.array(identifier),
+  })),
+});
+
 export function httpContract() {
   return {
     prefix: apiPrefix,
@@ -98,6 +109,7 @@ export function httpContract() {
       revisionTarget: z.toJSONSchema(revisionTarget),
       session: z.toJSONSchema(sessionResponse), findings: z.toJSONSchema(findingsResponse),
       evidence: z.toJSONSchema(registeredEvidence),
+      impact: z.toJSONSchema(impactTrace), impactStep: z.toJSONSchema(impactStepResponse),
     },
     stages: stageHttpContract(),
   };

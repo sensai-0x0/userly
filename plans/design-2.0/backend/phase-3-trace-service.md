@@ -11,3 +11,9 @@
 ## Acceptance
 
 The routes are read-only, scoped and uncached. Every response parses against `impact-1`. The `api/` suite still passes.
+
+## Outcome
+
+**Status:** done. `WorkflowRunner.impact` loads the scoped project and derives the trace at the runner clock. `server/impact.ts` adds per-artifact lineage by reusing `inspectLineage`. The routes are `GET` only, and other methods return `ROUTE_NOT_FOUND`. The HIGH priority acceptance gate is met for the backend: v1.0 routes and data are unchanged (29 browser cases, 86 `api/` tests and the contract check pass), and the frontend has a validated contract, fixtures and a live route to build against.
+
+Deviation: these routes were written before their HTTP test, so this phase was not strictly test-first. The test covers every acceptance item above.

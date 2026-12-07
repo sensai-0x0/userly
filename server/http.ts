@@ -2,7 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts';
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
 import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery } from '../src/workflow/http-contracts.ts';
-import { impactContract } from '../src/workflow/impact.ts';
+import { impactContract, traceStep } from '../src/workflow/impact.ts';
+import { impactStepDetail } from './impact.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
@@ -115,6 +116,10 @@ export function createWorkflowServer(
           return send(response, 200, inspectPhase(view, parse(phaseId, subresource), principal.role));
         }
         if (resource === 'findings' && subresource === undefined) return send(response, 200, await runner.findings(principal, id));
+        if (resource === 'impact') {
+          const { project, trace } = await runner.impact(principal, id);
+          return send(response, 200, subresource === undefined ? trace : impactStepDetail(project, trace, parse(traceStep, subresource)));
+        }
         if (resource === 'artifacts') {
           const result = subresource === undefined
             ? queryArtifacts(view.project, parse(artifactQuery, queryOf(url.searchParams)))

@@ -218,3 +218,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: BE-H05 and H06. The workflow `projects`, `journal` and `audit` tables now use forward-only migrations under the `workflow` component of `schema_version`, through the shared `server/sqlite-migrations.ts` that the documents store also uses. This closes the GAPS H note on unversioned research tables.
 - Observed on Node 24.7: `bun run test` passed 130. A v1.0 file was adopted with byte-identical project bodies. A newer schema was refused. Both components were versioned independently in one file. Cross-project reads were denied with `SCOPE_DENIED`, and foreign artifact inputs never resolved in the trace. The strict backend check passed, and `api/` passed 86.
 - The real local database at `~/.local/share/userly` was not opened. Adoption was verified on a reproduced v1.0 schema.
+
+## 2026-12-08 / Claude / v1.1 backend phase 3: trace service and HTTP routes
+
+- Scope: BE-H07, H08, H09 and H11. Added `GET /api/v1/projects/:id/impact` and `/impact/:step` (with step lineage through `inspectLineage`), plus `impact` and `impactStep` response schemas in `/contracts`. Existing routes and schemas are unchanged.
+- Observed on Node 24.7: `bun run test` passed 132. The strict backend and app typechecks and the contract export passed. `PLAYWRIGHT_CHANNEL=chrome` on ports 4375/4376 passed 29 and skipped the opt-in audit capture. `api/` passed 86, and `contract:check` matched 33 paths.
+- The backend HIGH priority gate is met. Synthetic fixtures only.
