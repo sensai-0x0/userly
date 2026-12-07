@@ -36,7 +36,15 @@ The default database is `~/.local/share/userly/workflow.sqlite`. Set `USERLY_DB`
 
 The **Research studio** view (`#studio`) is a state-aware documentation workspace on top of the same API. It covers six stages: Ideation, Discovery, PMF, POC, Usability and Deployment. In each stage, a collaborator with a stage-specific role drafts a versioned research document that you can edit section by section. Each stage is `INACTIVE`, `ACTIVE`, `FINISHED` or `ERROR`. Opening a stage never starts work.
 
-Drafts come from deterministic templates by default. No model provider is bundled; `USERLY_MODEL_PROVIDER` is reserved for one. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+Drafts come from deterministic templates by default. Set `LLM_MODE=mock` to run fixture Studio generation through the local gateway. Set `USERLY_ASSISTANCE=local` to enable optional guidance. Live credentials alone do not activate external Studio inference. The [LLM configuration phase](llm/backend/userly-llm-phases/phase-04.md) and [environment template](.env.example) document model settings and readiness. The workflow process reads its environment directly. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+
+The fixture event API supports resumable streams and scoped queued instructions. See [Fixture LLM transport](docs/CONTRACTS.md#fixture-llm-transport). To exercise all six stages, start the workflow service with `LLM_MODE=mock`, set `USERLY_FIXTURE_TOKEN` to a scoped author token, and pass a fresh project ID in that token's scope.
+
+```sh
+node scripts/llm-fixture-journey.ts http://127.0.0.1:4176 llm-cli-fixture
+```
+
+The workflow service uses port 4176 by default. Set `USERLY_API_PORT` and pass the matching origin if that port is busy.
 
 The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores. If 4175 or 4176 is busy, for example because another checkout is running its tests, set different ports with `PLAYWRIGHT_PORT=4275 USERLY_API_PORT=4276 bun run test:browser`.
 

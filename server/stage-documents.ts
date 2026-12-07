@@ -105,11 +105,13 @@ export async function approve(service: StageService, principal: Principal, id: s
   const snapshot = await service.snapshot(principal, id);
   const execution = snapshot.executions.get(stage)!;
   const document = canonical(snapshot.documents.get(stage) ?? []);
-  if (execution.state !== 'FINISHED' || !document || document.revision !== documentRevision) {
+  if (execution.state !== 'FINISHED' || !document || document.revision !== documentRevision ||
+    document.validation.status !== 'passed' || execution.documentRevision !== documentRevision) {
     hold('APPROVAL_TARGET_CHANGED', 'Only the current finished document revision can be approved.');
   }
   if (document!.author === principal.id) block('APPROVAL_NOT_INDEPENDENT', 'The author of a revision cannot approve it.');
-  await service.store.apply(id, { approval: { projectId: id, stage, revision: documentRevision, actor: principal.id, at: new Date().toISOString() } });
+  await service.store.apply(id, { approval: { projectId: id, stage, revision: documentRevision, actor: principal.id,
+    at: new Date().toISOString(), expectedExecutionRevision: execution.revision } });
   return { stage: await service.stage(principal, id, stage), replayed: false };
 }
 

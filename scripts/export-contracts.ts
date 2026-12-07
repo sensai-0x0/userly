@@ -5,6 +5,9 @@ import { EvidenceRegister } from '../packages/research-engine/src/schemas/eviden
 import { FeedbackEvent } from 'sensai-uiux/src/schemas/feedback';
 import { ReviewRecord } from 'sensai-uiux/src/schemas/review';
 import { httpContract } from '../src/workflow/http-contracts.ts';
+import { llmHttpContract } from '../src/workflow/llm-http-contracts.ts';
+import { documentOutputVersion, modelDocumentOutput } from '../src/workflow/instructions.ts';
+import { llmProviderVersion, providerRequest, providerResult } from '../server/llm-provider-contracts.ts';
 import { principalConfig } from '../server/auth.ts';
 import {
   apiContract, artifactSchema, consentSchema, projectSchema, suggestionOutput,
@@ -12,6 +15,11 @@ import {
 
 const contract = {
   http: httpContract(),
+  llm: {
+    studioDocumentOutput: { version: documentOutputVersion, schema: z.toJSONSchema(modelDocumentOutput, { io: 'output' }) },
+    ...llmHttpContract(),
+    provider: { version: llmProviderVersion, request: z.toJSONSchema(providerRequest), result: z.toJSONSchema(providerResult) },
+  },
   research: {
     contextDraft: z.toJSONSchema(ResearchContextDraft),
     context: z.toJSONSchema(ResearchContext),

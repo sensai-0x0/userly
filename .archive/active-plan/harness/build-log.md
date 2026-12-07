@@ -147,55 +147,87 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: the Studio workspace is now the study brief (`src/research/study-brief.ts`, `src/components/StudyWorkspace.tsx`): objective, next action with at most three decision-critical questions, known facts and relevant unknowns, a selection-aware inspector with in-place editing, and hypotheses shown as untested assumptions. The two duplicate connect forms became one (`StudioConnect`), named *Study ID* and prefilled from the brief; documentation stages without a session explain the need and keep the form behind a disclosure. Evidence capture was stopped at the user's request.
 - Observed results (Node 24.7): `bun run test` passed 89. `bun run build` passed. Playwright passed 19 of 19, including the new `studio-workspace.spec.ts` (no axe violations, no service calls on open or edit).
 
-## 2026-12-07 / Claude Code / Redesign U4: lifecycle and motion
+## 2026-12-07 / Codex / LLM-00 architecture reconciliation
 
-- Scope: `src/research/step-state.ts` gives browser steps the studio's state vocabulary; Studio lifecycle steps expand in place with state, prerequisites, output and action. The studio workspace hook reconnects with a 1–30 s backoff and on `online`, shown as a calm status with *Try now*. Motion is limited to real changes (panel expansion, fact emergence, inspector entrance) and is removed under reduced motion. The code was committed by the project owner in `77f6f5e`.
-- Observed results (Node 24.7): `bun run test` passed 95. `bun run build` passed. Playwright passed 22 of 22, including recovery from aborted workspace reads, lifecycle expansion and reduced motion.
+- Adopted the backend LLM phase PRD and audited FR-01–14 at `77f6f5e`. The project owner approved one model gateway in the workflow service, with Studio in-process and the research API as a scoped consumer. ADR 0005 records ownership and data boundaries.
+- Root Node 24.7 tests passed 95 cases. The build and 22 Chrome browser cases passed, with one opt-in audit case skipped. Contract JSON parsed. Engine typecheck and 260 tests passed. Archive validations covered 289 manifest entries, 888 links, 55 eval contracts and 14 runner tests.
+- API typecheck, tests and contract check failed at baseline on missing database and repository modules deleted in `7656d84`. The owner approved integrating the ADR 0004 refactor snapshot in this phase. On the candidate with the refactor applied, root tests passed 98, Chrome passed 22 with one audit skip, and API typecheck, 85 tests and the 33-path contract check passed. It preserves the separate workflow and API data owners. No live providers or participant data were used. The dual-process boot smoke was blocked by an occupied workflow port. BE-01 is dependency-ready.
 
-## 2026-12-07 / Claude Code / Redesign U5: living artifacts and research operations
+## 2026-12-07 / Codex / LLM-01 domain model
 
-- Scope: research drafts became an artifact library with append-only versions, changed-input provenance from each version's input key, search, and four depths (glance, explore, inspect, technical). Plans are marked as interpretation and evidence is shown apart. Consent and the research activity that would run each artifact (not connected) appear where relevant. The duplicated step strip on the drafts view was removed.
-- Observed results (Node 24.7): `bun run test` passed 99. Typecheck passed. Playwright passed 23 of 23.
+- Added `server/llm-domain.ts` with scoped invocation task, attempt and instruction identities, context digests, versioned prompt/configuration references, artifact and evidence pointers, and budget/usage records. Reused owner IDs, review authority and the existing four-state reducer.
+- Five focused tests, a strict domain TypeScript check and all 103 root tests passed. No fixture progressed through a research gate. BE-02 can publish the corresponding schemas and fixture contracts.
 
-## 2026-12-07 / Claude Code / Redesign U6: intelligence map
+## 2026-12-07 / Codex / LLM-02 contracts and fixtures
 
-- Scope: the Knowledge map gained impact for the focused step, a Map/Outline switch (non-graph alternative), and an understanding rail of gaps, contradictions, assumptions versus evidence, and a change timeline, all derived from saved state in `src/research/intelligence.ts`. The frontend redesign work moved from `feat/llm` to `feat/redesign-frontend` at the project owner's request.
-- Observed results (Node 24.7): `bun run test` passed 104. Typecheck passed. Playwright passed 24 of 24. A layout shift in the map toolbar that swallowed clicks was found in the running app and fixed.
+- Published `llm-provider-1`, `llm-event-1`, scoped HTTP route contracts and credential-free fixtures. Reused existing stage command and status routes. Configured the API conformance check to enforce the canonical OpenAPI and its root mirror.
+- Four contract cases, strict TypeScript, 107 root tests, API typecheck, the 33-path contract check and JSON schema export passed. Fixtures model replay and provisional output. Live stream handling remains in BE-08.
 
-## 2026-12-07 / Claude Code / Redesign U7: insights and engineering feedback loop
+## 2026-12-07 / Codex / LLM-03 persistence and migrations
 
-- Scope: Product impact's default view traces one decision from intent to measured outcome (`src/research/trace.ts`, `ImpactTrace`). Each link is supported, proposed, missing, unsupported or not recorded, in text and shape. Delivery stages beyond *Proposed* are marked *Not recorded* with the missing system named, the outcome link separates association from causation, and *Close the loop* returns to change propagation and the brief. `#project/propagate` now resolves to `#impact/propagate`.
-- Observed results (Node 24.7): `bun run test` passed 107. `bun run build` passed. Playwright passed 25 of 25.
+- Added the forward-only invocation migration and SQLite task, context, attempt, artifact pointer, event, instruction and reservation store. Existing stage and workflow tables retain their ownership.
+- Six storage tests and strict TypeScript passed. The root suite passed 113 tests. Checks included backup/restore, competing worker reservations, restart recovery, replay, tenant isolation and retention. No real data was used. BE-04 is dependency-ready.
 
-## 2026-12-07 / Claude Code / Redesign U8: evaluate and release
+## 2026-12-07 / Codex / LLM-04 configuration and secrets
 
-- Scope: release journeys for founder, researcher, engineer and phone width (`tests/browser/journeys.spec.ts`); transform-only route and panel motion; `resolve.dedupe` for zod, React and React DOM in Vite; lazy loading for the Studio and Product impact views; removal of dead welcome-lane and sidebar-hint styles; release notes in `docs/design/userly-unified/release-notes.md`.
-- Observed results (Node 24.7): `bun run test` passed 107. Typecheck and `bun run build` passed; the main chunk is 372.71 kB (114.64 kB gzip) against the 353 kB (109 kB gzip) baseline. Playwright passed 29 with 1 skipped, and the journeys passed 16 of 16 when repeated four times.
+- Added typed environment configuration, model profiles and metadata-only readiness to the workflow process. Disabled mode needs no credentials, test defaults to mock, and production rejects mock. The environment template documents server-only injection.
+- Strict backend TypeScript, four configuration tests, all 117 root tests and the app build passed. Two synthetic credentials were absent from the built client files. Live invocation and deployment approval remain separate.
 
-## 2026-12-07 / Claude Code / Single ownership between the workflow server and `api/` (ADR 0004)
+## 2026-12-07 / Codex / LLM-05 local gateway verification
 
-- Scope: removed the duplicated project, phase, finding, review and credential models from `api/`. The workflow server is now the only owner. It gained `GET /api/v1/session`, `GET /api/v1/projects/:id/findings` and the `operator` service role, which can read scoped projects but cannot run gate commands. `api/` reads and writes those records through a workflow gateway with the caller's token. Phase changes and reviews go through `submit_workflow_command`. Synthesis output is stored as untrusted drafts. Publication requires a `ux_report` approved at its current digest with usable inputs, and the job checks again before running.
-- Persistence: both services stay on SQLite. `api/` services depend on asynchronous repository ports and a `transaction` unit of work. The `bun:sqlite` adapter serialises access and refuses re-entrant use of the outer store. A shared conformance suite defines the behaviour any future adapter must match. Migration version 2 rebuilds the tables `api/` still owns without foreign keys to `projects`. It keeps the old projects, findings and evaluations as read-only `legacy_*_v1` history and fails pending jobs.
-- Independent review: six findings, all fixed with regression tests:
-  - orphaned v1 records could still run jobs and could not be erased
-  - findings were approved after an upstream consent had expired
-  - an idempotency key could stay stuck after a crash
-  - invalid tokens bypassed the rate limit
-  - the ADR's evidence path disagreed with the gate
-  - HOLD prerequisites were dropped
+- Added the workflow gateway and the Anthropic and deterministic adapters. Exact profile selection, policy denial, receipt validation, bounded retry and cancellation use the durable attempt and budget store. Removed direct Claude client creation from API startup composition.
+- Six focused gateway cases and strict TypeScript passed. Root tests passed 123, API tests passed 86 and the API's 33-path check and contract exports passed. No external inference or telemetry export ran.
+- BE-05 remains on HOLD. The owner limited this run to local verification. The live Anthropic smoke required by BE-05.03 remains open, so dependent phases have not started.
+- Renumbered the model gateway decision from ADR 0005 to 0006 because the research engine ownership work also uses ADR 0005. The approved gateway boundary is unchanged.
 
-  The service credential is now checked at boot.
-- Observed results: root `bun run test` passed 71 tests under Node 24.7. The strict backend typecheck passed. `bun run build` passed, and Playwright passed 18 cases on ports 4375/4376. In `api/`, `bun run typecheck` passed, `bun test` passed 85 tests against the real workflow server in-process (97.62% lines, 93.51% functions for `api/` code), and `contract:check` matched 33 paths. A live two-process boot smoke test was not run. No live providers, real participants or research promotion were involved.
-- Roles: the owner delegated the policy decision, and least privilege was applied. In `api/`, only authors create participant records. Operators keep job operations, webhook replay, integrations, metrics, audit and erasure.
-- Final `api/` result: 86 tests passed.
-- After merging into `develop` with the redesign: root `bun run test` passed 110 under Node 24.7. The strict backend typecheck and `bun run build` passed. Playwright on ports 4375/4376 passed 29 cases, and the opt-in capture spec was skipped. `api/` passed 86 tests and `contract:check` matched 33 paths. The merge also restores `api/`, which was broken on `develop`: commit `7656d84` had removed its old repository modules without adding their replacements.
-- Open: participant consent is not bound to workflow protocol consent, and evidence segments are not linked to readouts (`GAPS.md`).
+- Follow-up: one approved synthetic `claude-haiku-5-5` request used the Git-ignored development credential, reserved within the US$0.01 ceiling and returned HTTP 400. There were zero automatic retries. A subsequent local change added redacted rejection categories.
 
-## 2026-12-07 / Codex / Research engine and runtime ownership
+- The redacted diagnostic regression passed, bringing the workspace suite to 124 tests. The owner approved one further synthetic request under the original ceiling. Anthropic returned HTTP 400 and a billing-related rejection with no usage receipt. BE-05.03 remains on HOLD.
 
-- Scope at `f4519a9`: `RESEARCH_SCHEMA`, `ARTIFACT_SCHEMA`, `APPROVAL_SCHEMA`, `GATES`, `RUNNER` and `GRAPH`. [ADR 0005](../../../docs/adr/0005-research-engine-runtime-ownership.md) records the application approval policy, durable intake, fixture evidence resolution and inherited engine file formats.
-- Verified on Node 24.7 with synthetic fixtures. Root and engine frozen installs passed. `bun run test` passed 110, including invalid and agent approvals, SQLite restart, revised Studio intake facts, scoped HTTP evidence lookup, and E-ID report lineage and consent invalidation. Strict TypeScript passed for the server, workflow and affected test files. The production build and structural contract export passed.
-- The Chrome Playwright suite passed 29, including the 10 archived WORKSPACE cases, and skipped the opt-in audit capture. The engine's `bun run verify` passed 260 tests with 99.55% line coverage and 100% function coverage.
-- `validate_spec.py` passed 289 entries and 888 dependency links. `validate_codex.py` passed static checks. `run_evals.py --validate` passed 55 eval contracts. The eval runner's 14 unit tests passed. The archived selection by `RESEARCH_SCHEMA`, `APPROVAL_SCHEMA`, `GATES` and `GRAPH` reported `NOT_PASS`, with 10 cases `NOT_IMPLEMENTED` and the installed-harness case `EV-AGENT-03` `NOT_RUN`. Research readiness and phase promotion remain unevaluated.
-- The next dependency for real evidence is server-authorised repository and collection provenance, alongside production approval scope and consent enforcement. Fixture registrations carry no real participant data.
-- Integration with `develop` at `34beee6` preserved ADR 0004 and assigned ADR 0005 to the research engine boundary. The external API gateway accepts Sensai IDs in workflow findings. Root tests passed 113, API tests passed 86, and the API typecheck and 33-path contract check passed. Strict TypeScript, the workflow contract export and static specification checks passed. Chrome Playwright passed 29 and skipped the opt-in audit capture.
+## 2026-12-07 / Codex / LLM-05 live provider verification
+
+- Following restored API credit, the owner-authorised Claude Haiku 4.5 synthetic gateway smoke returned the expected structured output, four text deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 at the configured rates. BE-05 is verified.
+
+- Independent retest of the development credential. The first 30-second attempt timed out. The follow-up passed for `claude-haiku-5-5` at the original US$0.01 total ceiling, with two deltas, 256 input tokens, 16 output tokens and US$0.000034 in reported usage. No automatic retries.
+
+## 2026-12-07 / Codex / LLM-06 stage-aware research intelligence
+
+- Consolidated task-to-profile routing, versioned stage prompt and output contracts, bounded fenced context and included-source provenance. Rejects duplicate or unfinished model sections and unbound evidence references. Targeted refinement preserves unrelated content. Existing execution and approval checks stay authoritative.
+- Root Node 24.7 suite passed 129 cases. Strict backend TypeScript, build, contract export and archive validations passed. API TypeScript and 86 tests passed, with all 33 OpenAPI paths matching. Chrome passed 22 tests including the WORKSPACE suite, with one opt-in capture skipped. BE-07 orchestration is dependency-ready.
+- Independently reran all 129 root tests, the strict backend TypeScript check, and the Studio schema export.
+
+## 2026-12-07 / Codex / LLM-07 execution orchestration
+
+- Confirmed BE-00 through BE-06 on the consolidated baseline `1289f9a`. All 144 current root tests passed before implementation. Reconciled the parallel Phase 07 work into one workflow-model path on `codex/llm-backend-continuation`. The separate worktrees retain their local changes.
+- Routed authorised fixture Studio generation and assistance through the shared SQLite-backed gateway. Model output cannot promote a project. The stage transaction records the validated document, invocation link, run status and execution transition. Reservations assign queued corrections at generation or repair boundaries. Cancelled and interrupted runs preserve their checkpoint.
+- Node 24.7 root suite passed 150 tests, including six new orchestration cases. Strict backend TypeScript, production build, JSON schema export and static archive validators passed. The research API passed 87 tests and matched 33 OpenAPI paths. Chrome passed 29 tests, including all ten WORKSPACE cases. The opt-in audit capture was skipped. No external model call or real research data was used. BE-08 is dependency-ready.
+
+## 2026-12-07 / Codex / LLM-08 API and event streaming
+
+- Published the authenticated fixture event stream and instruction, capability, usage and operator diagnostic routes in the workflow contract. Validated document and terminal events share the commit transaction. SSE resumes from durable IDs and delivers provisional text only to connected clients. Existing stage command contracts remain in place.
+- Node 24.7 root suite passed 153 tests. Strict backend TypeScript, production build, the five-route contract export, archived validators and 14 evaluation runner tests passed. The research API passed 87 tests and matched 33 OpenAPI paths. The real workflow process ran on port 4376 and served all six stages to the fixture client. Chrome had 28 passes and the opt-in capture skip. WORKSPACE-06 timed out in the full run and passed on its isolated rerun.
+- BE-09 is dependency-ready. The API worker's originating-job grant and real provider transfer permission are open. No external provider call or real research data was used.
+
+## 2026-12-07 / Codex / LLM-09 security and governance
+
+- Reviewed model permissions, project and tenant scope, consent and deployment boundaries. Added the backend threat model. Stage approval now compares the finished execution revision as well as the canonical document. Studio rejects live gateway composition. Error responses use catalogue messages.
+- The additive invocation migration preserves applied task links. Terminal and expired runs scrub raw instruction bodies while retaining exact replay receipts. Tests exercised concurrent reopen, cross-project canaries, credential rotation, scoped events and retention.
+- Node 24.7 passed 156 root tests. API typecheck, 87 tests and 33 OpenAPI paths passed. Strict backend TypeScript, production build, schema export and archive validations passed. Release approval and real provider transfers remain separately gated.
+
+## 2026-12-07 / Codex / LLM-10 observability and operations
+
+- Added durable task-to-attempt trace correlation and local, project-scoped operator metrics. Optional observer errors occur after settlement and leave the outcome intact. The operator runbook covers readiness, budget and recovery.
+- Node 24.7 passed 157 root tests. Strict backend TypeScript and the seven-route contract export passed. Existing multi-worker budget denials and unknown-usage recovery passed. No external telemetry ran.
+
+## 2026-12-07 / Codex / LLM-11 testing and intelligence evaluations
+
+- Extended the lifecycle catalog through EV-SM-25 and added a versioned three-case intelligence rubric. Node 24.7 passed 160 root tests. The research engine passed 260 tests. The research API passed 87 tests and matched 33 OpenAPI paths. Chrome passed 29 with the opt-in audit case skipped. Strict backend TypeScript, schema export and archive checks passed.
+- The 25-request loopback bursts measured p95 of 31.3 ms for starting and 16.9 ms for cancelling. Each burst performed one mutation. Restart and replay verified intact data and rotated bearer scope.
+- The owner independently approved each live synthetic batch. The initial provider schema was rejected before inference, and the next run with the compatible schema missed one rubric dimension in each case. Prompt 2 and output schema 2 passed all three revised-prompt evaluations on the fixed rubric, with zero critical findings, no retries and US$0.000418 reported usage. Total reported cost for both inferencing batches was US$0.000824. The owner accepted the Phase 11 evidence. Hosted P0 readiness remains a release gate.
+
+## 2026-12-07 / Codex / LLM-12 local release rehearsal
+
+- Published the local integration pack with contract, event, fixture, authorization and recovery references. Its file links resolved.
+- A disposable Node 24.7 workflow database finished six synthetic stages. The independent final-stage approval and the validated document persisted after mock disablement, a local staging- and production-mode restart, and a rollback to `7da7b91`. Waiting input, interrupted-run recovery and durable event replay behaved as expected.
+- Separate Node 24.7 and Bun 1.4.5 processes passed local readiness with injected synthetic credentials. A scoped API caller resolved a workflow project, anonymous access returned 401, and the API served all 33 OpenAPI paths.
+- The owner approved the local handover and selected `develop` for fast-forward promotion. Hosted secret injection and live smoke remain deferred. No hosted resource was modified.

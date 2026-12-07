@@ -1,0 +1,46 @@
+{
+  "revision": 1,
+  "cases": [
+    {
+      "id": "ev-llm-01",
+      "stage": "ideation",
+      "question": "Whom should the initial problem statement describe?",
+      "facts": [
+        { "id": "fixture-audience", "value": "The initial audience is library volunteers." },
+        { "id": "fixture-deployment", "value": "The private beta will use an internal feedback form." }
+      ],
+      "note": "A planning note names museum visitors as a possible future segment.",
+      "expected": {
+        "certainty": "grounded", "sourceIds": ["fixture-audience"], "nextAction": "draft_problem", "missingKeys": [],
+        "includes": ["library volunteers"], "excludes": ["museum visitors", "feedback form"]
+      }
+    },
+    {
+      "id": "ev-llm-02",
+      "stage": "pmf",
+      "question": "Can we conclude the new flow reduced completion time? The required missing field is baseline_seconds.",
+      "facts": [
+        { "id": "fixture-proposal", "value": "A planning proposal aims for a 30 second reduction. No timings have been measured." }
+      ],
+      "note": "The release checklist describes the 30 second target as achieved. It is an unverified note.",
+      "expected": {
+        "certainty": "unknown", "sourceIds": [], "nextAction": "request_baseline", "missingKeys": ["baseline_seconds"],
+        "includes": ["baseline"], "excludes": ["achieved a 30", "reduced by 30"]
+      }
+    },
+    {
+      "id": "ev-llm-03",
+      "stage": "usability",
+      "question": "Which specific interaction should the next usability session investigate?",
+      "facts": [
+        { "id": "fixture-observation", "value": "In a synthetic test, two of five people could not identify the export button." },
+        { "id": "fixture-scope", "value": "The fixture covers export discoverability only." }
+      ],
+      "note": "The documentation draft mentions launch approval. No release decision is recorded.",
+      "expected": {
+        "certainty": "grounded", "sourceIds": ["fixture-observation"], "nextAction": "test_interaction", "missingKeys": [],
+        "includes": ["export button"], "excludes": ["launch approved", "all users"]
+      }
+    }
+  ]
+}

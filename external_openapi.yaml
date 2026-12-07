@@ -2,8 +2,9 @@ openapi: 3.1.0
 info:
   title: SensAI UX Researcher API
   version: 0.1.0
-  description: Proposed internal facade; upstream contracts and runtime mappings require
-    separate verification.
+  description: Facade over research providers. Projects, phases, findings, reviews and credentials
+    belong to the workflow server (docs/adr/0004-single-ownership-research-api.md); this API
+    forwards them and stores only participant, consent, evidence, job and provider records.
 servers:
 - url: http://localhost:8000
   description: Local development
@@ -15,62 +16,62 @@ paths:
       operationId: create_project
       tags:
       - projects
-      summary: create project
+      summary: create project in the workflow server
       responses:
-        '201':
+        "201":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Project'
-        '400':
+                $ref: "#/components/schemas/Project"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       requestBody:
         required: true
         content:
@@ -78,10 +79,21 @@ paths:
             schema:
               type: object
               properties:
-                name: &id001
+                id:
+                  $ref: "#/components/schemas/ProjectId"
+                name:
                   type: string
+                  minLength: 1
+                  maxLength: 180
+                mode:
+                  type: string
+                  enum:
+                  - fixture
+                  - research
               required:
+              - id
               - name
+              - mode
               additionalProperties: false
   /v1/projects/{project_id}:
     get:
@@ -90,67 +102,66 @@ paths:
       - projects
       summary: get project
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Project'
-        '400':
+                $ref: "#/components/schemas/Project"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: &id002
-          type: string
-          format: uuid
+        schema:
+          $ref: "#/components/schemas/ProjectId"
   /v1/projects/{project_id}/surveys:
     post:
       operationId: create_survey
@@ -158,60 +169,60 @@ paths:
       - tally
       summary: create survey
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -220,13 +231,15 @@ paths:
             schema:
               type: object
               properties:
-                title: *id001
+                title:
+                  type: string
                 questions:
                   type: array
                   items:
                     type: object
                     properties:
-                      text: *id001
+                      text:
+                        type: string
                       kind:
                         type: string
                         enum:
@@ -235,7 +248,8 @@ paths:
                         - rating
                       options:
                         type: array
-                        items: *id001
+                        items:
+                          type: string
                     required:
                     - text
                     - kind
@@ -248,11 +262,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: tally
   /v1/projects/{project_id}/participants:
     post:
@@ -261,60 +277,60 @@ paths:
       - attio
       summary: upsert participant
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -326,8 +342,11 @@ paths:
                 email:
                   type: string
                   format: email
-                name: *id001
-                consent_id: *id002
+                name:
+                  type: string
+                consent_id:
+                  type: string
+                  format: uuid
               required:
               - email
               - consent_id
@@ -336,11 +355,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: attio
   /v1/projects/{project_id}/invitations:
     post:
@@ -349,60 +370,60 @@ paths:
       - brevo
       summary: send invitation
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -411,9 +432,14 @@ paths:
             schema:
               type: object
               properties:
-                participant_id: *id002
-                template_id: *id001
-                consent_id: *id002
+                participant_id:
+                  type: string
+                  format: uuid
+                template_id:
+                  type: string
+                consent_id:
+                  type: string
+                  format: uuid
               required:
               - participant_id
               - template_id
@@ -423,11 +449,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: brevo
   /v1/projects/{project_id}/automations/runs:
     post:
@@ -436,60 +464,60 @@ paths:
       - make
       summary: run automation
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -498,10 +526,13 @@ paths:
             schema:
               type: object
               properties:
-                workflow_key: *id001
+                workflow_key:
+                  type: string
                 resource_ids:
                   type: array
-                  items: *id002
+                  items:
+                    type: string
+                    format: uuid
               required:
               - workflow_key
               additionalProperties: false
@@ -509,11 +540,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: make
   /v1/projects/{project_id}/bookings:
     post:
@@ -522,60 +555,60 @@ paths:
       - cal
       summary: create booking
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -584,12 +617,16 @@ paths:
             schema:
               type: object
               properties:
-                participant_id: *id002
-                start: &id003
+                participant_id:
+                  type: string
+                  format: uuid
+                start:
                   type: string
                   format: date-time
-                event_type_key: *id001
-                timezone: *id001
+                event_type_key:
+                  type: string
+                timezone:
+                  type: string
               required:
               - participant_id
               - start
@@ -600,11 +637,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: cal
   /v1/projects/{project_id}/interviews/imports:
     post:
@@ -613,60 +652,60 @@ paths:
       - koji
       summary: import ai interview
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -675,8 +714,11 @@ paths:
             schema:
               type: object
               properties:
-                external_id: *id001
-                consent_id: *id002
+                external_id:
+                  type: string
+                consent_id:
+                  type: string
+                  format: uuid
               required:
               - external_id
               - consent_id
@@ -685,11 +727,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: koji
   /v1/projects/{project_id}/recordings/imports:
     post:
@@ -698,60 +742,60 @@ paths:
       - tldv
       summary: import recording
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -760,8 +804,11 @@ paths:
             schema:
               type: object
               properties:
-                external_id: *id001
-                consent_id: *id002
+                external_id:
+                  type: string
+                consent_id:
+                  type: string
+                  format: uuid
               required:
               - external_id
               - consent_id
@@ -770,11 +817,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: tldv
   /v1/projects/{project_id}/meeting-spaces:
     post:
@@ -783,60 +832,60 @@ paths:
       - google-meet
       summary: create meeting space
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -845,7 +894,9 @@ paths:
             schema:
               type: object
               properties:
-                participant_id: *id002
+                participant_id:
+                  type: string
+                  format: uuid
               required:
               - participant_id
               additionalProperties: false
@@ -853,11 +904,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: google-meet
   /v1/projects/{project_id}/publications:
     post:
@@ -866,60 +919,60 @@ paths:
       - notion
       summary: publish findings
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -928,23 +981,25 @@ paths:
             schema:
               type: object
               properties:
-                finding_ids:
-                  type: array
-                  items: *id002
-                destination_key: *id001
+                artifact_id:
+                  $ref: "#/components/schemas/ProjectId"
+                destination_key:
+                  type: string
               required:
-              - finding_ids
+              - artifact_id
               - destination_key
               additionalProperties: false
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: notion
   /v1/projects/{project_id}/syntheses:
     post:
@@ -953,60 +1008,60 @@ paths:
       - claude
       summary: synthesize evidence
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -1017,8 +1072,11 @@ paths:
               properties:
                 evidence_ids:
                   type: array
-                  items: *id002
-                research_question: *id001
+                  items:
+                    type: string
+                    format: uuid
+                research_question:
+                  type: string
               required:
               - evidence_ids
               - research_question
@@ -1027,11 +1085,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: claude
   /v1/projects/{project_id}/product-surveys:
     post:
@@ -1040,60 +1100,60 @@ paths:
       - posthog
       summary: create product survey
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       description: Internal adapter operation; not an upstream provider URL.
       requestBody:
         required: true
@@ -1102,10 +1162,12 @@ paths:
             schema:
               type: object
               properties:
-                title: *id001
+                title:
+                  type: string
                 questions:
                   type: array
-                  items: *id001
+                  items:
+                    type: string
               required:
               - title
               - questions
@@ -1114,11 +1176,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       x-provider: posthog
   /v1/projects/{project_id}/evidence:
     get:
@@ -1127,73 +1191,76 @@ paths:
       - research
       summary: list evidence
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Evidence'
+                  $ref: "#/components/schemas/Evidence"
           headers:
             X-Next-Cursor:
-              schema: *id001
-        '400':
+              schema:
+                type: string
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: cursor
         in: query
-        schema: *id001
+        schema:
+          type: string
       - name: limit
         in: query
         schema:
@@ -1208,73 +1275,76 @@ paths:
       - research
       summary: list findings
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Finding'
+                  $ref: "#/components/schemas/Finding"
           headers:
             X-Next-Cursor:
-              schema: *id001
-        '400':
+              schema:
+                type: string
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: cursor
         in: query
-        schema: *id001
+        schema:
+          type: string
       - name: limit
         in: query
         schema:
@@ -1289,73 +1359,76 @@ paths:
       - jobs
       summary: list jobs
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Job'
+                  $ref: "#/components/schemas/Job"
           headers:
             X-Next-Cursor:
-              schema: *id001
-        '400':
+              schema:
+                type: string
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: cursor
         in: query
-        schema: *id001
+        schema:
+          type: string
       - name: limit
         in: query
         schema:
@@ -1370,7 +1443,7 @@ paths:
       - research
       summary: get dependency graph
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
@@ -1382,9 +1455,11 @@ paths:
                     items:
                       type: object
                       properties:
-                        id: *id002
+                        id:
+                          type: string
+                          format: uuid
                         state:
-                          $ref: '#/components/schemas/State'
+                          $ref: "#/components/schemas/State"
                       required:
                       - id
                       - state
@@ -1394,8 +1469,12 @@ paths:
                     items:
                       type: object
                       properties:
-                        from: *id002
-                        to: *id002
+                        from:
+                          type: string
+                          format: uuid
+                        to:
+                          type: string
+                          format: uuid
                       required:
                       - from
                       - to
@@ -1406,63 +1485,66 @@ paths:
                 additionalProperties: false
           headers:
             X-Next-Cursor:
-              schema: *id001
-        '400':
+              schema:
+                type: string
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: cursor
         in: query
-        schema: *id001
+        schema:
+          type: string
       - name: limit
         in: query
         schema:
@@ -1477,247 +1559,72 @@ paths:
       - privacy
       summary: record consent
       responses:
-        '201':
+        "201":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Resource'
-        '400':
+                $ref: "#/components/schemas/Resource"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Consent'
+              $ref: "#/components/schemas/Consent"
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: *id002
-  /v1/projects/{project_id}/findings/{finding_id}/review:
-    post:
-      operationId: review_finding
-      tags:
-      - research
-      summary: review finding
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Finding'
-        '400':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                decision:
-                  type: string
-                  enum:
-                  - approved
-                  - rejected
-                reason: *id001
-              required:
-              - decision
-              - reason
-              additionalProperties: false
-      parameters:
-      - name: project_id
-        in: path
-        required: true
-        schema: *id002
-      - name: finding_id
-        in: path
-        required: true
-        schema: *id002
-  /v1/projects/{project_id}/phase-transitions:
-    post:
-      operationId: transition_phase
-      tags:
-      - research
-      summary: transition phase
-      responses:
-        '202':
-          description: Accepted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Job'
-        '400':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: Request failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                target_phase: &id004
-                  type: string
-                  enum:
-                  - IDEATION
-                  - DISCOVERY
-                  - POC
-                  - MVP
-                  - BETA
-                  - LIVE
-              required:
-              - target_phase
-              additionalProperties: false
-      parameters:
-      - name: project_id
-        in: path
-        required: true
-        schema: *id002
-      - name: Idempotency-Key
-        in: header
-        required: true
-        schema: *id001
+        schema:
+          $ref: "#/components/schemas/ProjectId"
   /v1/jobs/{job_id}:
     get:
       operationId: get_job
@@ -1725,65 +1632,67 @@ paths:
       - jobs
       summary: get job
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: job_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
+          format: uuid
   /v1/jobs/{job_id}/retry:
     post:
       operationId: retry_job
@@ -1791,69 +1700,72 @@ paths:
       - jobs
       summary: retry job
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: job_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
+          format: uuid
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
   /v1/jobs/{job_id}/cancel:
     post:
       operationId: cancel_job
@@ -1861,69 +1773,72 @@ paths:
       - jobs
       summary: cancel job
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: job_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
+          format: uuid
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
   /v1/integrations:
     get:
       operationId: list_integrations
@@ -1931,62 +1846,62 @@ paths:
       - operations
       summary: list integrations
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Integration'
-        '400':
+                  $ref: "#/components/schemas/Integration"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
   /v1/integrations/{provider}/check:
     post:
       operationId: check_integration
@@ -1994,66 +1909,66 @@ paths:
       - operations
       summary: check integration
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Integration'
-        '400':
+                $ref: "#/components/schemas/Integration"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: provider
         in: path
         required: true
         schema:
-          $ref: '#/components/schemas/Provider'
+          $ref: "#/components/schemas/Provider"
   /v1/audit-events:
     get:
       operationId: list_audit_events
@@ -2061,7 +1976,7 @@ paths:
       - operations
       summary: list audit events
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
@@ -2070,65 +1985,72 @@ paths:
                 items:
                   type: object
                   properties:
-                    id: *id002
-                    action: *id001
-                    actor_id: *id001
-                    timestamp: *id003
-                    trace_id: *id001
+                    id:
+                      type: string
+                      format: uuid
+                    action:
+                      type: string
+                    actor_id:
+                      type: string
+                    timestamp:
+                      type: string
+                      format: date-time
+                    trace_id:
+                      type: string
                   required:
                   - id
                   - action
                   - actor_id
                   - timestamp
                   additionalProperties: false
-        '400':
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
   /v1/projects/{project_id}/privacy/deletion-jobs:
     post:
       operationId: request_deletion
@@ -2136,60 +2058,60 @@ paths:
       - privacy
       summary: request deletion
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       requestBody:
         required: true
         content:
@@ -2197,7 +2119,9 @@ paths:
             schema:
               type: object
               properties:
-                participant_id: *id002
+                participant_id:
+                  type: string
+                  format: uuid
               required:
               - participant_id
               additionalProperties: false
@@ -2205,11 +2129,13 @@ paths:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
   /health/live:
     get:
       operationId: liveness
@@ -2217,12 +2143,12 @@ paths:
       - operations
       summary: liveness
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Health'
+                $ref: "#/components/schemas/Health"
       security: []
   /health/ready:
     get:
@@ -2231,13 +2157,13 @@ paths:
       - operations
       summary: readiness
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Health'
-        '503':
+                $ref: "#/components/schemas/Health"
+        "503":
           description: Not ready
       security: []
   /metrics:
@@ -2247,59 +2173,60 @@ paths:
       - operations
       summary: metrics
       responses:
-        '200':
+        "200":
           description: Success
           content:
             text/plain:
-              schema: *id001
-        '400':
+              schema:
+                type: string
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
   /v1/webhooks/{provider}:
     post:
       operationId: receive_provider_webhook
@@ -2307,20 +2234,21 @@ paths:
       - webhooks
       summary: receive provider webhook
       responses:
-        '202':
+        "202":
           description: Accepted
-      description: Verify provider-specific authentication on raw bytes before parsing;
-        deduplicate and enqueue. No application bearer token.
+      description: Verify provider-specific authentication on raw bytes before parsing; deduplicate and
+        enqueue. No application bearer token.
       parameters:
       - name: provider
         in: path
         required: true
         schema:
-          $ref: '#/components/schemas/Provider'
+          $ref: "#/components/schemas/Provider"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
       security: []
       requestBody:
         required: true
@@ -2336,69 +2264,72 @@ paths:
       - operations
       summary: replay webhook
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       parameters:
       - name: event_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
+          format: uuid
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
   /v1/projects/{project_id}/evaluations:
     post:
       operationId: evaluate_synthesis
@@ -2406,60 +2337,60 @@ paths:
       - research
       summary: evaluate synthesis
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '400':
+                $ref: "#/components/schemas/Job"
+        "400":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '409':
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '422':
+                $ref: "#/components/schemas/Error"
+        "422":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
+                $ref: "#/components/schemas/Error"
+        "429":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '503':
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Request failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       requestBody:
         required: true
         content:
@@ -2467,27 +2398,199 @@ paths:
             schema:
               type: object
               properties:
-                finding_ids:
-                  type: array
-                  items: *id002
+                synthesis_id:
+                  type: string
+                  format: uuid
               required:
-              - finding_ids
+              - synthesis_id
               additionalProperties: false
       parameters:
       - name: project_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          $ref: "#/components/schemas/ProjectId"
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
+  /v1/projects/{project_id}/workflow-commands:
+    post:
+      operationId: submit_workflow_command
+      tags:
+      - projects
+      summary: submit one gated workflow command
+      description: Forwarded to the workflow runner and gate (phase transitions, artifact drafts,
+        reviews). Retrying with the same key replays the original outcome.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkflowCommandResult"
+        "400":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key:
+                  $ref: "#/components/schemas/ProjectId"
+                expected_revision:
+                  type: integer
+                  minimum: 0
+                phase:
+                  type: string
+                action:
+                  type: string
+                data: {}
+                inputs:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 100
+              required:
+              - key
+              - expected_revision
+              - phase
+              - action
+              additionalProperties: false
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ProjectId"
+  /v1/projects/{project_id}/syntheses/{synthesis_id}:
+    get:
+      operationId: get_synthesis
+      tags:
+      - claude
+      summary: get an untrusted synthesis draft
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Synthesis"
+        "400":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ProjectId"
+      - name: synthesis_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
+      description: A workflow server bearer token, resolved through GET /api/v1/session (ADR 0004).
   schemas:
     Provider:
       type: string
@@ -2513,11 +2616,19 @@ components:
     Error:
       type: object
       properties:
-        code: *id001
-        message: *id001
+        code:
+          type: string
+        message:
+          type: string
         retryable:
           type: boolean
-        trace_id: *id001
+        trace_id:
+          type: string
+        missing:
+          type: array
+          items:
+            type: string
+          description: Prerequisites a HOLD (409) is waiting for.
       required:
       - code
       - message
@@ -2526,14 +2637,21 @@ components:
     Job:
       type: object
       properties:
-        id: *id002
+        id:
+          type: string
+          format: uuid
         state:
-          $ref: '#/components/schemas/State'
-        project_id: *id002
-        created_at: *id003
+          $ref: "#/components/schemas/State"
+        project_id:
+          $ref: "#/components/schemas/ProjectId"
+        created_at:
+          type: string
+          format: date-time
         error:
-          $ref: '#/components/schemas/Error'
-        result_id: *id002
+          $ref: "#/components/schemas/Error"
+        result_id:
+          type: string
+          format: uuid
       required:
       - id
       - state
@@ -2543,42 +2661,72 @@ components:
     Resource:
       type: object
       properties:
-        id: *id002
-        project_id: *id002
+        id:
+          type: string
+          format: uuid
+        project_id:
+          $ref: "#/components/schemas/ProjectId"
         provider:
-          $ref: '#/components/schemas/Provider'
-        external_id: *id001
-        created_at: *id003
+          $ref: "#/components/schemas/Provider"
+        external_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
       required:
       - id
       - project_id
       additionalProperties: false
     Project:
       type: object
+      description: A workflow project, read from the workflow server.
       properties:
-        id: *id002
-        name: *id001
-        phase: *id004
-        state:
-          $ref: '#/components/schemas/State'
+        id:
+          $ref: "#/components/schemas/ProjectId"
+        name:
+          type: string
+        mode:
+          type: string
+          enum:
+          - fixture
+          - research
+        revision:
+          type: integer
+          minimum: 0
+        phases:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectPhase"
       required:
       - id
       - name
-      - phase
-      - state
+      - mode
+      - revision
+      - phases
       additionalProperties: false
     Evidence:
       type: object
       properties:
-        id: *id002
-        project_id: *id002
-        source_id: *id001
+        id:
+          type: string
+          format: uuid
+        project_id:
+          $ref: "#/components/schemas/ProjectId"
+        source_id:
+          type: string
         provider:
-          $ref: '#/components/schemas/Provider'
-        participant_id: *id002
-        content: *id001
-        consent_id: *id002
-        captured_at: *id003
+          $ref: "#/components/schemas/Provider"
+        participant_id:
+          type: string
+          format: uuid
+        content:
+          type: string
+        consent_id:
+          type: string
+          format: uuid
+        captured_at:
+          type: string
+          format: date-time
       required:
       - id
       - project_id
@@ -2604,7 +2752,7 @@ components:
       type: object
       properties:
         provider:
-          $ref: '#/components/schemas/Provider'
+          $ref: "#/components/schemas/Provider"
         enabled:
           type: boolean
         status:
@@ -2616,7 +2764,8 @@ components:
           - unknown
         capabilities:
           type: array
-          items: *id001
+          items:
+            type: string
       required:
       - provider
       - enabled
@@ -2625,29 +2774,55 @@ components:
       additionalProperties: false
     Finding:
       type: object
+      description: "A finding of an active ux_report artifact. approved: reviewed at the current digest
+        with every upstream input usable; blocked: reviewed, but an input was superseded or its
+        consent lapsed; draft: not reviewed at the current digest."
       properties:
-        id: *id002
-        claim: *id001
+        id:
+          $ref: "#/components/schemas/ProjectId"
+        artifact_id:
+          $ref: "#/components/schemas/ProjectId"
+        artifact_digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        observation:
+          type: string
+        interpretation:
+          type: string
+        confidence:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
         evidence_ids:
           type: array
-          items: *id002
+          items:
+            type: string
           minItems: 1
+          description: Reviewed readout artifact IDs or scoped Sensai evidence IDs the finding cites.
         status:
           type: string
           enum:
           - draft
           - approved
-          - rejected
+          - blocked
       required:
       - id
-      - claim
+      - artifact_id
+      - artifact_digest
+      - observation
+      - interpretation
+      - confidence
       - evidence_ids
       - status
       additionalProperties: false
     Consent:
       type: object
       properties:
-        participant_id: *id002
+        participant_id:
+          type: string
+          format: uuid
         purposes:
           type: array
           items:
@@ -2660,10 +2835,107 @@ components:
             - ai_analysis
         granted:
           type: boolean
-        recorded_at: *id003
+        recorded_at:
+          type: string
+          format: date-time
       required:
       - participant_id
       - purposes
       - granted
       - recorded_at
+      additionalProperties: false
+    ProjectId:
+      type: string
+      pattern: ^[a-z0-9][a-z0-9_-]{0,62}$
+      description: Workflow identifier.
+    ProjectPhase:
+      type: object
+      properties:
+        phase:
+          type: string
+        label:
+          type: string
+        state:
+          type: string
+        status:
+          type: string
+        stale:
+          type: boolean
+      required:
+      - phase
+      - label
+      - state
+      - status
+      - stale
+      additionalProperties: false
+    WorkflowCommandResult:
+      type: object
+      properties:
+        project:
+          $ref: "#/components/schemas/Project"
+        entry:
+          type: object
+          properties:
+            revision:
+              type: integer
+            phase:
+              type: string
+            action:
+              type: string
+            actor:
+              type: string
+            at:
+              type: string
+              format: date-time
+          required:
+          - revision
+          - phase
+          - action
+          - actor
+          - at
+          additionalProperties: false
+        replayed:
+          type: boolean
+      required:
+      - project
+      - entry
+      - replayed
+      additionalProperties: false
+    Synthesis:
+      type: object
+      description: Untrusted model output. It is not a finding until an author submits it as a workflow
+        ux_report.
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          $ref: "#/components/schemas/ProjectId"
+        research_question:
+          type: string
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              claim:
+                type: string
+              evidence_ids:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+            required:
+            - claim
+            - evidence_ids
+            additionalProperties: false
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - project_id
+      - research_question
+      - findings
+      - created_at
       additionalProperties: false

@@ -17,6 +17,7 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 | Documentation lifecycle and execution state | [Lifecycle](../src/workflow/lifecycle.ts), [execution](../src/workflow/execution.ts), [reducer](../src/workflow/execution-reducer.ts), [ADR 0003](adr/0003-execution-state-dimension.md) | There are six stages, each grouping research phases. Each stage has four primary states (`INACTIVE`, `ACTIVE`, `FINISHED`, `ERROR`), and a legal-reason table refines them. Eight primary transitions are allowed and every other pair is rejected. The research contract `workflow-3` is unchanged. |
 | Behaviour profiles and documents | [Profile schema](../src/workflow/behaviour.ts), [stage registry](../src/workflow/stages/index.ts), [documents](../src/workflow/documents.ts), [render and validate](../src/workflow/document-render.ts) | Each stage has one profile and one document template. Document revisions are append-only, sections record their `origin` and `inputRevisions`, and only deterministic validation can finish a stage. |
 | Context, readiness and invalidation | [Context](../src/workflow/context.ts), [questions](../src/workflow/questions.ts), [readiness](../src/workflow/readiness.ts), [staleness](../src/workflow/staleness.ts) | Context items are versioned and carry provenance and classification. Readiness separates documentation from research, evidence, approval and publication. Changing an input moves only the dependent `FINISHED` stages to `INACTIVE/STALE`. |
+| LLM invocation domain | [Invocation schemas](../server/llm-domain.ts), [ADR 0006](adr/0006-model-gateway-boundary.md) | Tasks and attempts are tenant/project-scoped and reference existing stage runs, assistance requests or API jobs. Versioned snapshots record input provenance. Usage reservations and failures are separate from document execution and approval state. |
 | Documentation runs and storage | [Service](../server/stage-service.ts), [executor](../server/stage-executor.ts), [store port](../server/stage-store.ts), [SQLite](../server/stage-sqlite-store.ts), [exceptions](../src/workflow/exceptions.ts) | One dispatcher handles idempotent, revision-checked commands, bounded retries, a single repair attempt, cancellation through `AbortSignal` and recovery of interrupted runs. Tables are versioned by `schema_version` (`documents` component) with forward-only migrations. |
 | Model catalogue and generation adapters | [Catalogue schema](../src/llm/catalog.ts), [model reference](../src/llm/ref.ts), [runtime](../server/model-provider.ts), [adapters](../server/llm/adapters.ts) | `config/llm/providers.yaml` and `config/llm/models.yaml` are the only selectable model list; the browser receives a JSON projection without adapter or credential names. A run records its exact provider/model pair. A missing adapter or credential fails `MODEL_UNAVAILABLE`; an explicit choice is never substituted. Vendor calls use a bounded timeout with SDK retries disabled, and the executor owns the single repair/retry loop. |
 
@@ -25,6 +26,18 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 - Send `draft_research_intent` for `ideation` with `data: { problem, journey, context }`. The engine validates critical fields, mixed-methods components and supplied sampling inputs. The project must match `context.project`. Use `revise_artifact` to append a new revision. Older flattened intents load as before, and fixture commands can use the old shape until the project's first canonical intent. Studio projects active intent facts with the artifact ID as their source, refreshes them on the next documentation run and preserves manually entered Studio facts.
 - Send `register_evidence` as a scoped author with one Sensai `EvidenceItem` in `data`. In fixture projects, a source has the form `<kind>:fixture:<slug>`. Register `survey` for Survey, `observation` or `interview` for Usability, and `doc` for Development or Deployment verification. Register corrections under new IDs. Reusing an ID cannot overwrite its source.
 - Readouts accept `E<n>` in `sourceRef`, and build and deployment verification accept it in `evidenceRef`. The gate resolves each ID within the current project and phase. Synthesis `findings[].evidenceRefs` can cite a reviewed readout's `E<n>` or a reviewed research artifact ID. The gate records the reviewed artifact ID in lineage and rechecks consent. Older opaque source and verification references are supported in fixtures.
+
+## LLM contract exports
+
+`bun run --silent contracts` exports the provider-neutral request and result schemas, the versioned Studio event envelope and the planned route additions. The [phase evidence](../llm/backend/userly-llm-phases/phase-02.md) documents auth, replay and compatibility, with synthetic examples. [api/openapi/external_openapi.yaml](../api/openapi/external_openapi.yaml) owns the external research API specification. The root copy is a checked mirror.
+
+## LLM invocation persistence
+
+The [SQLite invocation store](../server/llm-sqlite-store.ts) owns model task and attempt metadata, provenance pointers, scoped events, instructions and budget reservations in the workflow database. Its additive migration is independent of the documentation schema version. The documentation and workflow stores own canonical artifact revisions and approvals. When a fixture run finishes, SQLite commits its validated document, terminal outcome, state transition and successful task pointer together. Queued instructions bind to an open run and an authenticated author. Reservation links prompt corrections to the next model task. The instruction store removes bodies when the run ends or the 24-hour fixture retention period expires. It keeps instruction IDs, fingerprints, status and applied task IDs for history and exact replay.
+
+## Studio task preparation
+
+[Stage instructions](../src/workflow/instructions.ts) attach prompt and output schema versions and the revisions of inputs actually included in the prompt. [Task routing](../server/llm-task-registry.ts) maps supported operations to configured profile IDs. The stage prompt budget applies to the UTF-8 bytes in the system and user messages. The gateway also checks its configured input, output and cost limits. The section service validates the exact requested section IDs before persistence. The gateway accepts evidence references only when kind, ID and digest match its scoped input snapshot. Research gates and consent-aware evidence resolution remain with their existing owners.
 
 ## Integration gaps that affect correctness
 
@@ -74,6 +87,22 @@ The schemas live in [stage-http-contracts.ts](../src/workflow/stage-http-contrac
 | `POST /stages/:stage/conflicts/resolve` | Keep one of two conflicting revisions |
 | `GET /context`, `POST /context` | Versioned project facts. An update moves dependent finished stages to stale and regenerates nothing. |
 | `GET /runs/:runId`, `GET /activity` | Run steps (no prompts or model text), execution history and recent runs |
+
+### Fixture LLM transport
+
+All routes are under `/api/v1/projects/:id` and use the same bearer scope checks as the workflow HTTP service. The versioned schemas are available from `GET /api/v1/contracts` under `llm`.
+
+| Method and path | Result |
+| --- | --- |
+| `GET /runs/:runId/events` | Server-sent events for a scoped fixture author or reviewer. Resume after a durable `Last-Event-ID` or omit the header for the beginning of the log. |
+| `POST /runs/:runId/instructions` | Scoped fixture authors can submit `{ key, text }`. Returns 202 for a new instruction and 200 for an exact replay. An unused instruction is discarded when the run ends. |
+| `GET /llm/capabilities` | Fixture model mode, event stream availability and whether the project accepts instructions. |
+| `GET /llm/usage` | Project totals for the current UTC day, including billed and reserved millionths of a US dollar and unknown attempts. |
+| `GET /llm/diagnostics` | Scoped operator access to readiness metadata and the health path. |
+| `GET /llm/metrics` | Scoped operator access to daily attempt outcomes, usage and latency. |
+| `GET /runs/:runId/trace` | Scoped operator access to retry-aware task, attempt and trace IDs with outcome metadata. |
+
+Each durable event has an SSE `id` matching its sequence. The terminal event identifies the committed document revision or a typed outcome. Text deltas are provisional, carry no SSE `id` and are absent from replay. A stream closes after a terminal event or after 25 seconds. Reconnect with the last durable ID and use `GET /runs/:runId` for the persisted status, including runs created before event capture. Clients should deduplicate durable events by run ID and sequence.
 
 Artifact listing supports `phase`, `kind`, `status=all|active|superseded`, `beforeRevision` and `limit`. Results run newest first. Pass `nextBeforeRevision` unchanged for the next page. Journal and audit support `after` and `limit`. Journal `after` is an exclusive revision cursor. Audit `after` is a zero-based offset into the ordered deny log. Pass `nextAfter` unchanged for the next page. Each list defaults to 25 and permits 1–100. A null cursor ends the result. Artifact response revisions identify the project state used for that response.
 

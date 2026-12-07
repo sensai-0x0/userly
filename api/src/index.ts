@@ -9,6 +9,7 @@ import { verifyServiceCredential } from './workflow/service-credential.ts';
 
 async function main(): Promise<void> {
   const env = loadEnv();
+  if (env.ANTHROPIC_API_KEY) throw new ConfigError(['ANTHROPIC_API_KEY (inject into the workflow server)']);
   const container = createContainer(env);
   if ((await verifyServiceCredential(container.workflow, env.WORKFLOW_SERVICE_TOKEN)) === 'unverified') {
     container.logger.warn('workflow server unreachable at boot; the service credential will be checked by the first job');

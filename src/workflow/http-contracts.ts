@@ -6,6 +6,7 @@ import {
 } from './contracts.ts';
 import { modelAvailability } from '../llm/catalog.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
+import { readinessResponse } from './llm-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
 
@@ -22,6 +23,8 @@ export const artifactQuery = z.strictObject({
 
 export const apiError = z.strictObject({ code: z.string(), message: z.string(), missing: z.array(z.string()) });
 export const healthResponse = z.strictObject({ status: z.literal('ok'), policyVersion: z.literal(workflowVersion) });
+export { readinessResponse };
+export type ReadinessResponse = z.infer<typeof readinessResponse>;
 export const fixtureProjectInput = projectInput.extend({ mode: z.literal('fixture') });
 
 const projectRecord = projectInput.extend({ revision });
@@ -91,7 +94,7 @@ export function httpContract() {
       artifactQuery: z.toJSONSchema(artifactQuery, { io: 'input' }),
     },
     responses: {
-      health: z.toJSONSchema(healthResponse), project: z.toJSONSchema(projectSummary),
+      health: z.toJSONSchema(healthResponse), readiness: z.toJSONSchema(readinessResponse), project: z.toJSONSchema(projectSummary),
       phase: z.toJSONSchema(phaseDetail), artifacts: z.toJSONSchema(artifactPage), lineage: z.toJSONSchema(lineageResponse),
       journal: z.toJSONSchema(journalPage), audit: z.toJSONSchema(auditPage), gate: z.toJSONSchema(gateResultSchema),
       command: z.toJSONSchema(commandResponse), error: z.toJSONSchema(apiError),
