@@ -11,7 +11,7 @@ This directory holds the backend part of the Product Impact upgrade (`plans/desi
 | [4](phase-4-intelligence.md) | Context assembly, generation, structured output, run events | BE-M03–M06 | Done |
 | [5](phase-5-propagation.md) | Typed relationships, evidence assessment, change detection and propagation, governance, delivery | BE-M01, M02, M07–M10 | Done |
 | [6](phase-6-outcomes.md) | Outcome records, intelligence evaluation | BE-M11, M12 | Done |
-| [7](phase-7-advanced.md) | Advanced capabilities (plan only) | BE-L01–L10 | Deferred |
+| [7](phase-7-advanced.md) | Advanced capabilities (plan only) | BE-L01–L10 | Deferred (planned) |
 
 ## Working rules
 
