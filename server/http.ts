@@ -2,13 +2,11 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { EvidenceId } from '../packages/research-engine/src/schemas/evidence.ts';
 import type { ModelAvailability } from '../src/llm/catalog.ts';
 import { apiContract, identifier, lifecycleContract, phaseId, workflowVersion } from '../src/workflow/contracts.ts';
-import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery, type ReadinessResponse } from '../src/workflow/http-contracts.ts';
-import { llmHttpContract } from '../src/workflow/llm-http-contracts.ts';
+import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery } from '../src/workflow/http-contracts.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
 import { findEvidence } from './evidence.ts';
-import { routeLlm, type LlmHttp } from './llm-http.ts';
 import {
   inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize,
 } from './read-model.ts';
@@ -58,12 +56,7 @@ function send(response: ServerResponse, status: number, body: unknown) {
 
 export function createWorkflowServer(
   runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
-<<<<<<< HEAD
   models: ModelAvailability | null = null,
-=======
-  readiness: () => ReadinessResponse = () => ({ status: 'ready', model: 'disabled' }),
-  llm: LlmHttp | null = null,
->>>>>>> develop
 ) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
@@ -72,18 +65,12 @@ export function createWorkflowServer(
       if (method === 'GET' && url.pathname === apiPrefix + '/health') {
         return send(response, 200, { status: 'ok', policyVersion: workflowVersion });
       }
-<<<<<<< HEAD
       if (method === 'GET' && url.pathname === apiPrefix + '/models') {
         if (!models) return notFound('MODEL_CATALOG_DISABLED', 'This service does not expose a model catalogue.');
         return send(response, 200, models);
-=======
-      if (method === 'GET' && url.pathname === apiPrefix + '/health/ready') {
-        const result = readiness();
-        return send(response, result.status === 'ready' ? 200 : 503, result);
->>>>>>> develop
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts') {
-        return send(response, 200, { ...httpContract(), workflow: apiContract(), llm: llmHttpContract() });
+        return send(response, 200, { ...httpContract(), workflow: apiContract() });
       }
       if (method === 'GET' && url.pathname === apiPrefix + '/contracts/lifecycle') {
         return send(response, 200, lifecycleContract());
@@ -112,7 +99,6 @@ export function createWorkflowServer(
       const parts = url.pathname.slice((apiPrefix + '/projects/').length).split('/');
       const id = parse(identifier, parts[0]);
       const [, resource, subresource] = parts;
-      if (llm && stages && method && await routeLlm(llm, stages, { method, parts, principal, request, response }, send, readJson, readiness)) return;
       if (stages && method && await routeStages(stages, { method, parts, principal, request, response }, send, readJson)) return;
       if (parts.length > 3) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
 
@@ -165,15 +151,11 @@ export function createWorkflowServer(
       if (method === 'POST' && resource === 'assistance' && subresource === undefined) {
         if (principal.role === 'operator') block('ROLE_DENIED', 'Operator credentials cannot request research assistance.');
         if (view.project.mode !== 'fixture') block('RESEARCH_ASSISTANCE_UNAVAILABLE', 'This service offers assistance for synthetic fixtures.');
-        return send(response, 200, await suggest(assistance, view.project, await readJson(request), principal));
+        return send(response, 200, await suggest(assistance, view.project, await readJson(request)));
       }
       return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
     } catch (error) {
       request.resume();
-      if (response.headersSent) {
-        response.destroy();
-        return;
-      }
       if (error instanceof WorkflowError) {
         send(response, error.status, { code: error.code, message: error.message, missing: error.missing });
       } else {
