@@ -541,3 +541,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Updated `plans/refactor/phase-10-release.md` with release PR #24 (`main` `56f06ac`) and replaced the stale "required before promotion" list with a status table.
 - Observed on 2026-12-08 through the GitHub API: `main` requires one approving review (admins not enforced), and `develop` is not protected. Bifrost and LangSmith export smoke are still not run.
 - Documentation only. No code, contract or test changed, so no suite was re-run. The last observed run on `develop` is the entry above (451 root tests passed, typecheck passed).
+## 2026-12-07 / Codex / GitHub Actions verification
+
+- Added push and pull-request workflows on `codex/ci-gates` from `e297b3f`. Both branches run baseline verification and a checksum-pinned Claude Code 2.1.332 installation job. Only `main` runs the engine coverage, Chromium, and specification checks. The CLI job has no checkout, model credentials, or repository permissions.
+- Frozen installs with Bun 1.3.14 passed for the root, API, and engine. Node 24.7 passed 157 root tests and the production build. API typecheck and 87 tests passed, and 33 OpenAPI paths matched. The engine passed typecheck and 260 tests with 99.88% line and 100% function coverage. Playwright Chromium passed 29 with one opt-in audit capture skipped.
+- The contract export parsed as JSON. Specification validators checked 289 manifest entries, 888 dependency links, 10 Codex skills, and 55 eval contracts. All 14 eval runner tests passed. `actionlint` 1.7.11 passed, and local workflow checks confirmed event routing for both branches and shell syntax.
+- The Linux download endpoint responded, and the pinned checksum matched Anthropic's signed release manifest. The hosted Linux install and workflows will be verified on the first GitHub run before enforcing the required-check rulesets.
