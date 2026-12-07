@@ -9,6 +9,7 @@ import { httpContract } from '../src/workflow/http-contracts.ts';
 import { llmHttpContract } from '../src/workflow/llm-http-contracts.ts';
 import { documentOutputVersion, modelDocumentOutput } from '../src/workflow/instructions.ts';
 import { llmProviderVersion, providerRequest, providerResult } from '../server/llm-provider-contracts.ts';
+import { impactContract } from '../src/workflow/impact.ts';
 import { principalConfig } from '../server/auth.ts';
 import {
   apiContract, artifactSchema, consentSchema, projectSchema, suggestionOutput,
@@ -22,6 +23,7 @@ const contract = {
     ...llmHttpContract(),
     provider: { version: llmProviderVersion, request: z.toJSONSchema(providerRequest), result: z.toJSONSchema(providerResult) },
   },
+  impact: impactContract(),
   research: {
     contextDraft: z.toJSONSchema(ResearchContextDraft),
     context: z.toJSONSchema(ResearchContext),

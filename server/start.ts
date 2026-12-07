@@ -14,6 +14,8 @@ import { StageModel } from './stage-model.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
 import { StageService } from './stage-service.ts';
 import { SqliteStore } from './sqlite-store.ts';
+import { SqliteOutcomeStore } from './outcome-sqlite-store.ts';
+import { OutcomeService } from './outcomes.ts';
 
 const configPath = process.env.USERLY_PRINCIPALS;
 if (!configPath) {
@@ -76,10 +78,16 @@ const retentionCheck = setInterval(() => {
   }
 }, 60 * 60 * 1_000).unref();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
+const runner = new WorkflowRunner(store);
+const outcomeStore = new SqliteOutcomeStore(databasePath);
+const outcomes = new OutcomeService({ store: outcomeStore, runner });
+// Product Impact intelligence stays deterministic here: model calls go through the single gateway
+// (ADR 0006), and wiring impact tasks into it is a recorded follow-up.
 const server = createWorkflowServer(
-  new WorkflowRunner(store), configuration, assistance, stages, () => modelReadiness(modelConfiguration, model !== undefined),
+  runner, configuration, assistance, stages, () => modelReadiness(modelConfiguration, model !== undefined),
   { tenantId: modelConfiguration.tenantId, store: invocationStore, streams },
   { retrievedAt: models.catalog.retrievedAt, default: models.default, providers: models.status.map((provider) => ({ ...provider })) },
+  { provider: null, outcomes },
 );
 
 server.listen(port, '127.0.0.1', () => {
@@ -90,7 +98,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     void stages.executor.idle().finally(() => {
       clearInterval(retentionCheck);
       invocationStore.close();
-      return Promise.all([store.close(), stageStore.close()]);
+      return Promise.all([store.close(), stageStore.close(), outcomeStore.close()]);
     });
   }));
 }

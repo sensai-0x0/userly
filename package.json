@@ -17,6 +17,7 @@
     "test:browser": "playwright test",
     "contracts": "bun scripts/export-contracts.ts",
     "openapi": "bun scripts/export-openapi.ts",
+    "fixtures:impact": "bun scripts/export-impact-fixtures.ts",
     "api": "node server/start.ts"
   },
   "dependencies": {
