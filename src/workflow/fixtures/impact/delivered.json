@@ -465,7 +465,7 @@
         "because": {
           "execution": "The plan is reviewed, but no measurements are recorded.",
           "readiness": "No analytics source is connected, so outcomes cannot be measured here.",
-          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
+          "evidenceSupport": "No measurement of Completion is recorded.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "No analytics source is connected."

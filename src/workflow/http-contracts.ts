@@ -9,6 +9,7 @@ import { deliveryResponse } from './impact-delivery.ts';
 import { impactEventsResponse } from './impact-events.ts';
 import { affectedResponse, changesResponse, relationshipsResponse } from './impact-graph.ts';
 import { intelligenceRequest, intelligenceResponse } from './impact-intelligence.ts';
+import { measurementInput, outcomeMeasurement, outcomesResponse } from './outcomes.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
@@ -104,6 +105,7 @@ export function httpContract() {
       pageQuery: z.toJSONSchema(pageQuery, { io: 'input' }),
       artifactQuery: z.toJSONSchema(artifactQuery, { io: 'input' }),
       impactIntelligence: z.toJSONSchema(intelligenceRequest),
+      impactOutcome: z.toJSONSchema(measurementInput, { io: 'input' }),
     },
     responses: {
       health: z.toJSONSchema(healthResponse), project: z.toJSONSchema(projectSummary),
@@ -118,6 +120,7 @@ export function httpContract() {
       impactIntelligence: z.toJSONSchema(intelligenceResponse), impactEvents: z.toJSONSchema(impactEventsResponse),
       impactRelationships: z.toJSONSchema(relationshipsResponse), impactAffected: z.toJSONSchema(affectedResponse),
       impactChanges: z.toJSONSchema(changesResponse), impactDelivery: z.toJSONSchema(deliveryResponse),
+      impactOutcomes: z.toJSONSchema(outcomesResponse), impactOutcomeRecord: z.toJSONSchema(outcomeMeasurement),
     },
     stages: stageHttpContract(),
   };

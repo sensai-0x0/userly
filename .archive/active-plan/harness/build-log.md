@@ -236,3 +236,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: BE-M01, M02 and M07 to M10. Added deterministic evidence assessment, including a real-gate contradiction scenario, typed relationships with cycle and dangling-input reporting, instance-level propagation with a governance preview, value-free change detection, and delivery records. All are read-only routes under `/impact`.
 - Observed on Node 24.7: `bun run test` passed 148. The strict and app typechecks and the contract export passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86.
 - One test failed first because its bearer token was shorter than the 16-character minimum. The test was fixed, and the product was unchanged.
+
+## 2026-12-08 / Claude / v1.1 backend phase 6: outcomes and intelligence evaluation
+
+- Scope: BE-M11 and M12. Added outcome measurements (`outcome-1`) in their own SQLite component, with association-only claims unless a reviewed controlled comparison is named, routes for fixture authors to record and scoped principals to read, and trace integration. Added the EV-PI-01…08 eval catalog, tied to exact test titles.
+- Observed on Node 24.7: `bun run test` passed 156. The strict and app typechecks and the contract export passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86, and `contract:check` matched 33 paths. A scratch run of the `start.ts` wiring on a random port recorded and read an outcome with all three stores in one file. The real `start.ts` was not booted, because port 4176 was held by another process, which was left running.
+- One test failed first because it compared an in-memory project containing `stale: undefined` keys with its JSON round trip. The comparison now uses the normalised project. Stored bodies were unchanged.

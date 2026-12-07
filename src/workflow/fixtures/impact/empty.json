@@ -429,7 +429,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "Needs a reviewed, current ux report (Product decision). No analytics source is connected, so outcomes cannot be measured here.",
-          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
+          "evidenceSupport": "No reviewed experiment defines a target to measure against.",
           "review": "No artifact is recorded.",
           "freshness": "Nothing recorded to judge.",
           "integration": "No analytics source is connected."

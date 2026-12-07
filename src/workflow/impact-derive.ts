@@ -15,16 +15,20 @@ import { assessSupport } from './impact-evidence.ts';
 import {
   isActive, isApproved, kindLabel, latestActive, recordContext, reviewable, trusted, usability, type RecordContext,
 } from './impact-records.ts';
+import type { OutcomeMeasurement } from './outcomes.ts';
 import { upstreamOf } from './propagation.ts';
 
 export interface DeriveOptions {
   /** Evaluation time. Consent expiry is judged at this instant. */
   readonly now: string;
   readonly role: PrincipalRole;
+  /** Outcome measurements (outcome-1) for this project. Absent means none are recorded. */
+  readonly measurements?: readonly OutcomeMeasurement[];
 }
 
 interface Context extends RecordContext {
   readonly role: PrincipalRole;
+  readonly measurements: readonly OutcomeMeasurement[];
 }
 
 /** A needed kind is met when its latest active artifact is reviewed at its digest and usable. */
@@ -137,7 +141,7 @@ function blockersOf(ctx: Context, step: TraceStep, active: readonly Artifact[], 
     blockers.push({ code: 'STALE_INPUT', step: null, kinds: [],
       message: 'Earlier work here was superseded by an upstream change. Redo it from the current inputs.' });
   }
-  if (stepDefinitions[step].requiresMeasurement) {
+  if (stepDefinitions[step].requiresMeasurement && !ctx.measurements.length) {
     blockers.push({ code: 'NOT_CONNECTED', step: null, kinds: [],
       message: 'No analytics source is connected, so outcomes cannot be measured here.' });
   }
@@ -148,13 +152,25 @@ function blockersOf(ctx: Context, step: TraceStep, active: readonly Artifact[], 
   return blockers;
 }
 
-function executionOf(step: TraceStep, active: readonly Artifact[]): [ExecutionState, string] {
+function executionOf(ctx: Context, step: TraceStep, active: readonly Artifact[]): [ExecutionState, string] {
   if (!active.length) return ['INACTIVE', 'Nothing is recorded on this step yet.'];
   const kinds: readonly ArtifactKind[] = stepDefinitions[step].kinds;
   const complete = kinds.every((kind) => active.some((item) => item.kind === kind && isSettled(item)));
-  if (complete && stepDefinitions[step].requiresMeasurement) return ['ACTIVE', 'The plan is reviewed, but no measurements are recorded.'];
+  if (complete && stepDefinitions[step].requiresMeasurement && !ctx.measurements.length) {
+    return ['ACTIVE', 'The plan is reviewed, but no measurements are recorded.'];
+  }
   if (complete && active.every(isSettled)) return ['FINISHED', 'Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.'];
   return ['ACTIVE', 'Some artifacts on this step are recorded and others are still open.'];
+}
+
+function integrationOf(ctx: Context, step: TraceStep): [TraceNode['integration'], string] {
+  if (step === 'outcome') {
+    return ctx.measurements.length
+      ? ['DEGRADED', 'Measurements are entered manually. No analytics source is connected.']
+      : ['DISCONNECTED', 'No analytics source is connected.'];
+  }
+  if (step === 'evidence' && ctx.project.mode === 'research') return ['DISCONNECTED', 'Real-source evidence is not connected.'];
+  return ['NOT_REQUIRED', 'Recorded manually in Userly.'];
 }
 
 function deriveNode(ctx: Context, step: TraceStep): TraceNode {
@@ -163,8 +179,8 @@ function deriveNode(ctx: Context, step: TraceStep): TraceNode {
   const all = ctx.project.artifacts.filter((item) => kinds.includes(item.kind));
   const active = all.filter(isActive);
   const references = active.map((item) => referenceOf(ctx, item));
-  const [execution, executionBecause] = executionOf(step, active);
-  const [evidenceSupport, supportBecause] = assessSupport(ctx, step, active);
+  const [execution, executionBecause] = executionOf(ctx, step, active);
+  const [evidenceSupport, supportBecause] = assessSupport(ctx, step, active, ctx.measurements);
   const blockers = blockersOf(ctx, step, active, all.length - active.length);
   const current = currentTransitions(ctx, step).map(({ transition }) => transition);
   const writable = current.some((item) => item.role === 'author' && canProceed(ctx, item));
@@ -179,7 +195,7 @@ function deriveNode(ctx: Context, step: TraceStep): TraceNode {
     : reviewed.every((state) => state === 'APPROVED') ? 'APPROVED' : 'DRAFT';
   const freshness = references.some((item) => item.freshness === 'STALE') || (!references.length && all.length > 0) ? 'STALE'
     : references.length ? 'CURRENT' : 'UNKNOWN';
-  const integration = step === 'outcome' || (step === 'evidence' && ctx.project.mode === 'research') ? 'DISCONNECTED' : 'NOT_REQUIRED';
+  const [integration, integrationBecause] = integrationOf(ctx, step);
   return {
     step, label: definition.label, purpose: definition.purpose,
     execution, readiness, evidenceSupport, review, freshness, integration,
@@ -189,9 +205,7 @@ function deriveNode(ctx: Context, step: TraceStep): TraceNode {
         : review === 'IN_REVIEW' ? 'An independent reviewer can review it now.' : 'Not yet ready for review.',
       freshness: freshness === 'STALE' ? 'Built on inputs that were superseded.' : freshness === 'CURRENT'
         ? 'Built on current inputs.' : 'Nothing recorded to judge.',
-      integration: integration === 'DISCONNECTED'
-        ? (step === 'outcome' ? 'No analytics source is connected.' : 'Real-source evidence is not connected.')
-        : 'Recorded manually in Userly.',
+      integration: integrationBecause,
     },
     dependsOn: traceSteps.filter((other) => other !== step && kinds.some((kind) => upstreamOf(kind).some((input) => stepOf(input) === other))),
     artifacts: references,
@@ -216,7 +230,7 @@ function recommend(ctx: Context, nodes: readonly TraceNode[]): ImpactTrace['reco
 }
 
 export function deriveTrace(project: Project, options: DeriveOptions): ImpactTrace {
-  const ctx: Context = { ...recordContext(project, options.now), role: options.role };
+  const ctx: Context = { ...recordContext(project, options.now), role: options.role, measurements: options.measurements ?? [] };
   const nodes = traceSteps.map((step) => deriveNode(ctx, step));
   const count = (test: (node: TraceNode) => boolean) => nodes.filter(test).length;
   return {

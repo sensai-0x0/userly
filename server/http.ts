@@ -5,6 +5,7 @@ import { apiPrefix, artifactQuery, fixtureProjectInput, httpContract, pageQuery 
 import { impactContract } from '../src/workflow/impact.ts';
 import type { GenerationProvider } from './generation.ts';
 import { routeImpact } from './impact-http.ts';
+import type { OutcomeService } from './outcomes.ts';
 import { suggest, type AssistanceProvider } from './assistance.ts';
 import { authenticate, sessionOf, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
@@ -58,7 +59,7 @@ function send(response: ServerResponse, status: number, body: unknown) {
 
 export function createWorkflowServer(
   runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
-  intelligence: GenerationProvider | null = null,
+  intelligence: GenerationProvider | null = null, outcomes: OutcomeService | null = null,
 ) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
@@ -98,7 +99,7 @@ export function createWorkflowServer(
       const id = parse(identifier, parts[0]);
       const [, resource, subresource] = parts;
       if (stages && method && await routeStages(stages, { method, parts, principal, request, response }, send, readJson)) return;
-      if (method && resource === 'impact' && await routeImpact({ runner, stages, provider: intelligence },
+      if (method && resource === 'impact' && await routeImpact({ runner, stages, provider: intelligence, outcomes },
         { method, parts, principal, request, response, query: queryOf(url.searchParams) }, send, readJson)) return;
       if (parts.length > 3) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
 

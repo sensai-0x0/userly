@@ -4,6 +4,7 @@ import type { ArtifactData } from './artifacts.ts';
 import type { Artifact } from './contracts.ts';
 import { stepDefinitions, type TraceNode, type TraceStep } from './impact.ts';
 import { latestActive, trusted, type RecordContext } from './impact-records.ts';
+import { outcomeView, type OutcomeMeasurement } from './outcomes.ts';
 
 export type Assessment = readonly [TraceNode['evidenceSupport'], string];
 
@@ -51,8 +52,19 @@ function assessDecision(ctx: RecordContext): Assessment {
   return ['UNSUPPORTED', 'No finding is backed only by reviewed, usable evidence.'];
 }
 
-export function assessSupport(ctx: RecordContext, step: TraceStep, active: readonly Artifact[]): Assessment {
+/** The latest measurement against the reviewed experiment target. Association only, unless a controlled comparison is named. */
+function assessOutcome(ctx: RecordContext, measurements: readonly OutcomeMeasurement[]): Assessment {
+  const view = outcomeView(ctx.project, measurements);
+  if (view.status === 'MET') return ['SUPPORTED', view.claim];
+  if (view.status === 'NOT_MET') return ['CONTRADICTORY', view.claim];
+  return ['UNASSESSED', view.claim];
+}
+
+export function assessSupport(
+  ctx: RecordContext, step: TraceStep, active: readonly Artifact[], measurements: readonly OutcomeMeasurement[] = [],
+): Assessment {
   switch (step) {
+    case 'outcome': return assessOutcome(ctx, measurements);
     case 'evidence': return assessEvidence(ctx, active);
     case 'assumptions': return assessAssumption(ctx);
     case 'decision': return assessDecision(ctx);

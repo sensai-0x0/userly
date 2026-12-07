@@ -452,7 +452,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "An author can record the next artifact now.",
-          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
+          "evidenceSupport": "No measurement of Completion is recorded.",
           "review": "No artifact is recorded.",
           "freshness": "Nothing recorded to judge.",
           "integration": "No analytics source is connected."

@@ -9,3 +9,14 @@
 ## Acceptance
 
 Measurements never claim causation unless a controlled comparison is recorded, and the eval catalog test passes.
+
+## Outcome
+
+**Status:** done.
+
+- **Modules:** `src/workflow/outcomes.ts` (contract and view), `server/outcome-store.ts` (memory and SQLite adapters, component `outcomes`), `server/outcomes.ts` (service), the routes in `server/impact-http.ts`, and the wiring in `server/start.ts`.
+- **Target:** the reviewed `pmf_experiment.measure`. Without one, the status is `NO_TARGET`.
+- **Causal claims:** a controlled comparison must name an active, reviewed `pmf_readout` or `usability_readout` in the same project (`COMPARISON_NOT_FOUND` otherwise).
+- **Outcome step with measurements:** it can finish. Integration becomes `DEGRADED` (manual entry, no analytics), and evidence support follows MET (SUPPORTED) or NOT_MET (CONTRADICTORY), with the association claim as the reason.
+- **Evals:** `evals/product-impact/` EV-PI-01…08 cover grounding, context relevance, reliability, recovery and isolation. `tests/impact-eval-catalog.test.ts` checks that each named test title exists exactly and that each contract matches the catalog.
+- **Not done:** measurements are not journalled in the research journal, because they live outside the project body like documentation runs. Analytics ingestion is BE-L05.

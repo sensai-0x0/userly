@@ -1,6 +1,6 @@
 // HTTP routing for Product Impact under /api/v1/projects/:id/impact… Returns false when the route is
-// not an impact route. Reads are open to every scoped principal; intelligence requests follow the
-// assistance rules: no operators, synthetic fixture projects only.
+// not an impact route. Reads are open to every scoped principal. Intelligence requests follow the
+// assistance rules (no operators, synthetic fixtures only); outcome writes are for fixture authors.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { identifier } from '../src/workflow/artifacts.ts';
 import { deliveryRecords } from '../src/workflow/impact-delivery.ts';
@@ -13,6 +13,7 @@ import { block, hold, notFound, parse } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
 import { impactStepDetail } from './impact.ts';
 import { runIntelligence } from './impact-intelligence.ts';
+import type { OutcomeService } from './outcomes.ts';
 import type { WorkflowRunner } from './runner.ts';
 import type { StageService } from './stage-service.ts';
 
@@ -23,6 +24,7 @@ export interface ImpactRouteDeps {
   readonly runner: WorkflowRunner;
   readonly stages: StageService | null;
   readonly provider: GenerationProvider | null;
+  readonly outcomes: OutcomeService | null;
 }
 
 export interface ImpactRoute {
@@ -35,6 +37,12 @@ export interface ImpactRoute {
 }
 
 const recentRuns = 10;
+
+/** The scoped trace, including outcome measurements when an outcome store is configured. */
+function traced(deps: ImpactRouteDeps, principal: Principal, id: string) {
+  const outcomes = deps.outcomes;
+  return deps.runner.impact(principal, id, outcomes ? (projectId) => outcomes.list(principal, projectId) : undefined);
+}
 
 async function events(deps: ImpactRouteDeps, principal: Principal, id: string, query: Record<string, string>) {
   const { after = 0, limit = 25 } = parse(pageQuery, query);
@@ -54,6 +62,7 @@ async function readModel(deps: ImpactRouteDeps, principal: Principal, parts: rea
   const load = async () => (await deps.runner.impact(principal, id)).project;
   if (parts.length === 3 && sub === 'relationships') return relationships(await load());
   if (parts.length === 3 && sub === 'delivery') return deliveryRecords(await load());
+  if (parts.length === 3 && sub === 'outcomes') return outcomesOf(deps).view(principal, id);
   if (parts.length === 5 && sub === 'artifacts' && (view === 'changes' || view === 'affected')) {
     const project = await load();
     const target = parse(identifier, artifactId);
@@ -68,6 +77,10 @@ async function readModel(deps: ImpactRouteDeps, principal: Principal, parts: rea
     }
   }
   return null;
+}
+
+function outcomesOf(deps: ImpactRouteDeps): OutcomeService {
+  return deps.outcomes ?? hold('OUTCOMES_DISABLED', 'Outcome measurements are not configured on this service.');
 }
 
 export async function routeImpact(deps: ImpactRouteDeps, route: ImpactRoute, send: Send, readJson: ReadJson): Promise<boolean> {
@@ -86,13 +99,17 @@ export async function routeImpact(deps: ImpactRouteDeps, route: ImpactRoute, sen
     }
   }
   if (method === 'GET' && action === undefined) {
-    const { project, trace } = await deps.runner.impact(principal, id);
+    const { project, trace } = await traced(deps, principal, id);
     send(response, 200, sub === undefined ? trace : impactStepDetail(project, trace, parse(traceStep, sub)));
+    return true;
+  }
+  if (method === 'POST' && sub === 'outcomes' && action === undefined) {
+    send(response, 201, await outcomesOf(deps).record(principal, id, await readJson(request)));
     return true;
   }
   if (method === 'POST' && sub !== undefined && action === 'intelligence' && parts.length === 4) {
     const step = parse(traceStep, sub);
-    const { project, trace } = await deps.runner.impact(principal, id);
+    const { project, trace } = await traced(deps, principal, id);
     if (principal.role === 'operator') block('ROLE_DENIED', 'Operator credentials cannot request research intelligence.');
     if (project.mode !== 'fixture') block('RESEARCH_ASSISTANCE_UNAVAILABLE', 'This service offers intelligence for synthetic fixtures.');
     send(response, 200, await runIntelligence(project, trace, step, await readJson(request), { provider: deps.provider }));

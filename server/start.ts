@@ -9,6 +9,8 @@ import { providerFromEnvironment } from './model-provider.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
 import { StageService } from './stage-service.ts';
 import { SqliteStore } from './sqlite-store.ts';
+import { SqliteOutcomeStore } from './outcome-store.ts';
+import { OutcomeService } from './outcomes.ts';
 
 const configPath = process.env.USERLY_PRINCIPALS;
 if (!configPath) {
@@ -34,13 +36,16 @@ const provider = providerFromEnvironment(process.env);
 const stages = new StageService({ store: stageStore, projects: store, provider });
 const interrupted = await stages.executor.recoverInterrupted();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
-const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages, provider);
+const runner = new WorkflowRunner(store);
+const outcomeStore = new SqliteOutcomeStore(databasePath);
+const outcomes = new OutcomeService({ store: outcomeStore, runner });
+const server = createWorkflowServer(runner, configuration, assistance, stages, provider, outcomes);
 
 server.listen(4176, '127.0.0.1', () => {
   console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + ')');
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => {
-    void stages.executor.idle().finally(() => Promise.all([store.close(), stageStore.close()]));
+    void stages.executor.idle().finally(() => Promise.all([store.close(), stageStore.close(), outcomeStore.close()]));
   }));
 }
