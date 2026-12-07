@@ -12,6 +12,8 @@ export interface RecordedTraceProps {
   readonly focusStep?: TraceStep;
   /** Extra content for one step, such as artifact lineage or delivery records. */
   readonly renderDetail?: (node: TraceNode) => ReactNode;
+  /** Where an artifact ID opens, when the source can show it. */
+  readonly artifactHref?: (id: string) => string;
   /** Shown beside the summary: where this trace came from (service or synthetic fixture). */
   readonly source: string;
 }
@@ -21,7 +23,7 @@ export interface RecordedTraceProps {
  * service; this view names it and explains what blocks each step. It never shows a
  * step as further along than its record.
  */
-export function RecordedTrace({ trace, focusStep, renderDetail, source }: RecordedTraceProps) {
+export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, source }: RecordedTraceProps) {
   const displays = nodeDisplays(trace);
   return (
     <section className="recorded-trace" aria-labelledby="recorded-trace-heading">
@@ -33,7 +35,7 @@ export function RecordedTrace({ trace, focusStep, renderDetail, source }: Record
       <ol className="trace" aria-label="Recorded trace from intent to outcome">
         {trace.nodes.map((node, index) => (
           <RecordedNode key={node.step} trace={trace} node={node} display={displays.get(node.step) ?? 'compact'}
-            connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail} />
+            connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail} artifactHref={artifactHref} />
         ))}
       </ol>
     </section>
@@ -42,10 +44,10 @@ export function RecordedTrace({ trace, focusStep, renderDetail, source }: Record
 
 interface NodeProps {
   trace: ImpactTrace; node: TraceNode; display: NodeDisplay; connector: 'solid' | 'dashed'; focused: boolean;
-  renderDetail?: (node: TraceNode) => ReactNode;
+  renderDetail?: (node: TraceNode) => ReactNode; artifactHref?: (id: string) => string;
 }
 
-function RecordedNode({ trace, node, display, connector, focused, renderDetail }: NodeProps) {
+function RecordedNode({ trace, node, display, connector, focused, renderDetail, artifactHref }: NodeProps) {
   const [expanded, setExpanded] = useState(focused);
   const heading = useRef<HTMLHeadingElement>(null);
   const tone = toneOf(node);
@@ -111,7 +113,7 @@ function RecordedNode({ trace, node, display, connector, focused, renderDetail }
               {node.artifacts.map((artifact) => (
                 <li key={artifact.id}>
                   <span>{kindLabel(artifact.kind)}</span>
-                  <code>{artifact.id}</code>
+                  {artifactHref ? <a href={artifactHref(artifact.id)}><code>{artifact.id}</code></a> : <code>{artifact.id}</code>}
                   <span>{artifact.review ? reviewLabels[artifact.review] : 'Reviewed through a later step'}</span>
                   <span>{freshnessLabels[artifact.freshness]}</span>
                   {artifact.history.length > 0 && <span>{artifact.history.length} earlier version{artifact.history.length === 1 ? '' : 's'}</span>}

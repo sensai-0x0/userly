@@ -179,13 +179,13 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
       if (route.view === 'checks') return project('validate');
       if (route.view === 'activities') return <ResearchActivities />;
       return <ProjectMap progress={progress} state={state} />;
-    case 'impact': return route.view === 'propagate' ? project('propagate') : <ImpactArea state={state} section={route.section} />;
+    case 'impact': return route.view === 'propagate' ? project('propagate') : <ImpactArea state={state} section={route.section} session={session} />;
     case 'library':
       if (route.view === 'guide') return <PhaseGuide phase={phaseFromHash('#' + route.section)} />;
       if (route.view === 'methodology') return <Methodology />;
       return <LibraryIndex />;
     case 'settings':
-      if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} detail={route.detail} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
       if (route.view === 'models') return <ModelSettings session={session} />;
       if (route.view === 'integrations') return <IntegrationsSettings />;
       if (route.view === 'engine') return <Methodology developer section={route.section} />;

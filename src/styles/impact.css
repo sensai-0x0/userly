@@ -33,3 +33,5 @@
 .recorded-artifacts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 .recorded-artifacts li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-sunk); }
 .recorded-artifacts code { font-size: var(--text-xs); }
+.recorded-lineage { display: grid; gap: 8px; padding-top: 4px; font-size: var(--text-sm); }
+.recorded-lineage h4 { font-size: var(--text-sm); }

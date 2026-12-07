@@ -416,3 +416,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added the recorded trace for `impact-1` (`src/components/impact/`, `src/research/impact-view.ts`, `src/research/impact-client.ts`) beside the browser trace. It has blocker and unavailable-action explanations, dependency-true connectors, empty, loading, error and disconnected states, and `#impact/trace/<step>` deep links. Fixtures load only in `test` and opted-in dev builds, and production contains no fixture chunks.
 - Observed on Node 24.7: `bun run test` passed 363. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 41 and skipped 1 opt-in case, including `impact-recorded.spec.ts` with axe. `bun run build` passed.
+
+## 2026-12-08 / Claude / v1.1 frontend FE-02: live recorded trace
+
+- With a session, Product impact reads `GET /impact` for the connected project, loads step lineage on request, and links artifacts to the existing lineage view (now addressable at `#settings/workflow/artifacts/<id>`). Requests are abortable and keyed by connection. Fixtures are hidden while connected.
+- Observed on Node 24.7: `bun run test` passed 363. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 42 and skipped 1 opt-in case, including `impact-live.spec.ts` against the real workflow server with axe.

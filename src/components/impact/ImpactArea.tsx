@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import {
   impactFixtureNames, impactFixturesEnabled, loadImpactFixture, type ImpactFixtureName,
 } from '@src/research/impact-client';
+import type { RuntimeSession } from '@src/research/runtime-client';
 import type { Workspace } from '@src/research/workspace';
 import { traceStep, type ImpactTrace, type TraceStep } from '@src/workflow/impact';
 import { ImpactTrace as BrowserTrace } from '../ImpactTrace';
+import { LiveRecordedTrace } from './LiveRecordedTrace';
 import { RecordedTrace } from './RecordedTrace';
 
 export type Load<T> =
@@ -24,11 +26,14 @@ export function focusStepOf(section: string | undefined): TraceStep | undefined 
  * workflow service. Without a service the recorded trace explains what it needs; in
  * test and development builds it can preview validated synthetic fixtures.
  */
-export function ImpactArea({ state, section }: { state: Workspace; section?: string }) {
+export function ImpactArea({ state, section, session }: { state: Workspace; section?: string; session: RuntimeSession | null }) {
+  const focusStep = focusStepOf(section);
   return (
     <div className="impact-area">
       <BrowserTrace state={state} />
-      <RecordedTraceSection focusStep={focusStepOf(section)} />
+      {session
+        ? <LiveRecordedTrace key={session.connectionId} session={session} focusStep={focusStep} />
+        : <RecordedTraceSection focusStep={focusStep} />}
     </div>
   );
 }
