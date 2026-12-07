@@ -224,3 +224,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Observed results on Node 24.7: `bun run test` passed 161. Playwright (Chrome, ports 4385/4386) passed 33 and skipped 1. The strict backend typecheck passed.
 - Incident during the build: a no-op rewrite in a helper script truncated `tests/browser/support/e2e-api.ts`, so the e2e API exited silently. The file was restored from HEAD and checked against the diff. No other file was affected.
 - Unverified: real microphones and a live Deepgram call.
+
+## 2026-12-08 / Claude / Agent interview A5: backflow and indicators
+
+- Most of the scope was delivered within A1 (deterministic, server-side proposals; append-only accept, dismiss and seen; the indicator lifecycle in the domain tests) and A3 (the rail, proposal cards and the browser journey). A5 adds a reduced-motion browser check: the indicator becomes a still amber ring with its *updated* label intact (animation ≤ 0.01 s).
+- Observed: `tests/browser/interview.spec.ts` passed 5 in Chrome.

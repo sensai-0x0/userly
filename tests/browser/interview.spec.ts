@@ -134,3 +134,26 @@ test('interview: without any voice path the microphone is not offered', async ({
   await expect(page.getByRole('button', { name: 'Talk instead of typing' })).toHaveCount(0);
   await expect(page.getByText('Type or speak.')).toHaveCount(0);
 });
+
+test('interview: with reduced motion the update indicator is a still ring with its words intact', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startProject(page, 'interview-calm');
+  const answer = page.getByLabel('Your answer');
+  await expect(page.getByRole('log', { name: 'Ideation conversation' })).toContainText('What problem does it solve');
+  await answer.fill('Market: Small SaaS teams');
+  await answer.press('Enter');
+  await expect(page.getByRole('log', { name: 'Ideation conversation' })).toContainText('noted under market');
+  await page.getByRole('navigation', { name: 'Interview phases' }).getByRole('link', { name: /^PMF/ }).click();
+  await expect(page.getByRole('log', { name: 'PMF conversation' })).toContainText('carrying forward');
+  await answer.fill('Market: Design agencies');
+  await answer.press('Enter');
+  const ideation = page.getByRole('navigation', { name: 'Interview phases' }).getByRole('link', { name: /^Ideation/ });
+  await expect(ideation).toHaveAttribute('data-indicator', 'glow-first');
+  await expect(ideation).toContainText('updated');
+  const style = await ideation.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { duration: parseFloat(computed.animationDuration), shadow: computed.boxShadow };
+  });
+  expect(style.duration).toBeLessThan(0.01);
+  expect(style.shadow).not.toBe('none');
+});
