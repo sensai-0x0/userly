@@ -259,3 +259,34 @@ test('Phase 09: project scoping protects fixture context and artifacts, and dura
   assert.equal(metrics.latency.count, 1);
   assert.equal(metrics.latency.maxMs, traced.attempts[0].durationMs);
 });
+
+test('EV-SM-25: concurrent fixture acknowledgements preserve one run and one cancellation', async (t) => {
+  const h = await harness(t);
+  const created = await h.request('', author, { body: { id: 'fixture', name: 'Fixture load', mode: 'fixture' } });
+  assert.equal(created.status, 201);
+  await created.body?.cancel();
+  async function batch(action: string, expectedRevision: number) {
+    const rows = await Promise.all(Array.from({ length: 25 }, async () => {
+      const at = performance.now();
+      const response = await h.request('/fixture/stages/ideation/' + action, author, { body: { key: 'load-' + action, expectedRevision } });
+      const value: unknown = await response.json();
+      assert.equal(response.status, action === 'start' ? 202 : 200);
+      return { elapsed: performance.now() - at, value };
+    }));
+    const sorted = rows.map(({ elapsed }) => elapsed).sort((a, b) => a - b);
+    t.diagnostic(action + ' p95=' + sorted[Math.ceil(sorted.length * 0.95) - 1].toFixed(1) + ' ms, n=' + sorted.length);
+    return rows;
+  }
+  const starts = (await batch('start', 0)).map(({ value }) => runResponse.parse(value));
+  assert.equal(starts.filter(({ replayed }) => replayed === false).length, 1);
+  assert.equal(new Set(starts.map(({ run }) => run.runId)).size, 1);
+  await h.stages.executor.idle();
+  const status = await h.stages.stage(author.principal, 'fixture', 'ideation');
+  assert.equal(status.execution.reason, 'AWAITING_INPUT');
+  const cancellations = (await batch('cancel', status.execution.revision)).map(({ value }) => value as { replayed: boolean });
+  assert.equal(cancellations.filter(({ replayed }) => replayed === false).length, 1);
+  await h.stages.executor.idle();
+  assert.equal((await h.stages.store.getRun('fixture', starts[0].run.runId))?.status, 'cancelled');
+  assert.equal((await h.stages.store.listRuns('fixture', 20)).length, 1);
+  assert.deepEqual(await h.stages.store.listDocuments('fixture', 'ideation'), []);
+});

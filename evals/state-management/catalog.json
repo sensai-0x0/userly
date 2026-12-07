@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": "plans/state-management/phases-0612/README.md",
   "cases": [
     {
@@ -614,6 +614,54 @@
         }
       ],
       "path": "evals/state-management/EV-SM-23.md"
+    },
+    {
+      "id": "EV-SM-24",
+      "title": "Stream recovery after restart",
+      "expected": "Committed model events replay under the new credential after reopening the workflow database.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "lifecycle",
+        "llm-orchestration"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "BE-08"
+      ],
+      "tests": [
+        {
+          "file": "tests/llm-http.test.ts",
+          "name": "a disabled process replays committed events"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-24.md"
+    },
+    {
+      "id": "EV-SM-25",
+      "title": "Concurrent stage command replay",
+      "expected": "A burst of identical starts and cancellations commits one run and one cancellation without creating a document.",
+      "status": "implemented",
+      "grader": "node-test",
+      "fixture_class": "synthetic_only",
+      "lane": "engineering",
+      "discover_when": [
+        "lifecycle",
+        "llm-orchestration"
+      ],
+      "depends_on": [
+        "ADR-0003",
+        "BE-08"
+      ],
+      "tests": [
+        {
+          "file": "tests/llm-http.test.ts",
+          "name": "EV-SM-25"
+        }
+      ],
+      "path": "evals/state-management/EV-SM-25.md"
     }
   ]
 }

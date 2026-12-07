@@ -218,3 +218,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added durable task-to-attempt trace correlation and local, project-scoped operator metrics. Optional observer errors occur after settlement and leave the outcome intact. The operator runbook covers readiness, budget and recovery.
 - Node 24.7 passed 157 root tests. Strict backend TypeScript and the seven-route contract export passed. Existing multi-worker budget denials and unknown-usage recovery passed. No external telemetry ran.
+
+## 2026-12-07 / Codex / LLM-11 testing and intelligence evaluations
+
+- Extended the lifecycle catalog through EV-SM-25 and added a versioned three-case intelligence rubric. Node 24.7 passed 160 root tests. The research engine passed 260 tests. The research API passed 87 tests and matched 33 OpenAPI paths. Chrome passed 29 with the opt-in audit case skipped. Strict backend TypeScript, schema export and archive checks passed.
+- The 25-request loopback bursts measured p95 of 31.3 ms for starting and 16.9 ms for cancelling. Each burst performed one mutation. Restart and replay verified intact data and rotated bearer scope.
+- The owner independently approved each live synthetic batch. The initial provider schema was rejected before inference, and the next run with the compatible schema missed one rubric dimension in each case. Prompt 2 and output schema 2 passed all three revised-prompt evaluations on the fixed rubric, with zero critical findings, no retries and US$0.000418 reported usage. Total reported cost for both inferencing batches was US$0.000824. The owner accepted the Phase 11 evidence. Hosted P0 readiness remains a release gate.
