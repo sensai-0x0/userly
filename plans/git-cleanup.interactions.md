@@ -194,3 +194,18 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
   - `llm-00` became local branch `archive/llm-07-draft` at `88bd02c`. All 23 changes were verified byte for byte. It is kept for reference only.
 - **Removed:** both worktrees, with `git worktree remove --force` after preservation. Also removed the `feat/yaml-llm` pointer (`f47472d`, already in `develop`).
 - **Open:** pushing `feat/yaml-llm-catalog` to GitHub was denied by the session's permission check, so both preservation branches exist only in this local repository until someone pushes them.
+
+### GC-0017 — 2026-12-08 — Claude Code — merge inactive branches into `develop` and remove their worktrees
+
+- **Type:** integration then cleanup, authorised by the owner ("merge and remove all branches and worktrees that are not active. Merge onto develop")
+- **Active vs inactive:** the four locked `.claude/worktrees` (live Claude pids) and the `rf10-docs` scratch worktree of another session are active and were not touched. The Codex worktrees `73d3` (`codex/ci-gates`), `7b2c` (`feat/new-project`, 19 uncommitted files) and `863c` (`feat/settings`) had been idle since 2026-12-07 and were treated as inactive.
+- **Merged into `develop`** on `merge/inactive-branches`, fast-forwarded and pushed (`1e13763..e1896f8`):
+  - `codex/ci-gates` (tiered GitHub Actions CI), `dcc6e42`.
+  - `feat/new-project` plus its uncommitted `7b2c` work, captured as `feat/new-project-complete` (`f3156b5`); merged at `87b10a8`.
+  - `feat/dark-mode`: only the Home lifecycle expansion; its theme was superseded by `develop`'s (`aa59b1e`).
+  - `feat/settings`: Settings, integrations, Quick Start and local enhancement previews, ported onto `develop`'s Studio workspace and model runtime (`e1896f8`).
+- **Verification (Node 24.7):** typecheck clean; 456/456 unit; `api/` 92/92; Chrome Playwright 69 passed and 1 opt-in skip; build, contract export and `contract:check` (33 paths) passed.
+- **Removed:** worktrees `73d3` and `863c` (clean) without `--force`; `7b2c` with `--force` after its 19 files were compared byte for byte with `f3156b5`. Local branches deleted with `git branch -d`: `codex/ci-gates`, `feat/new-project`, `feat/new-project-complete`, `feat/dark-mode`, `feat/settings`, `merge/inactive-branches`, `feat/bifrost-data-flow`, `feat/metacognitive`. Remote branches were left in place.
+- **Kept, unmerged:**
+  - `feat/yaml-llm-catalog` (pushed): live per-provider model discovery and Userly-held credentials conflict with the YAML catalogue as the only model list and with Bifrost holding credentials (ADR 0006/0009), so it needs an owner decision before porting.
+  - `archive/llm-07-draft`: local only, superseded reference.
