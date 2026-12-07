@@ -12,7 +12,7 @@ States: `BLOCKED`, `READY`, `ACTIVE`, `REVIEW`, `ACCEPTED`. A phase becomes ACCE
 | — | Repair: LLM backend wiring | **ACCEPTED** on evidence | `fix/restore-llm-backend-wiring` → PR #2 | [STATE.md verification](../STATE.md#verification), ledger GC-0011 | — |
 | RF-01 | Reconcile architecture and instruction ownership | **ACCEPTED** (owner instruction to proceed, 2026-12-07) | `docs/architecture-reconciliation` → PR #3 | [phase-01-reconciliation.md](phase-01-reconciliation.md) | — |
 | RF-02 | Integrated data model and contracts | **ACCEPTED** on evidence | `feat/integrated-contracts` | [phase-02-contracts.md](phase-02-contracts.md) | — |
-| RF-03 | Backend ownership and ports | READY | `refactor/backend-boundaries` | — | RF-02 |
+| RF-03 | Backend ownership and ports | **ACCEPTED** on evidence | `refactor/backend-boundaries` | [phase-03-ports.md](phase-03-ports.md) | — |
 | RF-04 | Model gateway (Bifrost) | BLOCKED | — | — | RF-02 (sandbox); RF-03 and RD-03 (integration) |
 | RF-05 | Frontend and site refactor | BLOCKED | — | — | RF-02 (fixture clients); RF-03 (API integration) |
 | RF-06 | Deterministic LangGraph | BLOCKED | — | — | RF-02 (spike); RF-03 and RD-02 (integration) |
