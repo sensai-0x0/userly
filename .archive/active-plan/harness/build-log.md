@@ -431,3 +431,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added per-artifact impact previews with governance, value-free revision change lists against the kept earlier version, confirmed invalidation from service staleness, *cannot be assessed* from unresolved inputs and loops, a legend, and dependency highlighting on hover and focus. Nothing in this view writes.
 - Observed on Node 24.7: `bun run test` passed 371. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 44 and skipped 1 opt-in case, including a revision recorded through the gate and axe.
+
+## 2026-12-08 / Claude / v1.1 frontend FE-05: delivery and outcomes
+
+- Folded the browser delivery stages into Engineering change. Added recorded delivery records to the Delivery step. Added an outcome panel with the target and baseline, recorded values, association-only claim, stated uncertainty and a link back into research, plus a validated manual entry form for fixture authors. The browser test API now wires the in-memory outcome store and an independent human reviewer credential.
+- Found by the browser test: the outcome panel did not reload after recording, because measurements do not change the project revision. Fixed with a local reload.
+- Observed on Node 24.7: `bun run test` passed 375. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 45 and skipped 1 opt-in case.

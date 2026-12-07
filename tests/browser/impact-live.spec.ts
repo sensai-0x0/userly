@@ -35,6 +35,47 @@ const experiment = {
   method: 'Review fixture responses', evidenceStrategy: 'Count eligible responses', decisionIfUnsupported: 'Revisit the flow',
 };
 
+test('outcomes are recorded by hand against the reviewed target and read as association', async ({ page }) => {
+  const project = 'impact-outcome';
+  await connect(page, project);
+  const drafted = await command(page, project, 0, 'pmf', 'draft_experiment', experiment);
+  const review = await page.request.post('/api/v1/projects/' + project + '/commands', {
+    headers: { Authorization: 'Bearer studio-e2e-reviewer-0001' },
+    data: { key: 'impact-live-review', expectedRevision: 1, phase: 'pmf', action: 'approve_experiment_plan', inputs: [],
+      data: { artifactId: drafted.entry.outcome.artifactId, digest: drafted.entry.outcome.digest, rationale: 'Independent review' } },
+  });
+  expect(review.status()).toBe(200);
+
+  await page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Product impact' }).click();
+  const recorded = page.getByRole('list', { name: 'Recorded trace from intent to outcome' });
+  const step = (name: string) => recorded.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) }).first();
+  await recorded.getByRole('button', { name: 'Delivery' }).click();
+  await expect(step('Delivery').getByRole('region', { name: 'Delivery records' })).toContainText('No handoff, build or deployment is recorded yet.');
+  await recorded.getByRole('button', { name: 'Measured outcome' }).click();
+  const outcome = step('Measured outcome').getByRole('region', { name: 'Outcome measurements' });
+  await expect(outcome).toContainText('Nothing is measured yet.');
+  await expect(outcome).toContainText('Completion: at least 1 (Fixture count). Baseline: not recorded.');
+
+  const form = outcome.getByRole('form', { name: 'Record a measurement' });
+  await form.getByRole('button', { name: 'Record measurement' }).click();
+  await expect(form.getByRole('alert')).toContainText('Enter the measured value as a number.');
+  await form.getByLabel('Measured value').fill('0');
+  await form.getByLabel('Period start').fill('2026-01-01');
+  await form.getByLabel('Period end').fill('2026-01-08');
+  await form.getByLabel('Limitations (one per line)').fill('Synthetic count');
+  await form.getByRole('button', { name: 'Record measurement' }).click();
+
+  const updated = step('Measured outcome').getByRole('region', { name: 'Outcome measurements' });
+  await expect(updated).toContainText('The latest value misses the target.');
+  await expect(updated).toContainText('Association, not cause');
+  await expect(updated).toContainText('One measurement is not a trend.');
+  await expect(updated.getByRole('link', { name: 'Plan what to revisit' })).toHaveAttribute('href', '#impact/propagate');
+  await expect(step('Measured outcome')).toContainText('Contradicted by evidence');
+
+  const results = await new AxeBuilder({ page }).include('#workspace-content').analyze();
+  expect(results.violations.map(({ id }) => id)).toEqual([]);
+});
+
 test('change propagation previews impact, then shows confirmed invalidation without rewriting history', async ({ page }) => {
   const project = 'impact-change';
   await connect(page, project);

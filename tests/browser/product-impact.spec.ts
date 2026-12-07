@@ -37,9 +37,11 @@ test('product impact traces intent to outcome and marks unsupported links', asyn
   await decision.focus();
   await page.keyboard.press('Enter');
   await expect(decision).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('region', { name: 'Engineering delivery' })).toContainText('not connected');
+  // FE-05: delivery is folded into the engineering change, with one shared note; there is no second panel.
+  await expect(page.getByRole('region', { name: 'Engineering delivery' })).toHaveCount(0);
+  await expect(link('Engineering change')).toContainText('not connected');
 
-  const delivery = page.getByRole('region', { name: 'Engineering delivery' });
+  const delivery = link('Engineering change').getByRole('list', { name: 'Delivery stages' });
   await expect(delivery.getByRole('listitem').first()).toContainText('Reached');
   await expect(delivery.getByText('Not recorded', { exact: true })).toHaveCount(4);
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { outcomeStages, traceChain, type LinkStatus, type TraceLink } from '@src/research/trace';
 import { deliveryNote, traceIntro, traceRows, type RowDisplay } from '@src/research/trace-view';
 import type { Workspace } from '@src/research/workspace';
@@ -32,21 +32,25 @@ export function ImpactTrace({ state }: { state: Workspace }) {
       </header>
 
       <ol className="trace" aria-label="Trace from intent to outcome">
-        {traceRows(chain).map(({ link, display }) => <TraceRow key={link.id} link={link} display={display} />)}
+        {traceRows(chain).map(({ link, display }) => (
+          <TraceRow key={link.id} link={link} display={display}>
+            {link.id === 'change' && (
+              <div className="delivery-fold">
+                <ol className="delivery-steps" aria-label="Delivery stages">
+                  {stages.map((step) => (
+                    <li key={step.id} data-reached={step.reached}>
+                      <strong>{step.label}</strong>
+                      <span className="delivery-state">{step.reached ? 'Reached' : step.id === 'proposed' ? 'Not yet' : 'Not recorded'}</span>
+                      {step.id === 'proposed' && <span className="delivery-source">{step.source}</span>}
+                    </li>
+                  ))}
+                </ol>
+                {note && <p className="delivery-note">{note}</p>}
+              </div>
+            )}
+          </TraceRow>
+        ))}
       </ol>
-
-      <Panel className="delivery" headingId="delivery-heading" title="Engineering delivery">
-        <ol className="delivery-steps">
-          {stages.map((step) => (
-            <li key={step.id} data-reached={step.reached}>
-              <strong>{step.label}</strong>
-              <span className="delivery-state">{step.reached ? 'Reached' : step.id === 'proposed' ? 'Not yet' : 'Not recorded'}</span>
-              {step.id === 'proposed' && <span className="delivery-source">{step.source}</span>}
-            </li>
-          ))}
-        </ol>
-        {note && <p className="delivery-note">{note}</p>}
-      </Panel>
 
       <Panel className="loop" headingId="loop-heading" title="Close the loop">
         <p>When evidence or a measured outcome changes what you believe, reopen research rather than editing conclusions in place.
@@ -60,7 +64,7 @@ export function ImpactTrace({ state }: { state: Workspace }) {
   );
 }
 
-function TraceRow({ link, display }: { link: TraceLink; display: RowDisplay }) {
+function TraceRow({ link, display, children }: { link: TraceLink; display: RowDisplay; children?: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const info = statusInfo[link.status];
   const detailId = 'trace-detail-' + link.id;
@@ -89,6 +93,7 @@ function TraceRow({ link, display }: { link: TraceLink; display: RowDisplay }) {
           {link.href && link.status !== 'supported' && (
             <a href={link.href} className={display === 'next' ? 'button-primary trace-primary' : 'trace-action'}>{actionFor(link.id)}</a>
           )}
+          {children}
         </div>
       </div>
     </li>

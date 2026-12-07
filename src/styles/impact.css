@@ -67,6 +67,16 @@
 .artifact-change-preview ul, .artifact-change-diff ul { display: grid; gap: 3px; margin: 0; padding-left: 18px; }
 .artifact-change-kind { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
 .artifact-change-governance { color: var(--ink-2); }
+/* FE-05: delivery folded into the engineering step; outcomes stated with their limits, never as a chart. */
+.delivery-fold { display: grid; gap: 8px; margin-top: 8px; }
+.delivery-records, .outcome-panel { display: grid; gap: 6px; padding-top: 6px; font-size: var(--text-sm); }
+.delivery-records h4, .outcome-panel h4 { font-size: var(--text-sm); }
+.delivery-records ul, .outcome-panel ul { display: grid; gap: 3px; margin: 0; padding-left: 18px; }
+.outcome-claim { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.outcome-form { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+.outcome-form .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 12px; }
+.outcome-form label { display: grid; gap: 3px; color: var(--ink-2); font-size: var(--text-sm); }
+.outcome-form .button-primary { justify-self: start; }
 .impact-activity { display: grid; gap: 6px; }
 .impact-activity h3 { font-size: var(--text-lg); }
 .impact-activity ol { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: var(--text-sm); }

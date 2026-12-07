@@ -28,6 +28,7 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | v1.1 FE-02 Live core trace and artifacts | Done | see git log | [fe-phase-02](../../plans/design-2.0/frontend/fe-phase-02.md) |
 | v1.1 FE-03 Contextual AI and living artifacts | Done | see git log | [fe-phase-03](../../plans/design-2.0/frontend/fe-phase-03.md) |
 | v1.1 FE-04 Change propagation experience | Done | see git log | [fe-phase-04](../../plans/design-2.0/frontend/fe-phase-04.md) |
+| v1.1 FE-05 Delivery and outcome experience | Done | see git log | [fe-phase-05](../../plans/design-2.0/frontend/fe-phase-05.md) |
 
 ## v1.1 Product Impact frontend (design 2.0)
 
@@ -45,6 +46,10 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 - *Cannot be assessed*: unresolved inputs or loops.
 
 Pointing at or focusing a step highlights the steps it builds on and feeds, and each step also states both in text. *What changed in this revision?* lists changed fields against the kept earlier version, without values.
+
+**After FE-05.** Delivery lives in one place per trace. In the browser trace, its stages fold into Engineering change. In the recorded trace, the Delivery step lists recorded handoffs, builds and deployments, and says no tracker is connected. Measured outcome shows the reviewed target with its baseline, values as recorded, *Association, not cause*, and *What limits this reading*. A missed target links to *Plan what to revisit*. Fixture authors can record a value by hand through a validated form. There are no charts, percentages or trends.
+
+**Verification at FE-05.** 375 unit tests and both typechecks passed. The browser suite passed 45 with 1 opt-in skip. The outcome journey reviews an experiment, records a value and reads it back as association.
 
 **Verification at FE-04.** 371 unit tests and both typechecks passed. The browser suite passed 44 with 1 opt-in skip. The change-propagation journey previews impact, records a revision, then shows invalidation and value-free changes, and passes axe.
 

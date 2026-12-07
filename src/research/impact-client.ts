@@ -5,6 +5,8 @@ import { impactStepResponse } from '../workflow/http-contracts.ts';
 import { impactTrace, type ImpactTrace, type TraceStep } from '../workflow/impact.ts';
 import { impactEventsResponse, type ImpactEventsResponse } from '../workflow/impact-events.ts';
 import { affectedResponse, changesResponse, relationshipsResponse } from '../workflow/impact-graph.ts';
+import { deliveryResponse } from '../workflow/impact-delivery.ts';
+import { outcomeMeasurement, outcomesResponse, type MeasurementInput } from '../workflow/outcomes.ts';
 import { intelligenceResponse, type IntelligenceTask } from '../workflow/impact-intelligence.ts';
 import { projectPath, type RuntimeSession } from './runtime-client.ts';
 import { requestApi } from './stage-client.ts';
@@ -44,6 +46,21 @@ export const getChanges = (session: RuntimeSession, id: string, signal?: AbortSi
 
 export const getRelationships = (session: RuntimeSession, signal?: AbortSignal): Promise<Relationships> =>
   requestApi(impactPath(session) + '/relationships', relationshipsResponse, { token: session.token, signal });
+
+export type DeliveryView = z.infer<typeof deliveryResponse>;
+export type OutcomesView = z.infer<typeof outcomesResponse>;
+
+/** Recorded handoff, build and deployment records (payload values: fixture authors and reviewers only). */
+export const getDelivery = (session: RuntimeSession, signal?: AbortSignal): Promise<DeliveryView> =>
+  requestApi(impactPath(session) + '/delivery', deliveryResponse, { token: session.token, signal });
+
+/** The outcome target, measurements and the strongest claim they allow (always association). */
+export const getOutcomes = (session: RuntimeSession, signal?: AbortSignal): Promise<OutcomesView> =>
+  requestApi(impactPath(session) + '/outcomes', outcomesResponse, { token: session.token, signal });
+
+/** Record one manual or fixture measurement. Fixture authors only; a retry with the same key is safe. */
+export const recordOutcome = (session: RuntimeSession, input: MeasurementInput) =>
+  requestApi(impactPath(session) + '/outcomes', outcomeMeasurement, { token: session.token, body: input });
 
 /**
  * Synthetic fixtures (src/workflow/fixtures/impact) for previewing the recorded trace without a

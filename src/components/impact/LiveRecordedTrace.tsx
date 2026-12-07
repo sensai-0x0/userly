@@ -3,6 +3,7 @@ import {
   getImpactStep, getImpactTrace, getRelationships, type ImpactStepDetail, type Relationships,
 } from '@src/research/impact-client';
 import { ArtifactChange } from './ArtifactChange';
+import { DeliveryRecords, OutcomePanel } from './DeliveryOutcome';
 import { kindLabel } from '@src/research/impact-view';
 import type { RuntimeSession } from '@src/research/runtime-client';
 import { errorMessage } from '@src/research/stage-client';
@@ -68,6 +69,10 @@ export function LiveRecordedTrace({ session, focusStep }: { session: RuntimeSess
         source={'Workflow service · ' + session.projectId + (session.mode === 'research' ? ' (research, read-only)' : '')}
         renderDetail={(node) => (
           <>
+            {node.step === 'delivery' && <DeliveryRecords session={session} revision={load.value.revision} />}
+            {node.step === 'outcome' && (
+              <OutcomePanel session={session} revision={load.value.revision} onRecorded={() => setRefresh((value) => value + 1)} />
+            )}
             <StepLineage session={session} node={node} revision={load.value.revision} />
             {node.artifacts.map((artifact) => (
               <ArtifactChange key={artifact.id + ':' + load.value.revision} session={session} artifact={artifact}
