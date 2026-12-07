@@ -55,6 +55,8 @@ export type ModelDelta = (text: string) => void;
 /** A single upstream attempt. The gateway owns routing, admission, timing and accounting. */
 export interface ModelAdapter {
   readonly provider: ModelProfile['provider'];
+  /** How the request reaches the provider; reported in telemetry. Defaults to direct. */
+  readonly transport?: 'direct' | 'bifrost' | 'mock';
   invoke(request: ProviderRequest, profile: ModelProfile, signal: AbortSignal, onDelta?: ModelDelta): Promise<ProviderResult>;
 }
 

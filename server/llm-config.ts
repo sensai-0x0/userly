@@ -120,6 +120,26 @@ function profilesFor(config: Settings, env: Environment, provider: ModelProfile[
 }
 
 type TraceConfiguration = { enabled: false } | { enabled: true; apiKey: string; project: string };
+/** Bifrost carries requests to the provider and holds provider credentials (RD-03). */
+export type BifrostTransport = { kind: 'bifrost'; baseUrl: string; allowedHosts: readonly string[]; virtualKey: string | null };
+const transportKind = z.enum(['direct', 'bifrost']);
+const loopback = ['localhost', '127.0.0.1', '::1'];
+
+function bifrostTransport(env: Environment, environment: Deployment): BifrostTransport {
+  const allowedHosts = (env.BIFROST_ALLOWED_HOSTS || 'localhost,127.0.0.1').split(',').map((host) => host.trim().toLowerCase()).filter(Boolean);
+  let url: URL;
+  try {
+    url = new URL(env.BIFROST_BASE_URL ?? '');
+  } catch {
+    throw new LlmConfigError(['BIFROST_BASE_URL']);
+  }
+  const plainHttpAllowed = environment !== 'production' || loopback.includes(url.hostname);
+  if (!(url.protocol === 'https:' || (url.protocol === 'http:' && plainHttpAllowed)) || !allowedHosts.includes(url.hostname)
+    || url.username || url.password || url.search || url.hash) {
+    throw new LlmConfigError(['BIFROST_BASE_URL']);
+  }
+  return { kind: 'bifrost', baseUrl: url.origin + url.pathname.replace(/\/+$/, ''), allowedHosts, virtualKey: env.BIFROST_VIRTUAL_KEY?.trim() || null };
+}
 type SharedConfiguration = {
   environment: Deployment;
   tenantId: string;
@@ -130,12 +150,13 @@ type SharedConfiguration = {
 export type LlmConfiguration = SharedConfiguration & (
   | { mode: 'disabled' }
   | { mode: 'mock'; profiles: Record<ProfileId, ModelProfile> }
-  | { mode: 'anthropic'; profiles: Record<ProfileId, ModelProfile>; apiKey: string }
+  | { mode: 'anthropic'; profiles: Record<ProfileId, ModelProfile>; apiKey: string; transport?: undefined }
+  | { mode: 'anthropic'; profiles: Record<ProfileId, ModelProfile>; apiKey?: undefined; transport: BifrostTransport }
 );
 
 export function loadLlmConfiguration(env: Environment = process.env): LlmConfiguration {
   const environment = validated(deployment, env.APP_ENV || env.NODE_ENV || 'development', env.APP_ENV ? 'APP_ENV' : 'NODE_ENV');
-  for (const secret of ['ANTHROPIC_API_KEY', 'LANGSMITH_API_KEY']) {
+  for (const secret of ['ANTHROPIC_API_KEY', 'LANGSMITH_API_KEY', 'BIFROST_VIRTUAL_KEY']) {
     if (env['VITE_' + secret]) throw new LlmConfigError(['VITE_' + secret]);
   }
   const file = readOverrides(env);
@@ -157,6 +178,8 @@ export function loadLlmConfiguration(env: Environment = process.env): LlmConfigu
     mode, env.LLM_MODE || selected || layered.mode, env.LLM_MODE ? 'LLM_MODE' : selected ? 'USERLY_MODEL_PROVIDER' : 'mode',
   );
   if (enabled && selection === 'disabled') throw new LlmConfigError(['LLM_MODE']);
+  const transport = validated(transportKind, env.LLM_TRANSPORT || 'direct', 'LLM_TRANSPORT');
+  if (transport === 'bifrost' && selection !== 'anthropic') throw new LlmConfigError(['LLM_TRANSPORT']);
   if ((environment === 'production' || env.NODE_ENV === 'production') && selection === 'mock') {
     throw new LlmConfigError(['LLM_MODE']);
   }
@@ -178,9 +201,16 @@ export function loadLlmConfiguration(env: Environment = process.env): LlmConfigu
       ? { enabled: true, apiKey: readCredential(env, 'LANGSMITH_API_KEY'), project: validated(identifier, env.LANGSMITH_PROJECT, 'LANGSMITH_PROJECT') }
       : { enabled: false },
   };
+  // RD-04: trace export leaves the deployment only with an explicit, separate approval.
+  if (tracesEnabled && readBoolean(env.USERLY_TRACE_EXPORT_APPROVED, 'USERLY_TRACE_EXPORT_APPROVED') !== true) {
+    throw new LlmConfigError(['USERLY_TRACE_EXPORT_APPROVED']);
+  }
   if (selection === 'disabled') return { ...common, mode: selection };
   if (selection === 'mock') return { ...common, mode: selection, profiles: profilesFor(config, env, selection) };
   if (config.dailyUsdMicros <= 0) throw new LlmConfigError(['LLM_DAILY_BUDGET_USD']);
+  if (transport === 'bifrost') {
+    return { ...common, mode: selection, transport: bifrostTransport(env, environment), profiles: profilesFor(config, env, selection) };
+  }
   return { ...common, mode: selection, apiKey: readCredential(env, 'ANTHROPIC_API_KEY'), profiles: profilesFor(config, env, selection) };
 }
 
