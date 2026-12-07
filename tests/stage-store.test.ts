@@ -35,7 +35,7 @@ const item = (key: string, version: number, projectId = 'alpha'): ContextItem =>
 
 const run = (runId: string, status: RunRecord['status'], projectId = 'alpha'): RunRecord => ({
   runId, projectId, stage: 'ideation', operation: 'generate_document', sectionId: null, status, attempts: 1, modelCalls: 0,
-  provider: 'Deterministic templates', source: 'deterministic', inputRevisions: {}, checkpointRevision: null, idempotencyKey: 'k',
+  provider: 'Deterministic templates', source: 'deterministic', model: null, inputRevisions: {}, checkpointRevision: null, idempotencyKey: 'k',
   actor: 'author', startedAt: at, finishedAt: null, error: null, steps: [],
 });
 

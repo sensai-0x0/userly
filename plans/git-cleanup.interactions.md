@@ -119,3 +119,12 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
 - **Result:** The Wave 5 merge was committed as `9b15d2f` without its gates. It is landed-unverified **with regressions**: root unit tests pass 157/176 on `develop` against 110/110 on `6fd3b4c`, and Chrome Playwright passes 32 and fails 5 (all in `llm-stream.spec.ts`). D2 therefore remains open and is now a correctness blocker. The 7 local-only commits are unchanged (§3.1). The primary checkout has 18 uncommitted, byte-identical moves, one true deletion (`docs/Butler  Your work, one step ahead.pdf`), a modified `.gitignore` and untracked `agents/`/`refactorv0.2/` material. `main` and `develop` have no branch protection.
 - **Evidence:** [plans/refactor/phase-00-baseline.md](refactor/phase-00-baseline.md); snapshot `../backups/phase00-20261207/` with `SHA256SUMS`.
 - **Next:** The owner decides the PDF, the moves, the untracked material, Wave 0 tags, D7 and branch protection. Do not start Wave 1 until other worktrees' status is re-checked (§4) by a session that can inspect them.
+
+### GC-0011 — 2026-12-07T22:00+10:30 — Claude Code — §7 Wave 5, D1, D2
+
+- **Type:** correction — repairs the `87c9ffa` collapse; D2 resolved by evidence
+- **Refs:** `develop` `0c8bf43` (PR #1, Phase 00); branch `fix/restore-llm-backend-wiring`
+- **Action:** Replayed `87c9ffa` with `git merge-tree` (parents `286cf13` A2/A3, `d796ad7` BE; base `6040674`). The collapse had resolved `server/http.ts`, `start.ts` and `stage-service.ts` to the A2/A3 side and `stage-executor.ts` to the BE side. Rebuilt the four files as BE plus A2/A3's own hunks, keeping both features.
+- **Result:** D2 is resolved by evidence. `develop` already carries the backend's `src/workflow/llm-http-contracts.ts` (blob `18cef9f`, as in `94e30c6`), and with the server rewired both the backend and frontend suites pass: unit 181/181 (5 new policy tests), Chrome 37 passed with 1 opt-in skip. D1 is confirmed: the catalogue runtime (`cffa640`) and the BE gateway coexist. Wave 5 moves from landed-unverified to verified once this fix merges.
+- **Evidence:** `plans/STATE.md` verification row "LLM backend wiring restored"; strict `tsconfig.server.json` check clean.
+- **Next:** Merge the fix PR to `develop`. Waves 1–4 still need §4 re-checked in the owning worktrees.
