@@ -302,3 +302,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - The Studio now sends the Settings model choice with start and regenerate (omitted = default, null = deterministic, pair = model). Client unit tests were written first and failed before the change; a browser spec verifies both the default and the deterministic choice. The Studio clients now use relative imports so they are testable under Node. A boundary guard proves the UI needs no graph SDK and references no provider, trace or principal credential.
 - Node 24.7: root unit 251 of 251, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed (2 new) with 1 opt-in skip.
+
+## 2026-12-08 / Claude Code / Refactor RF-06 deterministic parent graph
+
+- Test-first: LangGraph.js parent graph behind the orchestration port (pinned `@langchain/langgraph` 1.7.7, `@langchain/core` 1.5.2). The runner and G01–G05 gate stay the only authority; non-human finalisation pauses for an independent human and is re-gated as the reviewer; SQLite checkpoints (additive versioned `graph_checkpoints`) recover paused runs; per-run routing with legacy fallback and no shadow writes. A concurrent session (refactor-bd) made uncommitted edits during an overlap and handed back; its env-mutating tracing guard was replaced with a silent per-call tracer that leaves `process.env` untouched.
+- Node 24.7: root unit 269 of 269 (21 new graph and routing tests), typecheck and build pass, boundaries pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip. The zero-outbound tracing test must stay required for LangChain dependency bumps.
