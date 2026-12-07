@@ -1,14 +1,17 @@
 /*
  * Userly tokens (unified plan §4). Complementary grey neutrals with one restrained dark turquoise accent that
  * carries every primary action and the "current" state. Amber is reserved for
- * HOLD and waiting states, never decoration. Contrast ratios are recorded in
- * docs/design.md §3.2.
+ * HOLD and waiting states, never decoration. Warm sand is a surface tone for
+ * paper-like panels, never a status colour. Dark mode overrides the same tokens
+ * under [data-theme="dark"]; contrast ratios are recorded in docs/design.md §3.2.
  */
 :root {
-  --canvas: #e7ebea;
-  --rail: #dde3e1;
+  color-scheme: light;
+
+  --canvas: #dfe4e3;
+  --rail: #d5dcda;
   --surface: #f9faf9;
-  --surface-sunk: #eef1f0;
+  --surface-sunk: #edf0ef;
   --ink: #18201f;
   --ink-2: #323d3c;
   --muted: #4c5856;
@@ -23,6 +26,11 @@
   --accent-tint: #b9d9d4;
   --accent-ink: #f2f8f7;
 
+  /* Warm sand: the third surface tone, used for paper-like panels. */
+  --sand: #d9cfbc;
+  --sand-soft: #f0e9dd;
+  --sand-line: #c7bba7;
+
   --hold: #7d510b;
   --hold-soft: #f3e8d1;
   --danger: #9b2f28;
@@ -33,13 +41,14 @@
   --ok-line: #b9dcc6;
   --hold-line: #ead7a8;
 
-  /* Tooltips are the one dark surface. */
+  /* Tooltips are the one dark surface in light mode. */
   --tip-bg: #1b2322;
   --tip-ink: #f1f5f4;
+  --hero-bg: #0a3f3e;
   --hero-ink: #ffffff;
   --hero-soft: #d3e6e3;
   --scrim: rgb(26 33 32 / .38);
-  --topbar: rgb(231 235 234 / .9);
+  --topbar: rgb(223 228 227 / .9);
   --hover-fill: rgb(26 33 32 / .05);
 
   --font-display: Charter, "Iowan Old Style", "Source Serif Pro", "Palatino Linotype", Georgia, serif;
@@ -77,4 +86,51 @@
 
   /* Legacy aliases used by inherited views. */
   --paper: var(--surface);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #101514;
+  --rail: #18201f;
+  --surface: #1e2725;
+  --surface-sunk: #26302e;
+  --ink: #edf2f0;
+  --ink-2: #c9d3d0;
+  --muted: #9aa8a4;
+  --line: #313d3a;
+  --line-strong: #44514d;
+  --line-input: #7b8985;
+
+  --accent: #72c9c1;
+  --accent-strong: #93dcd4;
+  --accent-soft: #163b38;
+  --accent-tint: #1d4c48;
+  --accent-ink: #07100e;
+
+  --sand: #17130e;
+  --sand-soft: #221d16;
+  --sand-line: #3b3327;
+
+  --hold: #e2b46f;
+  --hold-soft: #382b16;
+  --danger: #f2988f;
+  --danger-soft: #3b1e1b;
+  --ok: #82d7ab;
+  --ok-soft: #153226;
+  --danger-line: #5a2c27;
+  --ok-line: #24503a;
+  --hold-line: #5a4620;
+
+  --tip-bg: #2a3532;
+  --tip-ink: #f0f5f3;
+  --hero-bg: #123b38;
+  --hero-ink: #f4f8f7;
+  --hero-soft: #b7c9c5;
+  --scrim: rgb(0 0 0 / .55);
+  --topbar: rgb(16 21 20 / .9);
+  --hover-fill: rgb(237 242 240 / .06);
+
+  --shadow-float: 0 14px 34px -14px rgb(0 0 0 / .55), 0 2px 6px rgb(0 0 0 / .3);
+  --shadow-dialog: 0 30px 80px -20px rgb(0 0 0 / .7);
 }

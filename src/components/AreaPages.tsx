@@ -3,6 +3,7 @@ import { areaTabs, engineeringItems, libraryItems, settingsItems, type NavItem }
 import { activitiesByPurpose } from '@src/research/capabilities';
 import type { ToolId } from '@src/research/progress';
 import type { Area } from '@src/routes';
+import type { ThemePreference } from '@src/theme';
 import { Icon } from './ui/Icon';
 
 /** Views inside an area. Tools that are not useful yet are named, not hidden silently. */
@@ -62,11 +63,28 @@ export function LibraryIndex() {
   );
 }
 
-export function SettingsIndex() {
+export function SettingsIndex({ theme, onTheme }: {
+  theme: ThemePreference; onTheme: (theme: ThemePreference) => void;
+}) {
   return (
     <div className="area-page">
-      <PageHeading icon="server" title="Settings" detail="Connections, model choice and developer reference." />
+      <PageHeading icon="server" title="Settings" detail="Connections, model choice, appearance and developer reference." />
       <LinkCards items={settingsItems} label="Settings" />
+      <section className="work-card appearance-card" aria-labelledby="appearance-heading">
+        <div className="work-heading">
+          <div><h2 id="appearance-heading">Appearance</h2><p>Choose how Userly looks in this browser.</p></div>
+        </div>
+        <div className="work-content">
+          <div className="segmented" role="group" aria-label="Theme">
+            {(['system', 'light', 'dark'] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={theme === value} onClick={() => onTheme(value)}>
+                {value === 'system' ? 'System' : value === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <p className="area-note">System follows your device setting.</p>
+        </div>
+      </section>
       <details className="work-details developer-reference">
         <summary>Developer reference</summary>
         <p className="area-note">Written for the people building Userly. You do not need it to run a study.</p>
