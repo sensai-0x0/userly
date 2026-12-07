@@ -211,3 +211,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: six phase system prompts derived from the stage registry, a Claude interviewer (`@anthropic-ai/sdk` 1.17.0, approved by the owner; `beta.messages.parse` with structured output, `fallbacks: "default"` and typed errors), and environment selection (`ANTHROPIC_API_KEY`, `USERLY_INTERVIEW_PROVIDER`, `USERLY_INTERVIEW_MODEL` default `claude-sonnet-5-5`, `USERLY_INTERVIEW_EFFORT`).
 - Observed results on Node 24.7: `bun run test` passed 146. The strict backend typecheck (42 server and test files, `@types/node`), `bun run typecheck` and `bun run build` passed.
 - Unverified: no live Claude call was made, because no credentials were configured. Streaming is deferred (see the plan's A2 notes).
+
+## 2026-12-08 / Claude / Agent interview A3: conversation and canvas
+
+- Scope: the `#studio/interview` Studio tab and Home's *Start a new project*, with a phase rail, the conversation (typing, suggestions, *Suggest for me*, *Skip*), a living phase brief, and backflow review (glow, then the arrow once, then a calm dot). Browser state is the pure reducer in `src/research/interview.ts`, and the client is `src/research/interview-client.ts`. The e2e API now serves the interview with the scripted interviewer.
+- Observed results on Node 24.7: `bun run test` passed 155. Playwright (Chrome, ports 4385/4386) passed 31 and skipped 1 (the opt-in audit capture). The strict backend typecheck and build passed.
+- Defects found and fixed while building: `role="log"` on the list removed its list semantics (axe); the scrollable transcript was not keyboard-focusable (axe); turn text faded below AA contrast mid-animation (axe), so motion is now transform-only; Audience was duplicated on the canvas; and the scripted interviewer said "noted" for a change that was actually flagged.

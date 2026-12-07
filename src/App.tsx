@@ -30,6 +30,8 @@ const PlanReference = lazy(() => import('@src/components/PlanReference')
   .then(({ PlanReference }) => ({ default: PlanReference })));
 const StageWorkspace = lazy(() => import('@src/components/workspace/StageWorkspace')
   .then(({ StageWorkspace }) => ({ default: StageWorkspace })));
+const InterviewView = lazy(() => import('@src/components/interview/InterviewView')
+  .then(({ InterviewView }) => ({ default: InterviewView })));
 const RuntimeWorkspace = lazy(() => import('@src/components/RuntimeWorkspace')
   .then(({ RuntimeWorkspace }) => ({ default: RuntimeWorkspace })));
 
@@ -154,6 +156,7 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
     case 'home': return <WorkspaceOverview state={state} progress={progress} />;
     case 'studio':
       if (route.view === 'stage') return <StageWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'interview') return <InterviewView session={session} onSession={onSession} section={route.section} studyId={state.brief.project} />;
       if (route.view === 'frame') return project('intake');
       if (route.view === 'codebase') return project('repository');
       if (route.view === 'artifacts') return project('drafts', route.section);

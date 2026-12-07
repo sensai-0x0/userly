@@ -49,6 +49,7 @@ const tool = (id: ToolId, view: string, href: string): AreaTab => {
 const allTabs: Partial<Record<Area, readonly AreaTab[]>> = {
   studio: [
     { view: 'workspace', href: '#studio', label: 'Workspace', icon: 'spark', detail: 'The study at a glance and the next useful action.' },
+    { view: 'interview', href: '#studio/interview', label: 'Conversation', icon: 'cycle', detail: 'Talk or type through each phase with a research agent.' },
     tool('intake', 'frame', '#studio/frame'),
     tool('repository', 'codebase', '#studio/codebase'),
     tool('drafts', 'artifacts', '#studio/artifacts'),

@@ -2,7 +2,7 @@
 id: USERLY-AGENT-INTERVIEW
 title: Conversational phase interview with backflow
 branch: feat/2.0-agent-interview (from feat/2.0-backend at 4c0b091)
-status: A2 done
+status: A3 done
 updated: 2026-12-08
 ---
 
@@ -90,7 +90,7 @@ useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
 | --- | --- | --- |
 | A1 Contracts and store ✅ | Interview zod contracts, the SQLite store and the HTTP routes with the scripted provider | Unit and integration tests cover append-only versions, proposal resolution and validation failures |
 | A2 Agent and prompts ✅ | Six phase prompts, the Claude provider, the extraction, confidence and carry-forward logic, and fallback on invalid output | Tests run against the scripted provider and a mocked SDK, and the turn records the provider and prompt version |
-| A3 Conversation and canvas | `InterviewView`, phase rail, chips, *Suggest for me*, live section fill, *New project* entry, and Studio *Conversation* mode | Playwright covers a typed-only flow and a chips-only flow to the end of Ideation, with no axe violations, at 390px and 1280px |
+| A3 Conversation and canvas ✅ | `InterviewView`, phase rail, chips, *Suggest for me*, live section fill, *New project* entry, and Studio *Conversation* mode | Playwright covers a typed-only flow and a chips-only flow to the end of Ideation, with no axe violations, at 390px and 1280px |
 | A4 Voice | `useSpeech` with Web Speech, the server transcription fallback, partial transcripts, and a microphone permission state | Unit tests cover the state machine, and an end-to-end test uses mocked speech |
 | A5 Backflow and indicators | Proposal detection in later phases, the diff to accept or dismiss, glow → arrow once → dot, and reduced motion | Reducer tests cover the indicator lifecycle, and an end-to-end test of a Usability answer that updates Ideation shows ↖ *updated* only the first time |
 | A6 Integrations | The picker and capture mapping, read connectors for GitHub, Notion and Linear, and an approval queue for writes (research tools stay at connect and capture) | Integration tests confirm that no write happens without an approval record |
@@ -101,6 +101,13 @@ useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
 - `server/interview-claude.ts` uses `beta.messages.parse` with `betaZodOutputFormat`. It uses `fallbacks: "default"` (`server-side-fallback-2026-07-01`) for refusals and adaptive thinking (the default). It does not retry beyond the SDK's single retry, because the scripted interviewer is the fallback. Typed `InterviewerError` codes are logged without content.
 - **Streaming is deferred.** The reply is one structured object, so streaming tokens would show raw JSON. A3 shows an honest *thinking* state instead. Partial-JSON streaming of the `text` field is a later refinement.
 - **Live verification is pending.** No credentials were available, so the Claude path is verified only against a fake SDK client.
+
+## A3 notes
+
+- Browser state lives in `src/research/interview.ts`, a pure, immutable reducer plus derivations covering the rail, current prompt, canvas sections, pending and unseen updates, the next phase and patch chips. The server view stays authoritative: a reply merges in at once and is followed by a reload.
+- The canvas shows each key once, under the first document section that uses it. Audience belongs to both *Problem statement* and *Intended audience*, and appeared twice before this rule.
+- Opening a phase marks its unseen updates as seen. The arrow stays on those cards for the rest of that visit and is not shown again.
+- Sending is ignored while the agent is thinking, and the typed text stays in the box. Queueing answers is not supported.
 
 ## Risks and open items
 

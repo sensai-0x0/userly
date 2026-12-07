@@ -23,7 +23,7 @@ export const studioStages = ['ideation', 'discovery', 'pmf', 'poc', 'usability',
 
 export const areaViews = {
   home: ['home'],
-  studio: ['workspace', 'frame', 'codebase', 'artifacts', 'stage'],
+  studio: ['workspace', 'interview', 'frame', 'codebase', 'artifacts', 'stage'],
   knowledge: ['map', 'evidence', 'checks', 'activities'],
   impact: ['trace', 'propagate'],
   library: ['index', 'guide', 'methodology'],
@@ -43,6 +43,7 @@ export const areaLabels: Record<Area, string> = {
 };
 
 export const viewLabels: Record<string, string> = {
+  'studio/interview': 'Conversation',
   'studio/frame': 'Research intake',
   'studio/codebase': 'Repository snapshot',
   'studio/artifacts': 'Research drafts',

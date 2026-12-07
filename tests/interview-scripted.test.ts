@@ -69,6 +69,13 @@ test('a later stage opens by carrying forward what earlier stages settled', asyn
   assert.equal(output.asks, 'alternatives');
 });
 
+test('changing what an earlier phase settled is described as flagged, not as noted', async () => {
+  const known = new Map([['product_name', fact('Acme')], ['market', fact('Small SaaS teams')]]);
+  const output = await reply({ stage: 'pmf', known, intent: 'answer', asked: 'alternatives', text: 'Market: Design agencies' });
+  assert.match(output.text, /flag.*Ideation/i);
+  assert.doesNotMatch(output.text, /noted under market/i);
+});
+
 test('a finished stage invites changes instead of inventing questions', async () => {
   const known = new Map([['release_context', fact('Private beta')], ['feedback_channels', fact('In-app')]]);
   const output = await reply({ stage: 'deployment', known });

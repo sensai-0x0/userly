@@ -3,7 +3,7 @@
 // user said them, labelled lines ("Audience: …") fill several topics at once, and "Suggest for me"
 // records an explicit assumption.
 import { isContextKey, labelOf, type ContextKeyName } from '../src/workflow/context-keys.ts';
-import { isEarlierStage, promptFor, stageKeys, type AgentReply } from '../src/workflow/interview.ts';
+import { isEarlierStage, keyOwner, promptFor, stageKeys, type AgentReply } from '../src/workflow/interview.ts';
 import { lifecycleStages, stageDefinitions } from '../src/workflow/lifecycle.ts';
 import { suggestionsFor } from './interview-suggestions.ts';
 import type { Interviewer, InterviewerInput } from './interviewer.ts';
@@ -71,8 +71,29 @@ function acknowledgement(input: InterviewerInput, patches: readonly Patch[], sug
   if (patches.length === 0) {
     return 'I couldn’t tell which part of the brief that changes. Start with the topic, for example “Audience: …”, and I’ll update it.';
   }
-  if (patches.length === 1) return 'Got it, noted under ' + labelOf(patches[0].key).toLowerCase() + '.';
-  return 'I picked up ' + patches.length + ' things: ' + patches.map(({ key }) => labelOf(key)).join(', ') + '.';
+  const flagged = patches.filter((patch) => willBeProposed(input, patch));
+  const noted = patches.filter((patch) => !flagged.includes(patch));
+  return [notedText(noted), flaggedText(flagged)].filter(Boolean).join(' ');
+}
+
+/** Mirrors the service rule: a change to a different answer an earlier phase settled becomes a proposal. */
+function willBeProposed(input: InterviewerInput, patch: Patch): boolean {
+  const owner = keyOwner(patch.key);
+  const current = input.known.get(patch.key);
+  return Boolean(owner && current && current.value !== patch.value && isEarlierStage(owner, input.stage));
+}
+
+function notedText(noted: readonly Patch[]): string {
+  if (noted.length === 0) return '';
+  if (noted.length === 1) return 'Got it, noted under ' + labelOf(noted[0].key).toLowerCase() + '.';
+  return 'I picked up ' + noted.length + ' things: ' + noted.map(({ key }) => labelOf(key)).join(', ') + '.';
+}
+
+function flaggedText(flagged: readonly Patch[]): string {
+  if (flagged.length === 0) return '';
+  const stages = [...new Set(flagged.map(({ key }) => stageDefinitions[keyOwner(key)!].label))].join(' and ');
+  return 'That changes what ' + stages + ' settled, so I’ll flag ' + flagged.map(({ key }) => labelOf(key).toLowerCase()).join(' and ') +
+    ' for ' + stages + ' to review.';
 }
 
 export const scriptedInterviewer: Interviewer = {
