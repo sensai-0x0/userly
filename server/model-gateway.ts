@@ -7,6 +7,8 @@ import { hashPayload } from './digest.ts';
 import { block, parse } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
 import { createAnthropicModelAdapter, createMockModelAdapter } from './llm-adapters.ts';
+import { createBifrostModelAdapter } from './llm/bifrost-adapter.ts';
+import { createTraceExporter } from './llm/tracing.ts';
 import type { LlmConfiguration } from './llm-config.ts';
 import { contextSnapshot, taskKind, type InvocationTask, type ModelProfile } from './llm-domain.ts';
 import { modelProfileForTask } from './llm-task-registry.ts';
@@ -53,8 +55,18 @@ function referencesMatch(scoped: Evidence, returned: Evidence): boolean {
 interface GatewayDependencies {
   now?: () => number;
   random?: () => number;
-  observe?: (trace: LlmAttemptTrace & { runId: string }) => void | Promise<void>;
+  observe?: (trace: ObservedAttempt) => void | Promise<void>;
 }
+
+/** The route an attempt actually took, reported to telemetry (RF-04 gate: actual route visible). */
+export interface AttemptRoute {
+  readonly provider: ModelProfile['provider'];
+  readonly model: string;
+  readonly profileId: ModelProfile['id'];
+  readonly transport: 'direct' | 'bifrost' | 'mock';
+}
+
+export type ObservedAttempt = LlmAttemptTrace & { readonly runId: string; readonly route: AttemptRoute };
 
 export class ModelGateway {
   readonly #configuration: EnabledConfiguration;
@@ -130,7 +142,11 @@ export class ModelGateway {
         : outcome.code === 'CANCELLED' ? this.#store.settle({ ...base, status: 'cancelled' })
           : this.#store.settle({ ...base, status: 'failed', failure: outcome.code });
       const observe = this.#observe;
-      if (observe) void Promise.resolve().then(() => observe({ ...attemptTrace(terminal), runId: stored.owner.id })).catch(() => undefined);
+      const route: AttemptRoute = {
+        provider: profile.provider, model: profile.model, profileId: profile.id,
+        transport: this.#adapter.transport ?? (profile.provider === 'mock' ? 'mock' : 'direct'),
+      };
+      if (observe) void Promise.resolve().then(() => observe({ ...attemptTrace(terminal), runId: stored.owner.id, route })).catch(() => undefined);
       if (outcome.status === 'succeeded') return outcome;
 
       if (emitted || outcome.code !== 'RATE_LIMITED' || outcome.usage.status !== 'not_incurred' || index >= this.#configuration.maxRetries) {
@@ -198,8 +214,12 @@ export class ModelGateway {
   }
 }
 
-export function createModelGateway(configuration: LlmConfiguration, store: SqliteInvocationStore): ModelGateway | null {
+export function createModelGateway(
+  configuration: LlmConfiguration, store: SqliteInvocationStore, deps: { readonly traceFetch?: typeof fetch } = {},
+): ModelGateway | null {
   if (configuration.mode === 'disabled') return null;
-  const adapter = configuration.mode === 'mock' ? createMockModelAdapter() : createAnthropicModelAdapter(configuration.apiKey);
-  return new ModelGateway(configuration, store, adapter);
+  const adapter = configuration.mode === 'mock' ? createMockModelAdapter()
+    : configuration.transport ? createBifrostModelAdapter(configuration.transport) : createAnthropicModelAdapter(configuration.apiKey);
+  const observe = createTraceExporter(configuration.tracing, { fetch: deps.traceFetch }) ?? undefined;
+  return new ModelGateway(configuration, store, adapter, { observe });
 }

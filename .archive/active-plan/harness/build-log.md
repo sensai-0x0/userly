@@ -292,3 +292,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first: added the shared deterministic processing capability (`server/processing/`), the committed-event outbox port (memory and SQLite, additive versioned `domain_outbox` table in the existing workflow database), the vendor-independent intelligence port, the orchestration port with the legacy stage executor behind it, and import-boundary guards for ADRs 0001/0004/0005/0006 (mutation-checked).
 - Node 24.7: root unit 234 of 234, typecheck (browser and strict server) and build pass. `api/` 92 of 92. Chrome 37 passed with 1 opt-in skip. The first browser attempt aborted because the new strict build typecheck caught a typing error in the orchestration adapter; it was fixed before this result.
+
+## 2026-12-08 / Claude Code / Refactor RF-04 model gateway transport and tracing
+
+- Test-first: Bifrost transport adapter behind the existing gateway (provisional RD-03; off by default, host allowlist in config and adapter, no provider key read under Bifrost, no adapter retries, streaming fallback); `route` (provider, model, profile, transport) on every observed attempt; metadata-only trace exporter wired in `createModelGateway`, created only with `USERLY_TRACE_EXPORT_APPROVED=true` (provisional RD-04).
+- Node 24.7: root unit 247 of 247 (13 new; one existing observer assertion extended for the additive `route`), typecheck and build pass, boundaries 6 of 6. `api/` 92 of 92. Chrome 37 passed with 1 opt-in skip. No live Bifrost or LangSmith call was made; live smoke is deferred to staging with owner approval.
