@@ -68,7 +68,7 @@ test('trace export stays off unless it is explicitly approved (RD-04)', () => {
   assert.throws(() => loadLlmConfiguration({ ...bifrostEnv, ...tracing }),
     (error: unknown) => error instanceof LlmConfigError && error.fields.includes('USERLY_TRACE_EXPORT_APPROVED'));
   const approved = loadLlmConfiguration({ ...bifrostEnv, ...tracing, USERLY_TRACE_EXPORT_APPROVED: 'true' });
-  assert.deepEqual(approved.tracing, { enabled: true, apiKey: 'ls-test', project: 'userly-staging' });
+  assert.deepEqual(approved.tracing, { enabled: true, apiKey: 'ls-test', project: 'userly-staging', endpoint: 'https://api.smith.langchain.com', workspaceId: null });
   assert.deepEqual(loadLlmConfiguration(bifrostEnv).tracing, { enabled: false });
 });
 

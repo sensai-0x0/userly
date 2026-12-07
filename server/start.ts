@@ -5,7 +5,9 @@ import { principalsConfig } from './auth.ts';
 import { localProvider } from './assistance.ts';
 import { createWorkflowServer } from './http.ts';
 import { readLlmCatalog } from './llm-catalog.ts';
-import { createModelRuntime, type ModelRuntime } from './model-provider.ts';
+import type { ModelRuntime } from './model-provider.ts';
+import { createCatalogRuntime } from './llm/catalog-runtime.ts';
+import { createTraceExporter } from './llm/tracing.ts';
 import { WorkflowRunner } from './runner.ts';
 import { LlmConfigError, loadLlmConfiguration, modelReadiness } from './llm-config.ts';
 import { SqliteInvocationStore } from './llm-sqlite-store.ts';
@@ -50,7 +52,13 @@ const modelConfiguration = (() => {
 // The catalogue (config/llm/*.yaml) is the only selectable model list for Studio runs.
 let models: ModelRuntime;
 try {
-  models = createModelRuntime(readLlmCatalog(), process.env);
+  // Live Studio calls travel through Bifrost when configured (ADR 0009); every call is reported to
+  // the approved, metadata-only trace export when it is enabled (ADR 0010).
+  models = createCatalogRuntime({
+    catalog: readLlmCatalog(), environment: process.env,
+    transport: modelConfiguration.mode === 'anthropic' ? modelConfiguration.transport : undefined,
+    observe: createTraceExporter(modelConfiguration.tracing) ?? undefined,
+  });
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'The model catalogue could not be loaded.');
   process.exit(1);

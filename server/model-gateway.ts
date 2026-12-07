@@ -60,9 +60,11 @@ interface GatewayDependencies {
 
 /** The route an attempt actually took, reported to telemetry (RF-04 gate: actual route visible). */
 export interface AttemptRoute {
-  readonly provider: ModelProfile['provider'];
+  /** The provider actually called: a gateway profile provider or any catalogue provider. */
+  readonly provider: string;
   readonly model: string;
-  readonly profileId: ModelProfile['id'];
+  /** A gateway profile, or `catalogue` for a Studio run on a selected catalogue model. */
+  readonly profileId: string;
   readonly transport: 'direct' | 'bifrost' | 'mock';
 }
 
