@@ -24,18 +24,14 @@ export function StudioConnect({ onConnect, studyId }: { onConnect: (session: Run
       setError('Use a study ID with up to 63 lowercase letters, digits, hyphens, or underscores.');
       return;
     }
-    const session = { token, projectId };
     setPending(true);
     setError('');
     try {
-      if (create) {
-        await requestApi('/projects', projectSummary, {
-          token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
-        });
-      } else {
-        await requestApi(projectPath(session), projectSummary, { token });
-      }
-      onConnect(session);
+      const summary = create ? await requestApi('/projects', projectSummary, {
+        token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
+      }) : await requestApi(projectPath({ projectId }), projectSummary, { token });
+      if (summary.project.id !== projectId) throw new Error('The workflow service returned a different project.');
+      onConnect({ token, projectId, mode: summary.project.mode, role: summary.actorRole, connectionId: crypto.randomUUID() });
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {

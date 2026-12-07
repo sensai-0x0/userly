@@ -171,3 +171,13 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Scope: release journeys for founder, researcher, engineer and phone width (`tests/browser/journeys.spec.ts`); transform-only route and panel motion; `resolve.dedupe` for zod, React and React DOM in Vite; lazy loading for the Studio and Product impact views; removal of dead welcome-lane and sidebar-hint styles; release notes in `docs/design/userly-unified/release-notes.md`.
 - Observed results (Node 24.7): `bun run test` passed 107. Typecheck and `bun run build` passed; the main chunk is 372.71 kB (114.64 kB gzip) against the 353 kB (109 kB gzip) baseline. Playwright passed 29 with 1 skipped, and the journeys passed 16 of 16 when repeated four times.
+
+## 2026-12-07 / Codex / Frontend LLM contracts and Studio
+
+- Imported the byte-identical BE-02 transport schema and event fixtures from `b46b65f`. Kept the existing workflow and research engine authorities. Implemented scoped Studio state, versioned SSE and conditional input, artifact revision conflict recovery and exact source inspection, and capability-aware settings on its existing route.
+- Node 24.7 root tests passed 110. Typecheck and the Vite build passed. Chrome Playwright passed 37 with one opt-in audit capture skipped. An independent baseline passed 30 including that capture, and independent artifact validation passed both focused cases. Archive checks passed for 289 entries, 888 links, 55 contracts and 14 runner tests.
+- The Anthropic model lookup returned HTTP 200. The isolated backend smoke passed authentication and reached generation, which returned HTTP 400 categorized as billing or API credits. No live Studio handover or release approval. See the frontend implementation ledger for phase-specific dependencies.
+
+## 2026-12-07 / Codex / Live Anthropic gateway smoke
+
+- Repeated the owner-authorized synthetic request after API credits became available. Claude Haiku 4.5 returned the expected structured marker, four streamed deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 using the configured rates. This verifies the provider gateway. Live Studio integration still requires backend handover.

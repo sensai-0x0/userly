@@ -15,6 +15,10 @@ Updated 2026-12-06. The Userly research workbench and loopback API are available
 | External research API (`api/`) | Verified with fake providers | Bun and Hono serve all 33 operations in `external_openapi.yaml`. The runtime document matches the spec except for one recorded deviation. Durable jobs, consent and approval gates, idempotency, and webhook verification for 11 provider adapters are in place. No live provider calls or real participant data were used. See [api/README.md](../api/README.md). |
 | Full research path | Open | Repository authorisation, intake-to-evidence integration, review and consent contracts, and end-to-end research checks remain in the [high-priority triage](GAPS.md). G05 live capture is post-POC. |
 
+## Frontend intelligence programme
+
+The Studio frontend now uses the published `llm-event-1` contracts and can exercise streamed previews, restart cursors, scoped run controls, edited artifact revisions and independent review with the in-memory synthetic service. Stage snapshots and persisted documents remain authoritative. Root tests passed 110 and Chrome Playwright passed 37 with one opt-in audit skipped. The first Anthropic inference attempt received a billing or API-credit rejection. After credits became available, the live gateway smoke passed with validated structured output, streaming and reported token usage. Live Studio integration depends on BE-07, BE-08, BE-12 and explicit authorization. See [implementation and phase status](../llm/frontend/userly-llm-frontend/implementation-status.md).
+
 ## Per-project lifecycle
 
 The backend starts a new project at revision `0` with an empty artifact collection and consent ledger. Each phase has its own persisted state, active artifact IDs, and a staleness flag when invalidated. The runner derives display status (`not_started`, `in_progress`, `awaiting_review`, or `complete`) and available transitions from the [phase machine](../src/workflow/machine.ts). Project mode is explicit, and the [contract inventory](../docs/CONTRACTS.md) records the remaining enforcement for the fixture/research boundary.

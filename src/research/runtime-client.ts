@@ -1,11 +1,19 @@
 import { z } from 'zod';
+import type { ActorRole } from '@src/workflow/machine';
 import { apiError, apiPrefix } from '@src/workflow/http-contracts';
 
-export interface RuntimeSession { token: string; projectId: string }
+export interface RuntimeSession {
+  token: string;
+  projectId: string;
+  role: ActorRole;
+  mode: 'fixture' | 'research';
+  /** One in-memory identity per credential connection. Never use the token as a React key. */
+  connectionId: string;
+}
 
 type ApiOptions = { token: string; signal?: AbortSignal; body?: unknown };
 
-export function projectPath(session: RuntimeSession) {
+export function projectPath(session: Pick<RuntimeSession, 'projectId'>) {
   return '/projects/' + encodeURIComponent(session.projectId);
 }
 

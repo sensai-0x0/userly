@@ -4,6 +4,7 @@ import { ResearchContext, ResearchContextDraft } from 'sensai-uiux/src/schemas/c
 import { EvidenceRegister } from 'sensai-uiux/src/schemas/evidence';
 import { FeedbackEvent } from 'sensai-uiux/src/schemas/feedback';
 import { ReviewRecord } from 'sensai-uiux/src/schemas/review';
+import { llmHttpContract } from '../src/workflow/llm-http-contracts.ts';
 import { httpContract } from '../src/workflow/http-contracts.ts';
 import { principalConfig } from '../server/auth.ts';
 import {
@@ -12,6 +13,7 @@ import {
 
 const contract = {
   http: httpContract(),
+  llm: { transport: llmHttpContract() },
   research: {
     contextDraft: z.toJSONSchema(ResearchContextDraft),
     context: z.toJSONSchema(ResearchContext),
