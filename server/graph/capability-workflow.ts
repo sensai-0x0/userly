@@ -21,8 +21,11 @@ export function workflowCommandCapability(runner: WorkflowRunner): CapabilityHan
       const gate = { status: result.status, reasons: result.reasons, stage: result.stage };
       // The principal being assessed decides human versus proposal: on approval it is the reviewer.
       const decision = decisionFor(gate, principal.kind ?? 'human');
-      const needsHuman = decision === 'await_decision';
-      return { ...gate, needsHuman, outcomes: gate.status === 'PASS' && !needsHuman ? ['gate:PASS'] : [] };
+      // A proposal whose only objection is that a human must approve is permissible pending that
+      // decision: it is reported as PASS + needsHuman (the reason is kept), never as a BLOCK routed
+      // to a human. The commit step re-runs the full gate as the reviewer.
+      if (decision === 'await_decision') return { ...gate, status: 'PASS', needsHuman: true, outcomes: [] };
+      return { ...gate, needsHuman: false, outcomes: gate.status === 'PASS' ? ['gate:PASS'] : [] };
     },
     async commit({ activation, principal, input }) {
       const executed = await runner.execute(principal, activation.projectId, input);
