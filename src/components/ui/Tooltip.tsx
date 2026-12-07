@@ -37,14 +37,14 @@ function useTipVisibility() {
 }
 
 /** Wraps a focusable element and describes it with a short tooltip. */
-export function Tooltip({ content, placement = 'top', children }: {
-  content: ReactNode; placement?: Placement; children: ReactElement<Record<string, unknown>>;
+export function Tooltip({ content, placement = 'top', children, className }: {
+  content: ReactNode; placement?: Placement; children: ReactElement<Record<string, unknown>>; className?: string;
 }) {
   const id = useId();
   const { open, wrapper, trigger } = useTipVisibility();
   const { onFocus, onBlur } = trigger;
   return (
-    <span className="tip-anchor" {...wrapper}>
+    <span className={className ? 'tip-anchor ' + className : 'tip-anchor'} {...wrapper}>
       {cloneElement(children, { 'aria-describedby': id, onFocus, onBlur })}
       <span id={id} role="tooltip" className="tip-content" data-placement={placement} hidden={!open}>{content}</span>
     </span>

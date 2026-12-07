@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { llmCatalog } from '@src/llm/catalog-data';
+import { choiceLabel, requestModel } from '@src/llm/preference';
+import { useModelChoice } from '@src/llm/use-model-choice';
 import type { RuntimeSession } from '@src/research/runtime-client';
 import {
   approveStage, editSection, errorMessage, exportDocument, getActivity, getContext, getDocument, getDocumentRevision,
@@ -43,6 +46,9 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
   session: RuntimeSession; stage: LifecycleStage; onDisconnect: () => void; onNotice: (text: string) => void;
 }) {
   const workspace = useWorkspace(session);
+  /** The picker's choice, sent explicitly on start and regenerate so runs record the exact model. */
+  const { choice } = useModelChoice(session.userId);
+  const model = requestModel(choice);
   const [pending, setPending] = useState<ActionId | null>(null);
   const [actionError, setActionError] = useState('');
   const view: StageView | undefined = workspace.data?.stages.find((item) => item.stage === stage);
@@ -65,7 +71,7 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
     setActionError('');
     const revision = view.execution.revision;
     try {
-      if (action === 'start' || action === 'continue') await startStage(session, stage, revision);
+      if (action === 'start' || action === 'continue') await startStage(session, stage, revision, model);
       else if (action === 'export') {
         // The download is its own feedback; the studio keeps a single live region for state changes.
         download(session.projectId + '-' + stage + '.md', await exportDocument(session, stage));
@@ -90,7 +96,8 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
   return (
     <div className="studio-layout">
       <div className="studio-toolbar">
-        <p>Project <strong>{session.projectId}</strong></p>
+        <p>Project <strong>{session.projectId}</strong> · Model{' '}
+          <a href="#settings/models">{choiceLabel(llmCatalog, choice)}</a></p>
         <button type="button" className="studio-link" onClick={onDisconnect}>Disconnect</button>
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{workspace.announcement}</p>
@@ -115,7 +122,7 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
               }}
               loadRevision={(revision) => getDocumentRevision(session, stage, revision)}
               onRegenerate={async (section, revision) => {
-                await regenerateSection(session, stage, section, revision);
+                await regenerateSection(session, stage, section, revision, model);
                 workspace.refresh();
               }}
               onResolve={async (keep) => {

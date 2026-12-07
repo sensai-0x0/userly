@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { principalsConfig } from './auth.ts';
 import { localProvider } from './assistance.ts';
 import { createWorkflowServer } from './http.ts';
+import { readLlmCatalog } from './llm-catalog.ts';
+import { createModelRuntime, type ModelRuntime } from './model-provider.ts';
 import { WorkflowRunner } from './runner.ts';
-import { providerFromEnvironment } from './model-provider.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
 import { StageService } from './stage-service.ts';
 import { SqliteStore } from './sqlite-store.ts';
@@ -30,14 +31,25 @@ const databasePath = process.env.USERLY_DB || join(homedir(), '.local', 'share',
 const store = new SqliteStore(databasePath);
 const stageStore = new SqliteStageStore(databasePath);
 const assistance = process.env.USERLY_ASSISTANCE === 'local' ? localProvider : null;
-const provider = providerFromEnvironment(process.env);
-const stages = new StageService({ store: stageStore, projects: store, provider });
+let models: ModelRuntime;
+try {
+  models = createModelRuntime(readLlmCatalog(), process.env);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'The model catalogue could not be loaded.');
+  process.exit(1);
+}
+const stages = new StageService({ store: stageStore, projects: store, provider: null, models });
 const interrupted = await stages.executor.recoverInterrupted();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
-const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages);
+const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages, {
+  retrievedAt: models.catalog.retrievedAt,
+  default: models.default,
+  providers: models.status.map((provider) => ({ ...provider })),
+});
 
 server.listen(4176, '127.0.0.1', () => {
-  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + ')');
+  const generation = models.default ? models.label(models.default) : 'deterministic templates';
+  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + generation + ')');
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => {

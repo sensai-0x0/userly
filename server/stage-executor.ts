@@ -10,6 +10,7 @@ import type { ExecutionEventType } from '../src/workflow/execution.ts';
 import { entersError, exceptionCatalogue, ResearchException } from '../src/workflow/exceptions.ts';
 import { derivedFacts } from '../src/workflow/questions.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
+import type { ModelRef } from '../src/llm/ref.ts';
 import { WorkflowError } from './errors.ts';
 import { classifyFailure, type GenerationProvider } from './generation.ts';
 import { produceSections } from './stage-sections.ts';
@@ -20,7 +21,8 @@ import { invalidationWrites, transitionWrite } from './stage-transitions.ts';
 export interface ExecutorDeps {
   readonly store: StageStore;
   readonly loadProject: (id: string) => Promise<Project | null>;
-  readonly provider: GenerationProvider | null;
+  /** Resolve the exact provider for a run's recorded model; null means deterministic. */
+  readonly resolveProvider: (ref: ModelRef | null) => GenerationProvider | null;
   readonly now: () => string;
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly random?: () => number;
@@ -139,7 +141,7 @@ export class StageExecutor {
       definition, profile, targets, existing, operation: run.operation === 'regenerate_section' ? 'regenerate_section' : 'generate_document',
       context: stageContext(snapshot), upstream: upstreamDocuments(snapshot, run.stage),
     }, {
-      provider: this.#deps.provider, random: this.#deps.random ?? Math.random, sleep: this.#deps.sleep ?? abortableSleep,
+      provider: this.#deps.resolveProvider(run.model), random: this.#deps.random ?? Math.random, sleep: this.#deps.sleep ?? abortableSleep,
       onRetry: () => { run = this.#stamp(run, 'retry_wait', 'complete', Date.now()); },
     }, signal);
     if (signal.aborted) throw new Superseded();

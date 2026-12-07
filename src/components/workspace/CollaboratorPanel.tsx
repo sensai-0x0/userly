@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { StageView } from '@src/workflow/stage-http-contracts';
+import { Panel } from '../ui/Panel';
 
 const humanize = (value: string) => value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
 
@@ -34,13 +35,8 @@ export function CollaboratorPanel({ view, onAnswer }: {
   }
 
   return (
-    <section className="work-card studio-collaborator" aria-labelledby={'studio-collab-' + view.stage}>
-      <div className="work-heading">
-        <div>
-          <h2 id={'studio-collab-' + view.stage}>{view.collaborator.role}</h2>
-          <p>{view.collaborator.objective}</p>
-        </div>
-      </div>
+    <Panel className="work-card studio-collaborator" headingId={'studio-collab-' + view.stage}
+      title={view.collaborator.role} detail={view.collaborator.objective}>
       <div className="work-content">
         <p className="studio-muted">{view.collaborator.interactionStyle}</p>
         <p className="studio-muted">
@@ -68,6 +64,6 @@ export function CollaboratorPanel({ view, onAnswer }: {
           </form>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }

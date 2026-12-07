@@ -7,12 +7,14 @@ import { toMarkdown, type DocumentRevision } from '../src/workflow/documents.ts'
 import type { ExecutionEventType, StageExecution } from '../src/workflow/execution.ts';
 import { lifecycleStage, lifecycleStages, type LifecycleStage } from '../src/workflow/lifecycle.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
-import { provideInputInput, regenerateSectionInput, stageCommandInput } from '../src/workflow/stage-http-contracts.ts';
+import { provideInputInput, regenerateSectionInput, startRunInput, stageCommandInput } from '../src/workflow/stage-http-contracts.ts';
 import type { Project } from '../src/workflow/contracts.ts';
+import type { ModelRef, ModelSelection } from '../src/llm/ref.ts';
 import { requireProjectScope, type Principal } from './auth.ts';
 import { hashPayload } from './digest.ts';
-import { block, hold, notFound, parse } from './errors.ts';
+import { block, hold, notFound, parse, WorkflowError } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
+import type { ModelRuntime } from './model-provider.ts';
 import { StageExecutor } from './stage-executor.ts';
 import { buildStageView, canonical, loadSnapshot, missingPrerequisites, type GenerationInfo, type StageSnapshot } from './stage-state.ts';
 import type { StageBatch, StageStore } from './stage-store.ts';
@@ -23,7 +25,10 @@ import { keyConflict } from './store.ts';
 export interface StageServiceDeps {
   readonly store: StageStore;
   readonly projects: Pick<WorkflowStore, 'findProject'>;
+  /** Legacy single provider, used when no catalogue runtime is supplied (tests and fixtures). */
   readonly provider: GenerationProvider | null;
+  /** Catalogue-aware runtime. When present it owns provider choice for every run. */
+  readonly models?: ModelRuntime;
   readonly now?: () => string;
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly random?: () => number;
@@ -37,21 +42,45 @@ export class StageService {
   readonly executor: StageExecutor;
   readonly #projects: StageServiceDeps['projects'];
   readonly #provider: GenerationProvider | null;
+  readonly #models: ModelRuntime | null;
   readonly #now: () => string;
 
   constructor(deps: StageServiceDeps) {
     this.store = deps.store;
     this.#projects = deps.projects;
     this.#provider = deps.provider;
+    this.#models = deps.models ?? null;
     this.#now = deps.now ?? (() => new Date().toISOString());
     this.executor = new StageExecutor({
-      store: deps.store, provider: deps.provider, now: this.#now, sleep: deps.sleep, random: deps.random,
+      store: deps.store, now: this.#now, sleep: deps.sleep, random: deps.random,
       loadProject: (id) => deps.projects.findProject(id),
+      resolveProvider: (ref) => this.#providerFor(ref),
     });
   }
 
   get generation(): GenerationInfo {
-    return this.#provider ? { provider: this.#provider.name, source: 'model' } : { provider: 'Deterministic templates', source: 'deterministic' };
+    if (this.#models?.default) {
+      return { provider: this.#models.label(this.#models.default), source: 'model', model: this.#models.default };
+    }
+    if (this.#models) return { provider: 'Deterministic templates', source: 'deterministic', model: null };
+    return this.#provider
+      ? { provider: this.#provider.name, source: 'model', model: null }
+      : { provider: 'Deterministic templates', source: 'deterministic', model: null };
+  }
+
+  #providerFor(ref: ModelRef | null): GenerationProvider | null {
+    if (ref === null) return this.#models ? null : this.#provider;
+    if (!this.#models) {
+      throw new WorkflowError(503, 'MODEL_UNAVAILABLE', 'This server has no model catalogue, so the selected model cannot run.');
+    }
+    return this.#models.create(ref);
+  }
+
+  /** Omitted means the deployment default; null means deterministic; a pair is validated now. */
+  #resolve(model: ModelSelection | undefined): ModelRef | null {
+    if (model === undefined) return this.#models?.default ?? null;
+    if (model !== null) this.#providerFor(model);
+    return model;
   }
 
   async project(principal: Principal, id: string): Promise<Project> {
@@ -107,30 +136,38 @@ export class StageService {
   }
 
   #run(snapshot: StageSnapshot, stage: LifecycleStage, principal: Principal, key: string, at: string,
-    operation: RunRecord['operation'], sectionId: string | null): RunRecord {
+    operation: RunRecord['operation'], sectionId: string | null, model: ModelRef | null): RunRecord {
+    const legacy = !this.#models && this.#provider !== null;
     return {
       runId: 'run_' + randomUUID(), projectId: snapshot.project.id, stage, operation, sectionId, status: 'running', attempts: 1,
-      modelCalls: 0, provider: this.generation.provider, source: this.generation.source, inputRevisions: {},
+      modelCalls: 0, provider: model ? this.#models!.label(model) : legacy ? this.#provider!.name : 'Deterministic templates',
+      source: model || legacy ? 'model' : 'deterministic', model, inputRevisions: {},
       checkpointRevision: canonical(snapshot.documents.get(stage) ?? [])?.revision ?? null,
       idempotencyKey: key, actor: principal.id, startedAt: at, finishedAt: null, error: null, steps: [],
     };
   }
 
   start(principal: Principal, id: string, stage: string, body: unknown) {
-    const { key } = parse(stageCommandInput, body);
+    const input = parse(startRunInput, body);
     return this.command(principal, id, stage, 'start', body, (snapshot, current, at) => {
-      const run = this.#run(snapshot, current.stage, principal, key, at, 'generate_document', null);
+      // Resolve inside the handler so replays never re-check a credential or model that was valid when recorded.
+      const model = this.#resolve(input.model);
+      const run = this.#run(snapshot, current.stage, principal, input.key, at, 'generate_document', null, model);
       const missing = missingPrerequisites(snapshot, current.stage);
       const write = this.#write(current, 'START', at, run.runId, { prerequisitesMet: missing.length === 0, missingPrerequisites: missing });
       return { batch: { executions: [write], runs: [run] }, response: { run }, after: () => this.executor.launch(id, run.runId) };
-    });
+    }, { keyed: input });
   }
 
   retry(principal: Principal, id: string, stage: string, body: unknown) {
     const { key } = parse(stageCommandInput, body);
     return this.command(principal, id, stage, 'retry', body, async (snapshot, current, at) => {
       const previous = (await this.store.listRuns(id, 50)).find((item) => item.stage === current.stage);
-      const run = { ...this.#run(snapshot, current.stage, principal, key, at, previous?.operation ?? 'generate_document', previous?.sectionId ?? null),
+      // A retry keeps the recorded model. Runs from before model recording used the deployment
+      // default, so they resolve it again; deterministic runs stay deterministic.
+      const recorded = previous ? previous.model ?? (previous.source === 'model' ? undefined : null) : undefined;
+      const model = this.#resolve(recorded);
+      const run = { ...this.#run(snapshot, current.stage, principal, key, at, previous?.operation ?? 'generate_document', previous?.sectionId ?? null, model),
         attempts: current.attempts + 1 };
       const write = this.#write(current, 'RETRY', at, run.runId);
       return { batch: { executions: [write], runs: [run] }, response: { run }, after: () => this.executor.launch(id, run.runId) };
@@ -184,7 +221,8 @@ export class StageService {
       if (input.expectedDocumentRevision !== document.revision) hold('REVISION_CONFLICT', 'The document changed. Reload it first.');
       if (current.runId) hold('RUN_ACTIVE', 'Wait for the active run to finish or cancel it.');
       if (current.state !== 'FINISHED' && current.state !== 'ACTIVE') hold('REOPEN_REQUIRED', 'Start the stage to regenerate its document.');
-      const run = this.#run(snapshot, current.stage, principal, input.key, at, 'regenerate_section', section);
+      const model = this.#resolve(input.model);
+      const run = this.#run(snapshot, current.stage, principal, input.key, at, 'regenerate_section', section, model);
       // Bind the run to the stage in the same batch, so cancel, edits and a second regenerate see it at once.
       const reopen = current.state === 'FINISHED' ? this.#write(current, 'REOPEN', at, null) : null;
       const claim = this.#write(reopen?.next ?? current, 'BEGIN_GENERATION', at, run.runId);

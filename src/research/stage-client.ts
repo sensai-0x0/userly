@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import type { ContextInput } from '@src/workflow/context';
 import type { LifecycleStage } from '@src/workflow/lifecycle';
+import type { ModelSelection } from '@src/llm/ref';
 import { apiPrefix } from '@src/workflow/http-contracts';
 import { runRecord } from '@src/workflow/runs';
 import {
@@ -76,6 +77,8 @@ export function newKey(prefix = 'ui'): string {
 
 const stagePath = (session: RuntimeSession, stage: LifecycleStage) => projectPath(session) + '/stages/' + stage;
 const command = (expectedRevision: number) => ({ key: newKey(), expectedRevision });
+/** Omitted model keeps the deployment default; null asks for templates; a pair is validated by the server. */
+const withModel = (body: object, model?: ModelSelection) => (model === undefined ? body : { ...body, model });
 
 export const getWorkspace = (session: RuntimeSession, signal?: AbortSignal) =>
   requestApi(projectPath(session) + '/workspace', workspaceResponse, { token: session.token, signal });
@@ -83,8 +86,10 @@ export const getWorkspace = (session: RuntimeSession, signal?: AbortSignal) =>
 export const getStage = (session: RuntimeSession, stage: LifecycleStage, signal?: AbortSignal) =>
   requestApi(stagePath(session, stage), stageView, { token: session.token, signal });
 
-export const startStage = (session: RuntimeSession, stage: LifecycleStage, expectedRevision: number) =>
-  requestApi(stagePath(session, stage) + '/start', runResponse, { token: session.token, body: command(expectedRevision) });
+export const startStage = (session: RuntimeSession, stage: LifecycleStage, expectedRevision: number, model?: ModelSelection) =>
+  requestApi(stagePath(session, stage) + '/start', runResponse, {
+    token: session.token, body: withModel(command(expectedRevision), model),
+  });
 
 export const provideInput = (session: RuntimeSession, stage: LifecycleStage, expectedRevision: number, answers: ContextInput[]) =>
   requestApi(stagePath(session, stage) + '/input', stageActionResponse, {
@@ -124,9 +129,11 @@ export const editSection = (session: RuntimeSession, stage: LifecycleStage, sect
     token: session.token, method: 'PUT', body: { expectedDocumentRevision, body },
   });
 
-export const regenerateSection = (session: RuntimeSession, stage: LifecycleStage, section: string, expectedDocumentRevision: number) =>
+export const regenerateSection = (
+  session: RuntimeSession, stage: LifecycleStage, section: string, expectedDocumentRevision: number, model?: ModelSelection,
+) =>
   requestApi(stagePath(session, stage) + '/sections/' + encodeURIComponent(section) + '/regenerate', runResponse, {
-    token: session.token, body: { key: newKey(), expectedDocumentRevision },
+    token: session.token, body: withModel({ key: newKey(), expectedDocumentRevision }, model),
   });
 
 export const resolveConflict = (session: RuntimeSession, stage: LifecycleStage, keepRevision: number) =>

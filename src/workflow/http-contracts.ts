@@ -4,6 +4,7 @@ import {
   phaseId, phases, phaseStatuses, projectInput, projectSchema, stages, workflowVersion, gateIds,
   assistanceResponse, suggestionInput, phaseStatus, workflow, registeredEvidence,
 } from './contracts.ts';
+import { modelAvailability } from '../llm/catalog.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
@@ -98,6 +99,7 @@ export function httpContract() {
       revisionTarget: z.toJSONSchema(revisionTarget),
       session: z.toJSONSchema(sessionResponse), findings: z.toJSONSchema(findingsResponse),
       evidence: z.toJSONSchema(registeredEvidence),
+      models: z.toJSONSchema(modelAvailability),
     },
     stages: stageHttpContract(),
   };

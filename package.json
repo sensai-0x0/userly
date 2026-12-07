@@ -19,12 +19,15 @@
     "api": "node server/start.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "cytoscape": "^3.35.0",
+    "openai": "^7.71.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "sensai-uiux": "file:./packages/research-engine",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

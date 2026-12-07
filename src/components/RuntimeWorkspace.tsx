@@ -6,6 +6,7 @@ import {
 } from '@src/workflow/http-contracts';
 import { projectPath, queryApi, type RuntimeSession } from '@src/research/runtime-client';
 import { Icon } from './WorkspaceNavigation';
+import { Panel } from './ui/Panel';
 import { StudioConnect } from './workspace/StudioConnect';
 
 type Summary = z.output<typeof projectSummary>;
@@ -112,8 +113,7 @@ function PhaseBoard({ session, summary, refresh }: { session: RuntimeSession; su
   const [phase, setPhase] = useState<PhaseId>('ideation');
   const detail = useProjectQuery(session, '/phases/' + phase, phaseDetail, refresh);
   return (
-    <section className="work-card" aria-labelledby="runtime-phases">
-      <div className="work-heading"><h2 id="runtime-phases">Phase explorer</h2></div>
+    <Panel className="work-card" headingId="runtime-phases" title="Phase explorer">
       <div className="work-content runtime-phases">
         <ul className="runtime-phase-list" aria-label="Select a workflow phase">
           {summary.phases.map((item) => <li key={item.phase}>
@@ -140,7 +140,7 @@ function PhaseBoard({ session, summary, refresh }: { session: RuntimeSession; su
           </>}
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -198,8 +198,8 @@ function ArtifactBrowser({ session, summary, refresh }: { session: RuntimeSessio
 
   function reset() { setBefore(null); setSelected(null); }
   return (
-    <section className="work-card" aria-labelledby="runtime-artifacts">
-      <div className="work-heading"><div><h2 id="runtime-artifacts">Artifact lineage</h2><p>Inspect revision metadata and the records it depends on.</p></div></div>
+    <Panel className="work-card" headingId="runtime-artifacts" title="Artifact lineage"
+      detail="Inspect revision metadata and the records it depends on.">
       <div className="work-content">
         <div className="fields">
           <label>Filter by phase<select value={phase} onChange={(event) => { setPhase(event.target.value); reset(); }}>
@@ -227,7 +227,7 @@ function ArtifactBrowser({ session, summary, refresh }: { session: RuntimeSessio
         </div>
         {selected && <Lineage session={session} refresh={refresh} id={selected} onSelect={setSelected} />}
       </div>
-    </section>
+    </Panel>
   );
 }
 

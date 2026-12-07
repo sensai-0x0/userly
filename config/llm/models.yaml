@@ -1,0 +1,78 @@
+# Model catalogue. Prices are US dollars per million tokens, as published by the
+# vendor on `retrieved_at`. Context and output limits are tokens. `knowledge_cutoff`
+# records the vendor's training-data cutoff, not a guarantee of freshness.
+version: 1
+retrieved_at: "2026-12-07"
+models:
+  - id: claude-fable-5-2
+    provider: anthropic
+    label: Claude Fable 5.2
+    summary: Highest-capability Claude for complex synthesis and very long documents.
+    context_window: 1000000
+    max_output_tokens: 128000
+    input_per_mtok: 8
+    output_per_mtok: 40
+    knowledge_cutoff: "2026-06"
+  - id: claude-opus-5-5
+    provider: anthropic
+    label: Claude Opus 5.5
+    summary: Frontier reasoning with a lower cost than Fable.
+    context_window: 1000000
+    max_output_tokens: 128000
+    input_per_mtok: 4
+    output_per_mtok: 20
+    knowledge_cutoff: "2026-06"
+  - id: claude-sonnet-5-5
+    provider: anthropic
+    label: Claude Sonnet 5.5
+    summary: Balanced default for research documentation synthesis.
+    context_window: 1000000
+    max_output_tokens: 128000
+    input_per_mtok: 2
+    output_per_mtok: 10
+    knowledge_cutoff: "2026-06"
+  - id: claude-haiku-5-5
+    provider: anthropic
+    label: Claude Haiku 5.5
+    summary: Fast, low-cost drafting for straightforward sections.
+    context_window: 1000000
+    max_output_tokens: 128000
+    input_per_mtok: 0.1
+    output_per_mtok: 0.5
+    knowledge_cutoff: "2026-06"
+  - id: gpt-6.2-astra
+    provider: openai
+    label: GPT-6.2 Astra
+    summary: Highest-capability GPT for complex, long-context synthesis.
+    context_window: 1050000
+    max_output_tokens: 128000
+    input_per_mtok: 8
+    output_per_mtok: 40
+    knowledge_cutoff: "2026-05-18"
+  - id: gpt-6.2-sol
+    provider: openai
+    label: GPT-6.2 Sol
+    summary: Balanced default for research documentation synthesis.
+    context_window: 1050000
+    max_output_tokens: 128000
+    input_per_mtok: 2
+    output_per_mtok: 10
+    knowledge_cutoff: "2026-06-01"
+  - id: gpt-6.1-terra
+    provider: openai
+    label: GPT-6.1 Terra
+    summary: Efficient model for routine drafting and section regeneration.
+    context_window: 1050000
+    max_output_tokens: 128000
+    input_per_mtok: 1
+    output_per_mtok: 5
+    knowledge_cutoff: "2026-06-01"
+  - id: gpt-6-luna
+    provider: openai
+    label: GPT-6 Luna
+    summary: Fastest, lowest-cost model for simple sections.
+    context_window: 1050000
+    max_output_tokens: 128000
+    input_per_mtok: 0.1
+    output_per_mtok: 0.5
+    knowledge_cutoff: "2026-05-18"

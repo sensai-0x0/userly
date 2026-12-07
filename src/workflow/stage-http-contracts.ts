@@ -1,6 +1,7 @@
 // HTTP contracts for the stage documentation API (base.md §14). Every mutation carries an
 // idempotency key or an expected revision; every response is validated by the client.
 import { z } from 'zod';
+import { modelRef, modelSelection } from '../llm/ref.ts';
 import { contextInput, contextItem } from './context.ts';
 import { documentRevision, stageReadiness } from './documents.ts';
 import { executionRecord, stageExecution } from './execution.ts';
@@ -14,10 +15,11 @@ const revision = z.number().int().min(0);
 const documentRev = z.number().int().min(1);
 
 export const stageCommandInput = z.strictObject({ key, expectedRevision: revision });
-export const startRunInput = stageCommandInput;
+/** Omitted model = deployment default; null = deterministic templates; a pair = that exact model. */
+export const startRunInput = stageCommandInput.extend({ model: modelSelection.optional() });
 export const provideInputInput = stageCommandInput.extend({ answers: z.array(contextInput).min(1).max(10) });
 export const editSectionInput = z.strictObject({ expectedDocumentRevision: documentRev, body: z.string().max(12_000) });
-export const regenerateSectionInput = z.strictObject({ key, expectedDocumentRevision: documentRev });
+export const regenerateSectionInput = z.strictObject({ key, expectedDocumentRevision: documentRev, model: modelSelection.optional() });
 export const resolveConflictInput = z.strictObject({ keepRevision: documentRev });
 export const contextUpdateInput = z.strictObject({ items: z.array(contextInput).min(1).max(20) });
 export const approvalInput = z.strictObject({ documentRevision: documentRev });
@@ -41,7 +43,7 @@ export const stageView = z.strictObject({
     reason: z.string(), createdAt: z.iso.datetime(), hasConflict: z.boolean(),
   }).nullable(),
   questions: z.array(question),
-  generation: z.strictObject({ provider: z.string(), source: z.enum(['deterministic', 'model']) }),
+  generation: z.strictObject({ provider: z.string(), source: z.enum(['deterministic', 'model']), model: modelRef.nullable() }),
 });
 export type StageView = z.infer<typeof stageView>;
 

@@ -10,6 +10,7 @@ import { phaseFromHash } from '@src/planning';
 import { projectProgress, visibleTools, type ProjectProgress, type ToolId } from '@src/research/progress';
 import { areaLabels, resolveRoute, routeTitle, type Route } from '@src/routes';
 import { loadWorkspace, saveWorkspace, type Workspace } from '@src/research/workspace';
+import { readSidebarOpen, writeSidebarOpen } from '@src/research/sidebar';
 import type { RuntimeSession } from '@src/research/runtime-client';
 
 const StudyWorkspace = lazy(() => import('@src/components/StudyWorkspace')
@@ -24,6 +25,8 @@ const ProjectMap = lazy(() => import('@src/components/ProjectMap')
   .then(({ ProjectMap }) => ({ default: ProjectMap })));
 const Evaluations = lazy(() => import('@src/components/Evaluations')
   .then(({ Evaluations }) => ({ default: Evaluations })));
+const ModelSettings = lazy(() => import('@src/components/ModelSettings')
+  .then(({ ModelSettings }) => ({ default: ModelSettings })));
 const Methodology = lazy(() => import('@src/components/Methodology')
   .then(({ Methodology }) => ({ default: Methodology })));
 const PlanReference = lazy(() => import('@src/components/PlanReference')
@@ -42,12 +45,19 @@ function readHash() {
   return window.location.hash;
 }
 
+/** Storage can be blocked (private modes, policy); the shell still works without it. */
+function browserStorage(): Storage | null {
+  try { return window.localStorage; } catch { return null; }
+}
+
 export type ApplyChange = (change: (state: Workspace) => Workspace, success: string) => void;
 
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const route = useMemo(() => resolveRoute(hash), [hash]);
   const [state, setState] = useState(() => loadWorkspace(localStorage));
+  const [navOpen, setNavOpen] = useState(() =>
+    readSidebarOpen(browserStorage(), window.matchMedia('(max-width: 850px)').matches));
   const workspace = useRef(state);
   const [session, setSession] = useState<RuntimeSession | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -79,6 +89,11 @@ export function App() {
   useEffect(() => {
     if (route.legacy) window.history.replaceState(window.history.state, '', '#' + route.hash);
   }, [route]);
+
+  // A drawer is a visit-level choice; only the wide-screen layout is remembered.
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 850px)').matches) writeSidebarOpen(browserStorage(), navOpen);
+  }, [navOpen]);
 
   useEffect(() => {
     document.title = title + ' · Userly';
@@ -115,8 +130,9 @@ export function App() {
         main.current?.focus();
         main.current?.scrollIntoView({ block: 'start' });
       }}>Skip to workspace</a>
-      <div className="app-shell" data-stage={progress.started ? 'project' : 'new'}>
-        <WorkspaceNavigation area={route.area} state={state} progress={progress} session={session} />
+      <div className="app-shell" data-stage={progress.started ? 'project' : 'new'} data-sidebar={navOpen ? 'open' : 'collapsed'}>
+        <WorkspaceNavigation area={route.area} state={state} progress={progress} session={session}
+          open={navOpen} onOpenChange={setNavOpen} />
         <div className="shell-content">
           <ShellHeader route={route} progress={progress} onSearch={() => setSearchOpen(true)} />
           <main ref={main} tabIndex={-1} className="shell-main" id="workspace-content" aria-label={title}>
@@ -170,6 +186,7 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
       return <LibraryIndex />;
     case 'settings':
       if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'models') return <ModelSettings session={session} />;
       if (route.view === 'integrations') return <IntegrationsSettings />;
       if (route.view === 'engine') return <Methodology developer section={route.section} />;
       if (route.view === 'plan') return <PlanReference section={route.section ?? 'WORKSPACE'} contractId={route.detail} />;

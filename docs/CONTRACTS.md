@@ -18,6 +18,7 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 | Behaviour profiles and documents | [Profile schema](../src/workflow/behaviour.ts), [stage registry](../src/workflow/stages/index.ts), [documents](../src/workflow/documents.ts), [render and validate](../src/workflow/document-render.ts) | Each stage has one profile and one document template. Document revisions are append-only, sections record their `origin` and `inputRevisions`, and only deterministic validation can finish a stage. |
 | Context, readiness and invalidation | [Context](../src/workflow/context.ts), [questions](../src/workflow/questions.ts), [readiness](../src/workflow/readiness.ts), [staleness](../src/workflow/staleness.ts) | Context items are versioned and carry provenance and classification. Readiness separates documentation from research, evidence, approval and publication. Changing an input moves only the dependent `FINISHED` stages to `INACTIVE/STALE`. |
 | Documentation runs and storage | [Service](../server/stage-service.ts), [executor](../server/stage-executor.ts), [store port](../server/stage-store.ts), [SQLite](../server/stage-sqlite-store.ts), [exceptions](../src/workflow/exceptions.ts) | One dispatcher handles idempotent, revision-checked commands, bounded retries, a single repair attempt, cancellation through `AbortSignal` and recovery of interrupted runs. Tables are versioned by `schema_version` (`documents` component) with forward-only migrations. |
+| Model catalogue and generation adapters | [Catalogue schema](../src/llm/catalog.ts), [model reference](../src/llm/ref.ts), [runtime](../server/model-provider.ts), [adapters](../server/llm/adapters.ts) | `config/llm/providers.yaml` and `config/llm/models.yaml` are the only selectable model list; the browser receives a JSON projection without adapter or credential names. A run records its exact provider/model pair. A missing adapter or credential fails `MODEL_UNAVAILABLE`; an explicit choice is never substituted. Vendor calls use a bounded timeout with SDK retries disabled, and the executor owns the single repair/retry loop. |
 
 ## Intake and evidence commands
 
@@ -53,6 +54,7 @@ The runtime schemas live in [http-contracts.ts](../src/workflow/http-contracts.t
 | `POST /projects/:id/assess` | Evaluate a fixture command against its expected revision without writing |
 | `POST /projects/:id/commands` | Execute through the runner for a fixture project. Identical retries from the same authorized actor return the original journal outcome and the current summary. Operators are denied with `ROLE_DENIED`. |
 | `GET /session` | The caller's own principal (`id`, `role`, `projects`), never the token digest. Used by other services to resolve a bearer token. |
+| `GET /models` | Public model availability: the deployment default pair (or null) and which catalogue providers have an adapter and credential. The catalogue itself is bundled at build time, not re-sent. |
 | `GET /projects/:id/findings` | Findings of active `ux_report` artifacts with artifact ID, digest, revision and author. `status` is `approved` only when the artifact was reviewed at its current digest. |
 
 ### Stage documentation routes
@@ -62,13 +64,13 @@ The schemas live in [stage-http-contracts.ts](../src/workflow/stage-http-contrac
 | Method and path under `/api/v1/projects/:id` | Result |
 | --- | --- |
 | `GET /workspace`, `GET /stages/:stage` | Stage views with execution, readiness, prerequisites, collaborator role, document header and questions. No model call. |
-| `POST /stages/:stage/start` (202) | Start a documentation run. `MISSING_CONTEXT` (409) is returned until each required stage has a validated document. |
+| `POST /stages/:stage/start` (202) | Start a documentation run. Optional `model: { provider, model } \| null`: omitted uses the deployment default, `null` selects deterministic templates. `MISSING_CONTEXT` (409) is returned until each required stage has a validated document. |
 | `POST /stages/:stage/input` | Answer decision-critical questions and resume the waiting run |
 | `POST /stages/:stage/cancel`, `retry` (202), `reset`, `reopen`, `complete` | Execution controls from the transition table |
 | `POST /stages/:stage/approve` | Independent reviewer approval of the current finished revision. This changes `humanApproval` only. |
 | `GET /stages/:stage/document[/:revision]`, `GET /stages/:stage/export` | A document revision with its history, or a Markdown export |
 | `PUT /stages/:stage/sections/:section` | Edit one section. Requires `expectedDocumentRevision`, and a stale revision is kept as a `conflict_copy`. |
-| `POST /stages/:stage/sections/:section/regenerate` (202) | Regenerate one section. User-authored sections are kept. |
+| `POST /stages/:stage/sections/:section/regenerate` (202) | Regenerate one section. User-authored sections are kept. Accepts the same optional `model` as `start`. |
 | `POST /stages/:stage/conflicts/resolve` | Keep one of two conflicting revisions |
 | `GET /context`, `POST /context` | Versioned project facts. An update moves dependent finished stages to stale and regenerates nothing. |
 | `GET /runs/:runId`, `GET /activity` | Run steps (no prompts or model text), execution history and recent runs |

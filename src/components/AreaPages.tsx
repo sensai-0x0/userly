@@ -65,7 +65,7 @@ export function LibraryIndex() {
 export function SettingsIndex() {
   return (
     <div className="area-page">
-      <PageHeading icon="server" title="Settings" detail="Connections to services outside this browser." />
+      <PageHeading icon="server" title="Settings" detail="Connections, model choice and developer reference." />
       <LinkCards items={settingsItems} label="Settings" />
       <details className="work-details developer-reference">
         <summary>Developer reference</summary>

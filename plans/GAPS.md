@@ -26,12 +26,14 @@
 | Broader graph inspection and refresh | Expose evidence and code lineage, support filtering and revision comparison, and drive targeted refresh from changed repo pins, hypotheses, or consent. |
 | Local policy defaults and maintenance | Resolve maturity and threshold choices with the project owner. Add retention execution, export/deletion behaviour, audit pagination and recovery documentation before broadening data use. |
 | Engine and runner developer checks | Add a backend-inclusive typecheck and CI for runtime schemas, state transitions, retries, and browser-to-runner contract changes. Build or package the engine for the chosen Node execution boundary. |
+| Live model adapters and smoke (A3) | Anthropic and OpenAI adapters sit behind `GenerationProvider` with catalogue-driven readiness and `MODEL_UNAVAILABLE` for missing credentials; only the runtime boundary is tested, with a fake adapter factory. Add fake-HTTP contract tests for each adapter (success, malformed output, 401/429/5xx, timeout, cancellation) and one owner-approved synthetic live smoke per enabled provider. Keep CI credential-free and logs content-free. |
+| Catalogue freshness | `config/llm/*.yaml` pins vendor labels, limits and prices at `retrieved_at`; nothing detects vendor drift. Re-verify vendor documentation before enabling a provider, update both files together, and keep the date-equality validation. |
 | Research authoring coverage | Extend reusable survey instrument, persona and recruiting aids after the first guided workflow. Keep sampling limitations and evidence status visible. |
 
 ## Low priority
 
 - Hosted multi-user identity, infrastructure, and service operations.
 - Native Claude/Codex plugin installation, packaging, and installed-hook smoke tests.
-- Optional model providers, automated survey distribution, external issue write-back, and live UX capture or replay.
+- Additional model providers beyond the A3 Anthropic/OpenAI adapters, automated survey distribution, external issue write-back, and live UX capture or replay.
 
 Use the local runner and authenticated G01 fixture as the base for repository authorisation and the intake-to-evidence bridge. Resolve the [open project decisions](../.archive/active-plan/spec/open-decisions.md) as each acceptance criterion requires them.

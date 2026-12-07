@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { projectPath, type RuntimeSession } from '@src/research/runtime-client';
 import { errorMessage, requestApi } from '@src/research/stage-client';
 import { identifier } from '@src/workflow/contracts';
-import { projectSummary } from '@src/workflow/http-contracts';
+import { projectSummary, sessionResponse } from '@src/workflow/http-contracts';
 
 /**
  * The one form that connects this tab to the workflow service, used by Settings
@@ -28,14 +28,15 @@ export function StudioConnect({ onConnect, studyId }: { onConnect: (session: Run
     setPending(true);
     setError('');
     try {
-      if (create) {
-        await requestApi('/projects', projectSummary, {
-          token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
-        });
-      } else {
-        await requestApi(projectPath(session), projectSummary, { token });
-      }
-      onConnect(session);
+      const [identity] = await Promise.all([
+        requestApi('/session', sessionResponse, { token }),
+        create
+          ? requestApi('/projects', projectSummary, {
+            token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
+          })
+          : requestApi(projectPath(session), projectSummary, { token }),
+      ]);
+      onConnect({ ...session, userId: identity.id });
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {

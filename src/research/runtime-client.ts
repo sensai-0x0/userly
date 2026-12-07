@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { apiError, apiPrefix } from '@src/workflow/http-contracts';
 
-export interface RuntimeSession { token: string; projectId: string }
+export interface RuntimeSession { token: string; projectId: string; userId: string }
 
 type ApiOptions = { token: string; signal?: AbortSignal; body?: unknown };
 
-export function projectPath(session: RuntimeSession) {
+export function projectPath(session: Pick<RuntimeSession, 'projectId'>) {
   return '/projects/' + encodeURIComponent(session.projectId);
 }
 

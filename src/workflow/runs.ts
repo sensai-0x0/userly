@@ -1,5 +1,6 @@
 // Documentation run contract. A run is one bounded attempt to produce or repair a stage document.
 import { z } from 'zod';
+import { modelRef } from '../llm/ref.ts';
 import { inputRevisions } from './documents.ts';
 import { runIdSchema } from './execution.ts';
 import { lifecycleStage } from './lifecycle.ts';
@@ -18,6 +19,8 @@ export const runRecord = z.strictObject({
   modelCalls: z.number().int().min(0),
   provider: z.string().max(80),
   source: z.enum(['deterministic', 'model']),
+  /** The exact catalogue pair this run was allowed to call; null means deterministic templates. */
+  model: modelRef.nullable().default(null),
   inputRevisions,
   /** Latest canonical document revision when the run started: the recovery checkpoint. */
   checkpointRevision: z.number().int().min(1).nullable(),

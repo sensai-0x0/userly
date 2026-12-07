@@ -6,6 +6,8 @@ import test, { type TestContext } from 'node:test';
 import { tokenDigest, type Principal } from '../server/auth.ts';
 import type { GenerationProvider } from '../server/generation.ts';
 import { createWorkflowServer } from '../server/http.ts';
+import { readLlmCatalog } from '../server/llm-catalog.ts';
+import { createModelRuntime, type ModelRuntime } from '../server/model-provider.ts';
 import { WorkflowRunner } from '../server/runner.ts';
 import { SqliteStore } from '../server/sqlite-store.ts';
 import { StageService } from '../server/stage-service.ts';
@@ -24,10 +26,10 @@ const author = credential('author', 'author', ['fixture', 'other']);
 const reviewer = credential('reviewer', 'reviewer', ['fixture']);
 const outsider = credential('outsider', 'author', ['other']);
 
-async function harness(t: TestContext, provider: GenerationProvider | null = null) {
+async function harness(t: TestContext, provider: GenerationProvider | null = null, models?: ModelRuntime) {
   const store = new SqliteStore(':memory:');
   const stageStore = new MemoryStageStore();
-  const stages = new StageService({ store: stageStore, projects: store, provider, sleep: async () => {}, random: () => 0 });
+  const stages = new StageService({ store: stageStore, projects: store, provider, models, sleep: async () => {}, random: () => 0 });
   const server = createWorkflowServer(new WorkflowRunner(store), [author.principal, reviewer.principal, outsider.principal], null, stages);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -181,6 +183,57 @@ function fakeProvider(behaviour: (call: number, signal: AbortSignal) => Promise<
 const modelReply = { sections: [
   { id: 'value_proposition', body: 'Model-written value proposition.' },
   { id: 'initial_assumptions', body: 'Assumption: teams will pay.' }], assumptions: ['Teams will pay'], unknowns: [] };
+
+test('an explicit model is validated, recorded on the run and used for synthesis', async (t) => {
+  const catalog = readLlmCatalog();
+  const fake = fakeProvider(async () => modelReply);
+  const models = createModelRuntime(catalog, { ANTHROPIC_API_KEY: 'test-key' }, { anthropic: () => fake });
+  const h = await harness(t, null, models);
+  const sonnet = { provider: 'anthropic', model: 'claude-sonnet-5-5' };
+  await h.command('ideation', 'start', 202, { model: sonnet });
+  await h.stages.executor.idle();
+  assert.equal((await h.stage('ideation')).execution.reason, 'AWAITING_INPUT');
+  await h.command('ideation', 'input', 200, { answers: ideationAnswers });
+  await h.stages.executor.idle();
+  const finished = await h.stage('ideation');
+  assert.equal(finished.execution.state, 'FINISHED');
+  assert.equal(fake.calls, 1, 'the selected model performed the synthesis');
+  const runs = activityResponse.parse(await h.call('GET', '/fixture/activity', author.token, 200)).runs;
+  assert.deepEqual(runs[0].model, sonnet);
+  assert.equal(runs[0].source, 'model');
+  assert.equal(runs[0].provider, 'Anthropic · Claude Sonnet 5.5');
+});
+
+test('an unavailable or unknown model fails before a run is persisted', async (t) => {
+  const catalog = readLlmCatalog();
+  const models = createModelRuntime(catalog, { ANTHROPIC_API_KEY: 'test-key' }, { anthropic: () => fakeProvider(async () => modelReply) });
+  const h = await harness(t, null, models);
+  await h.command('ideation', 'start', 503, { model: { provider: 'openai', model: 'gpt-6.2-sol' } });
+  await h.command('ideation', 'start', 503, { model: { provider: 'anthropic', model: 'gpt-6.2-sol' } });
+  await h.command('ideation', 'start', 503, { model: { provider: 'anthropic', model: 'claude-missing' } });
+  const activity = activityResponse.parse(await h.call('GET', '/fixture/activity', author.token, 200));
+  assert.deepEqual(activity.runs, [], 'a rejected model choice creates no run');
+  assert.equal((await h.stage('ideation')).execution.state, 'INACTIVE');
+});
+
+test('the deployment default model is shown in stage views and used when a command omits a model', async (t) => {
+  const catalog = readLlmCatalog();
+  const fake = fakeProvider(async () => modelReply);
+  const models = createModelRuntime(catalog, {
+    USERLY_MODEL_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'test-key',
+  }, { anthropic: () => fake });
+  const h = await harness(t, null, models);
+  const workspace = workspaceResponse.parse(await h.call('GET', '/fixture/workspace', author.token, 200));
+  assert.deepEqual(workspace.stages[0].generation, {
+    provider: 'Anthropic · Claude Sonnet 5.5', source: 'model', model: { provider: 'anthropic', model: 'claude-sonnet-5-5' },
+  });
+  await h.command('ideation', 'start', 202);
+  await h.stages.executor.idle();
+  await h.command('ideation', 'input', 200, { answers: ideationAnswers });
+  await h.stages.executor.idle();
+  const runs = activityResponse.parse(await h.call('GET', '/fixture/activity', author.token, 200)).runs;
+  assert.deepEqual(runs[0].model, { provider: 'anthropic', model: 'claude-sonnet-5-5' });
+});
 
 test('EV-SM-08/09: model sections are validated, repaired once and never stored when invalid', async (t) => {
   const repairing = fakeProvider(async (call) => call === 1 ? { sections: [{ id: 'value_proposition', body: 'only one' }] } : modelReply);
