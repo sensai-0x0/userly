@@ -88,3 +88,49 @@ test('interview: works at phone width without horizontal scrolling', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(await seriousViolations(page)).toEqual([]);
 });
+
+// A deterministic stand-in for the browser's speech engine: interim words, then a final phrase.
+const fakeSpeech = () => {
+  class FakeRecognition {
+    lang = ''; continuous = false; interimResults = false;
+    onstart: (() => void) | null = null; onend: (() => void) | null = null;
+    onresult: ((event: unknown) => void) | null = null; onerror: ((event: unknown) => void) | null = null;
+    start() {
+      setTimeout(() => this.onstart?.(), 10);
+      setTimeout(() => this.onresult?.({ results: [{ isFinal: false, 0: { transcript: 'teams lose' } }] }), 60);
+      setTimeout(() => this.onresult?.({ results: [{ isFinal: true, 0: { transcript: 'Teams lose research context' } }] }), 120);
+    }
+    stop() { setTimeout(() => this.onend?.(), 10); }
+    abort() { this.onend?.(); }
+  }
+  Object.defineProperty(window, 'SpeechRecognition', { value: FakeRecognition, configurable: true });
+  Object.defineProperty(window, 'webkitSpeechRecognition', { value: FakeRecognition, configurable: true });
+};
+
+test('interview: talk instead of typing, review the words, then send them as a spoken answer', async ({ page }) => {
+  await page.addInitScript(fakeSpeech);
+  await startProject(page, 'interview-voice');
+  const log = page.getByRole('log', { name: 'Ideation conversation' });
+  await expect(log).toContainText('What problem does it solve');
+  const answer = page.getByLabel('Your answer');
+  await page.getByRole('button', { name: 'Talk instead of typing' }).click();
+  await expect(page.getByText('Listening… speak naturally')).toBeVisible();
+  await expect(answer).toHaveValue('Teams lose research context');
+  await page.getByRole('button', { name: 'Stop speaking and review' }).click();
+  await expect(page.getByRole('button', { name: 'Talk instead of typing' })).toHaveAttribute('aria-pressed', 'false');
+  await answer.press('Enter');
+  await expect(log.getByText('Spoken', { exact: true })).toBeVisible();
+  await expect(log.getByText('Noted: Problem', { exact: true })).toBeVisible();
+  await expect(answer).toHaveValue('');
+});
+
+test('interview: without any voice path the microphone is not offered', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'SpeechRecognition', { value: undefined, configurable: true });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined, configurable: true });
+  });
+  await startProject(page, 'interview-novoice');
+  await expect(page.getByRole('log', { name: 'Ideation conversation' })).toContainText('What problem does it solve');
+  await expect(page.getByRole('button', { name: 'Talk instead of typing' })).toHaveCount(0);
+  await expect(page.getByText('Type or speak.')).toHaveCount(0);
+});

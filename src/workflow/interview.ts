@@ -127,6 +127,8 @@ export const interviewView = z.strictObject({
   stages: z.array(stageCoverageView),
   turns: z.array(interviewTurn),
   proposals: z.array(interviewProposal),
+  /** Whether the server can transcribe recorded audio (the fallback when on-device speech is missing). */
+  transcription: z.strictObject({ available: z.boolean() }),
   indicators: z.strictObject(Object.fromEntries(lifecycleStages.map((stage) => [stage, z.enum(indicatorStates)])) as
     Record<LifecycleStage, z.ZodEnum<{ [K in IndicatorState]: K }>>),
 });
@@ -142,6 +144,11 @@ export const interviewTurnResponse = z.strictObject({
 export type InterviewTurnResponse = z.infer<typeof interviewTurnResponse>;
 
 export const proposalActionResponse = z.strictObject({ proposal: interviewProposal, replayed: z.boolean() });
+export const transcriptionResponse = z.strictObject({ text: z.string().min(1).max(maxTurnText) });
+
+/** Audio the transcription endpoint accepts: what MediaRecorder produces across browsers. */
+export const transcriptionAudioTypes = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav'] as const;
+export const maxAudioBytes = 10 * 1024 * 1024;
 
 // ── Pure domain rules ────────────────────────────────────────────────────────
 

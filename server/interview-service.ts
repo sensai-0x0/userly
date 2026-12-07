@@ -3,13 +3,14 @@
 // and the idempotency record). Model replies are validated and fall back to the scripted
 // interviewer, and every agent turn records which interviewer and prompt version produced it.
 import {
-  agentReply, indicators, interviewTurnInput, latestProposals, proposalActionInput, proposalId, stageCoverage, stageKeys,
+  agentReply, indicators, interviewTurnInput, latestProposals, maxAudioBytes, proposalActionInput, proposalId, stageCoverage, stageKeys,
+  transcriptionAudioTypes,
   type AgentReply, type InterviewProposal, type InterviewTurn, type InterviewTurnResponse, type InterviewView,
 } from '../src/workflow/interview.ts';
 import { lifecycleStages, type LifecycleStage } from '../src/workflow/lifecycle.ts';
 import type { Principal } from './auth.ts';
 import { hashPayload } from './digest.ts';
-import { block, hold, notFound, parse } from './errors.ts';
+import { block, hold, notFound, parse, WorkflowError } from './errors.ts';
 import { scriptedInterviewer } from './interview-scripted.ts';
 import {
   knownFacts, lastAsked, newTurnId, planPatches, skippedKeys, userTurnText,
@@ -20,6 +21,7 @@ import { contextWrites, type StageService } from './stage-service.ts';
 import type { StageBatch } from './stage-store.ts';
 import { invalidationWrites } from './stage-transitions.ts';
 import { keyConflict } from './store.ts';
+import { TranscriptionError, type Transcriber } from './transcription.ts';
 
 const historyLimit = 200;
 const stageHistoryLimit = 20;
@@ -31,6 +33,8 @@ export type InterviewLog = (event: string, detail: Readonly<Record<string, strin
 export interface InterviewServiceDeps {
   readonly stages: StageService;
   readonly primary: Interviewer | null;
+  /** Server speech-to-text; null keeps voice on-device only. */
+  readonly transcriber?: Transcriber | null;
   readonly turnsPerMinute?: number;
   readonly actionsPerMinute?: number;
   readonly timeoutMs?: number;
@@ -48,6 +52,7 @@ function requireAuthor(principal: Principal) {
 export class InterviewService {
   readonly #stages: StageService;
   readonly #primary: Interviewer | null;
+  readonly #transcriber: Transcriber | null;
   readonly #turnLimiter: RateLimiter;
   readonly #actionLimiter: RateLimiter;
   readonly #timeoutMs: number;
@@ -57,6 +62,7 @@ export class InterviewService {
   constructor(deps: InterviewServiceDeps) {
     this.#stages = deps.stages;
     this.#primary = deps.primary;
+    this.#transcriber = deps.transcriber ?? null;
     this.#turnLimiter = slidingWindowLimiter(deps.turnsPerMinute ?? 30);
     this.#actionLimiter = slidingWindowLimiter(deps.actionsPerMinute ?? 120);
     this.#timeoutMs = deps.timeoutMs ?? defaultTimeoutMs;
@@ -75,6 +81,7 @@ export class InterviewService {
     return {
       projectId: id, provider: this.provider, stages: lifecycleStages.map((stage) => stageCoverage(stage, known)),
       turns: await this.#stages.store.listTurns(id, historyLimit), proposals, indicators: indicators(proposals),
+      transcription: { available: this.#transcriber !== null },
     };
   }
 
@@ -146,6 +153,28 @@ export class InterviewService {
     const response = { proposal: next, replayed: false };
     await this.#commit(principal, id, 'interview-proposal:' + key, payload, response, batch);
     return response;
+  }
+
+  /** Speech to text for review. Nothing is recorded: the words become a turn only when sent. */
+  async transcribe(principal: Principal, id: string, contentType: string, readAudio: () => Promise<Uint8Array>, language?: string) {
+    requireAuthor(principal);
+    await this.#stages.project(principal, id);
+    if (!this.#transcriber) throw new WorkflowError(503, 'TRANSCRIPTION_UNAVAILABLE', 'Server transcription is not configured. Use on-device speech or type instead.');
+    const type = contentType.split(';')[0].trim().toLowerCase();
+    if (!(transcriptionAudioTypes as readonly string[]).includes(type)) throw new WorkflowError(415, 'AUDIO_TYPE_UNSUPPORTED', 'Send audio recorded by the browser (WebM, Ogg, MP4, MP3 or WAV).');
+    // Cheap checks first: the body is read only for an author, in scope, with a usable audio type.
+    const audio = await readAudio();
+    if (audio.byteLength === 0) throw new WorkflowError(400, 'AUDIO_EMPTY', 'The recording was empty.');
+    if (audio.byteLength > maxAudioBytes) throw new WorkflowError(413, 'AUDIO_TOO_LARGE', 'Recordings are limited to 10 MB. Try a shorter answer.');
+    this.#turnLimiter.take(principal.id);
+    try {
+      return { text: await this.#transcriber.transcribe(audio, type, AbortSignal.timeout(this.#timeoutMs), language) };
+    } catch (error) {
+      this.#log('transcription_failed', { provider: this.#transcriber.name, error: errorCode(error) });
+      if (error instanceof TranscriptionError && error.code === 'NO_SPEECH') throw new WorkflowError(422, 'NO_SPEECH', 'I didn’t catch any words. Try again a little closer to the microphone.');
+      if (error instanceof TranscriptionError && error.code === 'UPSTREAM_RATE_LIMITED') throw new WorkflowError(429, 'TRANSCRIPTION_BUSY', 'Transcription is busy. Try again in a moment, or type instead.');
+      throw new WorkflowError(502, 'TRANSCRIPTION_FAILED', 'Transcription failed. Try again, or type instead.');
+    }
   }
 
   #acceptWrites(snapshot: Awaited<ReturnType<StageService['snapshot']>>, proposal: InterviewProposal, at: string): StageBatch {

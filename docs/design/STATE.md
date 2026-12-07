@@ -24,6 +24,7 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | U7 Insights and engineering feedback loop | Done | `5154dd9` | this file |
 | U8 Evaluate and release | Done | see git log | [release notes](userly-unified/release-notes.md) |
 | A3 Agent interview: conversation and canvas | Done | see git log | [agent interview](agent-interview/README.md) |
+| A4 Agent interview: voice | Done | see git log | [agent interview](agent-interview/README.md) |
 
 ## Current state (after U8: release candidate)
 
@@ -92,3 +93,7 @@ The redesign plan is complete. Next work depends on capabilities outside the fro
 2. Review, delivery and analytics records, so approval, delivery and measurement stop being *Not recorded*.
 3. A storage migration contract for several browser projects and a multi-project Home.
 4. An approved model provider, if the Studio is to hold a model-backed conversation alongside its deterministic guidance.
+
+## Agent interview voice (A4)
+
+A microphone button sits beside *Send*. With on-device speech, words appear in the answer box as they are heard. Pressing stop leaves them there to review, and sending records a `voice` turn marked *Spoken*. Without on-device speech, a recording is transcribed by the workflow service when Deepgram is configured. With neither, the button is not shown. Listening is shown by a filled, ringed button and a status line. Nothing pulses. Verified by 161 unit tests and 33 browser tests, which use a deterministic fake recognizer. No real microphone or Deepgram call was used.

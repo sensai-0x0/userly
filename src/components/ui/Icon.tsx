@@ -25,6 +25,8 @@ const glyphs = {
   target: 'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0z M14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z',
   clock: 'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0z M12 8v4l3 2',
   refresh: 'M20 11a8 8 0 0 0-14.5-4.5L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.5 4.5L20 16 M20 20v-4h-4',
+  mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21 M9 21h6',
+  stop: 'M7 7h10v10H7z',
 } as const;
 
 export type IconName = keyof typeof glyphs;

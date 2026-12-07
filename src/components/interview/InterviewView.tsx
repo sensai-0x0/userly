@@ -12,6 +12,7 @@ import { StudioConnect } from '../workspace/StudioConnect';
 import { Conversation } from './Conversation';
 import { PhaseCanvas } from './PhaseCanvas';
 import { PhaseRail } from './PhaseRail';
+import { useVoice } from './useVoice';
 
 function selectedStage(section: string | undefined, view: View | null): LifecycleStage {
   const parsed = lifecycleStage.safeParse(section);
@@ -77,6 +78,7 @@ function ConnectedInterview({ session, section, onDisconnect }: { session: Runti
     void send('open', '', 'typed');
   }, [ui.view, ui.sending, stage, send]);
 
+  const voice = useVoice(session, ui.view?.transcription.available ?? false);
   const onProposal = useCallback((proposal: InterviewProposal) => dispatch({ type: 'proposal', proposal }), []);
   const arrowIds = useSeenUpdates(session, ui, stage, onProposal);
 
@@ -106,7 +108,7 @@ function ConnectedInterview({ session, section, onDisconnect }: { session: Runti
       <PhaseRail items={railItems(ui.view, stage)} />
       <div className="interview-grid">
         <Conversation view={ui.view} stage={stage} sending={ui.sending} error={ui.error} onSend={send}
-          onOpen={needsOpening(ui.view, stage) && !ui.sending ? () => void send('open', '', 'typed') : undefined} />
+          onOpen={needsOpening(ui.view, stage) && !ui.sending ? () => void send('open', '', 'typed') : undefined} voice={voice} />
         <PhaseCanvas view={ui.view} stage={stage} fresh={ui.fresh} arrowIds={arrowIds} onResolve={resolve} />
       </div>
     </div>

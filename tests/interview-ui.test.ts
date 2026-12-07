@@ -33,7 +33,8 @@ function proposal(overrides: Partial<InterviewProposal> = {}): InterviewProposal
 function view(turns: InterviewTurn[] = [], proposals: InterviewProposal[] = [], known = new Map()): InterviewView {
   return {
     projectId: 'fixture', provider: { name: 'Scripted interviewer', source: 'scripted' },
-    stages: lifecycleStages.map((stage) => stageCoverage(stage, known)), turns, proposals, indicators: indicators(proposals),
+    stages: lifecycleStages.map((stage) => stageCoverage(stage, known)), turns, proposals, transcription: { available: false },
+    indicators: indicators(proposals),
   };
 }
 

@@ -3,6 +3,7 @@ import { currentPrompt, nextStage, patchChips, stageLabel, stageTurns, type Pend
 import type { InputMode, InterviewIntent, InterviewTurn, InterviewView } from '@src/workflow/interview';
 import type { LifecycleStage } from '@src/workflow/lifecycle';
 import { Icon } from '../ui/Icon';
+import type { Voice } from './useVoice';
 
 export type Send = (intent: InterviewIntent, text: string, inputMode: InputMode) => Promise<boolean>;
 
@@ -14,7 +15,11 @@ interface ConversationProps {
   onSend: Send;
   /** Offered when the phase has not opened yet, for example after a failed first question. */
   onOpen?: () => void;
+  voice: Voice;
 }
+
+const voiceStatus = { requesting: 'Starting the microphone…', listening: 'Listening… speak naturally, then press stop to review.',
+  transcribing: 'Transcribing what you said…' } as const;
 
 const userNote: Partial<Record<InterviewIntent, string>> = { skip: 'Skipped this one', suggest: 'Asked for a suggestion' };
 
@@ -45,8 +50,13 @@ function Turn({ turn }: { turn: InterviewTurn }) {
 }
 
 /** The interview transcript and composer. Typing, tapping a suggestion or skipping all count. */
-export function Conversation({ view, stage, sending, error, onSend, onOpen }: ConversationProps) {
+export function Conversation({ view, stage, sending, error, onSend, onOpen, voice }: ConversationProps) {
   const [draft, setDraft] = useState('');
+  // Words already in the box when speaking started; spoken words are appended after them.
+  const voiceBase = useRef('');
+  const [spoken, setSpoken] = useState(false);
+  const { status: speechStatus, transcript, error: speechError } = voice.state;
+  const recording = speechStatus === 'requesting' || speechStatus === 'listening';
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const hintId = useId();
@@ -62,26 +72,46 @@ export function Conversation({ view, stage, sending, error, onSend, onOpen }: Co
     element.scrollTo({ top: element.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
   }, [turns.length, busy]);
 
+  // Spoken words appear in the box as they are heard, ready to review and send.
+  useEffect(() => {
+    if (!transcript) return;
+    setDraft([voiceBase.current, transcript].filter(Boolean).join(' '));
+    setSpoken(true);
+  }, [transcript]);
+
   async function submit(intent: InterviewIntent, text: string, inputMode: InputMode) {
     if (busy) return;
-    const typed = intent === 'answer' && inputMode === 'typed';
-    if (typed) setDraft('');
+    if (recording) voice.stop();
+    const composed = intent === 'answer' && inputMode !== 'chip';
+    if (composed) setDraft('');
     const ok = await onSend(intent, text, inputMode);
-    // A failed send gives the words back, so nothing the person wrote is lost.
-    if (!ok && typed) setDraft(text);
+    // A failed send gives the words back, so nothing the person wrote or said is lost.
+    if (!ok && composed) setDraft(text);
+    if (ok && composed) { setSpoken(false); voice.reset(); }
     input.current?.focus();
   }
 
+  const sendDraft = () => { if (draft.trim()) void submit('answer', draft.trim(), spoken ? 'voice' : 'typed'); };
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (draft.trim()) void submit('answer', draft.trim(), 'typed');
+    sendDraft();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      if (draft.trim()) void submit('answer', draft.trim(), 'typed');
+      sendDraft();
     }
+  }
+
+  function toggleVoice() {
+    if (recording) {
+      voice.stop();
+      return;
+    }
+    voiceBase.current = draft.trim();
+    voice.start();
   }
 
   return (
@@ -120,12 +150,22 @@ export function Conversation({ view, stage, sending, error, onSend, onOpen }: Co
           <label className="sr-only" htmlFor="interview-answer">Your answer</label>
           <textarea id="interview-answer" ref={input} rows={2} value={draft} maxLength={8000} aria-describedby={hintId}
             placeholder={asks ? 'Answer in a word or a paragraph…' : 'Anything to change? Start with the topic, e.g. “Audience: …”'}
-            onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
+            onChange={(event) => { setDraft(event.target.value); if (!event.target.value.trim()) setSpoken(false); }} onKeyDown={onKeyDown} />
+          {voice.support !== 'none' && (
+            <button type="button" className="composer-mic" aria-pressed={recording} disabled={busy || speechStatus === 'transcribing'}
+              aria-label={recording ? 'Stop speaking and review' : 'Talk instead of typing'} onClick={toggleVoice}>
+              <Icon name={recording ? 'stop' : 'mic'} size={17} />
+            </button>
+          )}
           <button type="submit" className="composer-send" disabled={busy || !draft.trim()} aria-label="Send answer">
             <Icon name="arrow" size={17} />
           </button>
         </form>
-        <p className="composer-hint" id={hintId}>Enter sends, Shift+Enter adds a line. Several topics at once work too: put “Audience: …” on its own line.</p>
+        <p className="composer-hint" id={hintId}>
+          {voice.support !== 'none' ? 'Type or speak. ' : ''}Enter sends, Shift+Enter adds a line. Several topics at once work too: put “Audience: …” on its own line.
+        </p>
+        <p className="composer-voice" role="status">{speechStatus in voiceStatus ? voiceStatus[speechStatus as keyof typeof voiceStatus] : ''}</p>
+        {speechError && <p className="work-error" role="alert">{speechError}</p>}
         {error && <p className="work-error" role="alert">{error}</p>}
       </div>
     </section>

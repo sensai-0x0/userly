@@ -7,6 +7,7 @@ import { tokenDigest, type Principal } from '../server/auth.ts';
 import { createWorkflowServer } from '../server/http.ts';
 import { InterviewService } from '../server/interview-service.ts';
 import type { Interviewer } from '../server/interviewer.ts';
+import type { Transcriber } from '../server/transcription.ts';
 import { WorkflowRunner } from '../server/runner.ts';
 import { SqliteStore } from '../server/sqlite-store.ts';
 import { StageService } from '../server/stage-service.ts';
@@ -23,13 +24,15 @@ const author = credential('author', 'author', ['fixture']);
 const reviewer = credential('reviewer', 'reviewer', ['fixture']);
 const outsider = credential('outsider', 'author', ['other']);
 
-interface Options { readonly primary?: Interviewer | null; readonly turnsPerMinute?: number }
+interface Options { readonly primary?: Interviewer | null; readonly turnsPerMinute?: number; readonly transcriber?: Transcriber | null }
 
 async function harness(t: TestContext, options: Options = {}) {
   const store = new SqliteStore(':memory:');
   const stageStore = new MemoryStageStore();
   const stages = new StageService({ store: stageStore, projects: store, provider: null, sleep: async () => {}, random: () => 0 });
-  const interview = new InterviewService({ stages, primary: options.primary ?? null, turnsPerMinute: options.turnsPerMinute });
+  const interview = new InterviewService({
+    stages, primary: options.primary ?? null, turnsPerMinute: options.turnsPerMinute, transcriber: options.transcriber ?? null,
+  });
   const principals = [author.principal, reviewer.principal, outsider.principal];
   const server = createWorkflowServer(new WorkflowRunner(store), principals, null, stages, interview);
   server.listen(0, '127.0.0.1');
@@ -60,9 +63,17 @@ async function harness(t: TestContext, options: Options = {}) {
     const result = await call('POST', '/fixture/interview/proposals/' + id, author.token, status, { key: 'act-' + ++keys, action, expectedVersion });
     return status === 200 ? proposalActionResponse.parse(result) : result;
   };
+  async function upload(contentType: string, bytes: Uint8Array, status: number, token = author.token) {
+    const response = await fetch(base + '/fixture/interview/transcribe?language=en-AU', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': contentType }, body: bytes,
+    });
+    const text = await response.text();
+    assert.equal(response.status, status, 'transcribe: ' + text);
+    return JSON.parse(text) as { text?: string; code?: string };
+  }
   const context = async () => contextResponse.parse(await call('GET', '/fixture/context', author.token, 200)).items;
   await call('POST', '', author.token, 201, { id: 'fixture', name: 'Acme Research', mode: 'fixture' });
-  return { call, view, turn, act, context };
+  return { call, view, turn, act, context, upload };
 }
 
 type Turn = Awaited<ReturnType<typeof interviewTurnResponse.parse>>;
@@ -214,4 +225,29 @@ test('roles, scope and rate limits are enforced', async (t) => {
   const limited = await h.turn({ stage: 'ideation', intent: 'skip' }, 429) as { code: string };
   assert.equal(limited.code, 'RATE_LIMITED');
   await h.call('POST', '/fixture/interview/proposals/prop_missing00', author.token, 404, { key: 'x-1', action: 'seen', expectedVersion: 1 });
+});
+
+test('server transcription is offered only when configured, and validates what it receives', async (t) => {
+  const off = await harness(t);
+  assert.deepEqual((await off.view()).transcription, { available: false });
+  assert.equal((await off.upload('audio/webm', new Uint8Array([1, 2]), 503)).code, 'TRANSCRIPTION_UNAVAILABLE');
+
+  const received: { bytes: number; contentType: string; language?: string }[] = [];
+  const transcriber: Transcriber = {
+    name: 'Fake transcriber',
+    transcribe: async (audio, contentType, _signal, language) => {
+      received.push({ bytes: audio.byteLength, contentType, language });
+      return 'Teams lose research context';
+    },
+  };
+  const on = await harness(t, { transcriber });
+  assert.deepEqual((await on.view()).transcription, { available: true });
+  const result = await on.upload('audio/webm;codecs=opus', new Uint8Array([1, 2, 3]), 200);
+  assert.equal(result.text, 'Teams lose research context');
+  assert.deepEqual(received, [{ bytes: 3, contentType: 'audio/webm', language: 'en-AU' }]);
+  assert.equal((await on.upload('text/plain', new Uint8Array([1]), 415)).code, 'AUDIO_TYPE_UNSUPPORTED');
+  assert.equal((await on.upload('audio/webm', new Uint8Array(0), 400)).code, 'AUDIO_EMPTY');
+  assert.equal((await on.upload('audio/webm', new Uint8Array(10 * 1024 * 1024 + 1), 413)).code, 'AUDIO_TOO_LARGE');
+  await on.upload('audio/webm', new Uint8Array([1]), 403, reviewer.token);
+  assert.deepEqual((await on.view()).turns, [], 'transcribing records nothing until the words are sent');
 });

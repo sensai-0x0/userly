@@ -2,7 +2,7 @@
 id: USERLY-AGENT-INTERVIEW
 title: Conversational phase interview with backflow
 branch: feat/2.0-agent-interview (from feat/2.0-backend at 4c0b091)
-status: A3 done
+status: A4 done
 updated: 2026-12-08
 ---
 
@@ -91,7 +91,7 @@ useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
 | A1 Contracts and store ✅ | Interview zod contracts, the SQLite store and the HTTP routes with the scripted provider | Unit and integration tests cover append-only versions, proposal resolution and validation failures |
 | A2 Agent and prompts ✅ | Six phase prompts, the Claude provider, the extraction, confidence and carry-forward logic, and fallback on invalid output | Tests run against the scripted provider and a mocked SDK, and the turn records the provider and prompt version |
 | A3 Conversation and canvas ✅ | `InterviewView`, phase rail, chips, *Suggest for me*, live section fill, *New project* entry, and Studio *Conversation* mode | Playwright covers a typed-only flow and a chips-only flow to the end of Ideation, with no axe violations, at 390px and 1280px |
-| A4 Voice | `useSpeech` with Web Speech, the server transcription fallback, partial transcripts, and a microphone permission state | Unit tests cover the state machine, and an end-to-end test uses mocked speech |
+| A4 Voice ✅ | `useSpeech` with Web Speech, the server transcription fallback, partial transcripts, and a microphone permission state | Unit tests cover the state machine, and an end-to-end test uses mocked speech |
 | A5 Backflow and indicators | Proposal detection in later phases, the diff to accept or dismiss, glow → arrow once → dot, and reduced motion | Reducer tests cover the indicator lifecycle, and an end-to-end test of a Usability answer that updates Ideation shows ↖ *updated* only the first time |
 | A6 Integrations | The picker and capture mapping, read connectors for GitHub, Notion and Linear, and an approval queue for writes (research tools stay at connect and capture) | Integration tests confirm that no write happens without an approval record |
 
@@ -109,9 +109,17 @@ useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
 - Opening a phase marks its unseen updates as seen. The arrow stays on those cards for the rest of that visit and is not shown again.
 - Sending is ignored while the agent is thinking, and the typed text stays in the box. Queueing answers is not supported.
 
+## A4 notes
+
+- Voice uses on-device first: the Web Speech API (including Safari's prefixed version), with partial words appearing live in the composer. When it is missing, `MediaRecorder` audio goes to `POST …/interview/transcribe`. That route is author-only, project-scoped and rate limited, and accepts WebM, Ogg, MP4, MP3 or WAV up to 10 MB. The cheap checks run before the body is read. The transcriber is Deepgram `nova-3` (REST, no SDK), chosen because the owner had no preference. It sits behind the `Transcriber` interface in `server/transcription.ts`.
+- Transcribing records nothing. The words land in the composer for review and become a `voice` turn only when sent. A failed send returns them to the box.
+- The listening state is a filled, ringed microphone button that holds still, plus a status line. Nothing loops, per the motion policy. Errors (blocked microphone, no speech, no device) are plain language and suggest typing instead.
+- The microphone is hidden when neither path is available. The view's `transcription.available` field tells the browser whether the server can transcribe.
+- **Unverified:** a real Deepgram call (no key configured; the adapter is tested against a fake fetch) and real microphones (browser tests use a deterministic fake recognizer).
+
 ## Risks and open items
 
 - **Dependency approval.** This plan approves `@anthropic-ai/sdk`, and `plans/STATE.md` will record that approval.
-- **Transcription provider.** The fallback speech-to-text service is still to be chosen. It should keep audio in memory only and never store it.
+- **Transcription provider.** Deepgram is the fallback (owner: no preference). Audio is held in memory only. Its data-processing terms should be reviewed before real participant audio is ever sent. This interview records only the team's own words.
 - **Participant data.** The interview captures the *team's* intent, not participant data. Integrations that bring in research responses must apply the consent, pseudonymous ID and retention controls before the content reaches a prompt.
 - **Backflow quality.** Detection is precise but may miss changes. It proposes an update only when a later answer contradicts or refines a settled section, and it cites the turn that caused it.

@@ -87,6 +87,17 @@
   display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%;
   background: var(--accent); color: var(--accent-ink); cursor: pointer;
 }
+.composer-mic {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 1px solid var(--line-strong); border-radius: 50%;
+  background: var(--surface); color: var(--ink-2); cursor: pointer; transition: background .15s var(--ease-out), border-color .15s var(--ease-out);
+}
+.composer-mic:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+/* Listening: a filled, ringed button that holds still. The words appearing in the box are the live signal. */
+.composer-mic[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px var(--accent-soft); }
+.composer-mic:disabled { opacity: .55; cursor: default; }
+.composer-mic:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.composer-voice { margin: 4px 2px 0; color: var(--accent); font-size: var(--text-xs); font-weight: 600; }
+.composer-voice:empty { display: none; }
 .composer-send:disabled { background: var(--line); color: var(--muted); cursor: default; }
 .composer-send:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .composer-hint { margin: 7px 2px 0; color: var(--muted); font-size: var(--text-xs); }

@@ -217,3 +217,10 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: the `#studio/interview` Studio tab and Home's *Start a new project*, with a phase rail, the conversation (typing, suggestions, *Suggest for me*, *Skip*), a living phase brief, and backflow review (glow, then the arrow once, then a calm dot). Browser state is the pure reducer in `src/research/interview.ts`, and the client is `src/research/interview-client.ts`. The e2e API now serves the interview with the scripted interviewer.
 - Observed results on Node 24.7: `bun run test` passed 155. Playwright (Chrome, ports 4385/4386) passed 31 and skipped 1 (the opt-in audit capture). The strict backend typecheck and build passed.
 - Defects found and fixed while building: `role="log"` on the list removed its list semantics (axe); the scrollable transcript was not keyboard-focusable (axe); turn text faded below AA contrast mid-animation (axe), so motion is now transform-only; Audience was duplicated on the canvas; and the scripted interviewer said "noted" for a change that was actually flagged.
+
+## 2026-12-08 / Claude / Agent interview A4: voice
+
+- Scope: on-device speech recognition with live partial words (`src/research/speech.ts` state machine, `useVoice`). The fallback is the server transcription route `POST …/interview/transcribe`, which is author-only, scoped, rate limited, limited to 10 MB, allowlists audio types and reads the body only after the cheap checks. Deepgram `nova-3` sits behind `Transcriber` (owner: no preference). Spoken answers are reviewed before they are sent, and turns record `inputMode: voice`.
+- Observed results on Node 24.7: `bun run test` passed 161. Playwright (Chrome, ports 4385/4386) passed 33 and skipped 1. The strict backend typecheck passed.
+- Incident during the build: a no-op rewrite in a helper script truncated `tests/browser/support/e2e-api.ts`, so the e2e API exited silently. The file was restored from HEAD and checked against the diff. No other file was affected.
+- Unverified: real microphones and a live Deepgram call.

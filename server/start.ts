@@ -6,6 +6,7 @@ import { localProvider } from './assistance.ts';
 import { createWorkflowServer } from './http.ts';
 import { interviewerFromEnvironment } from './interview-provider.ts';
 import { InterviewService } from './interview-service.ts';
+import { transcriberFromEnvironment } from './transcription.ts';
 import { WorkflowRunner } from './runner.ts';
 import { providerFromEnvironment } from './model-provider.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
@@ -37,7 +38,8 @@ const stages = new StageService({ store: stageStore, projects: store, provider }
 const interrupted = await stages.executor.recoverInterrupted();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
 // Claude interviews when credentials are configured; the scripted interviewer covers every failure.
-const interview = new InterviewService({ stages, primary: interviewerFromEnvironment(process.env) });
+// Voice is on-device first; server transcription (Deepgram) is the fallback when DEEPGRAM_API_KEY is set.
+const interview = new InterviewService({ stages, primary: interviewerFromEnvironment(process.env), transcriber: transcriberFromEnvironment(process.env) });
 const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages, interview);
 
 server.listen(4176, '127.0.0.1', () => {
