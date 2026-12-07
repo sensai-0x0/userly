@@ -182,3 +182,15 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
   - The four locked `.claude/worktrees`.
   - Unmerged branches: `codex/ci-gates`, `feat/new-project`, `feat/settings`, `feat/dark-mode`, `feat/metacognitive` and `main`.
   - Branches checked out in worktrees: `langsmith`, `worktree-langsmith` and `feat/yaml-llm`.
+
+### GC-0016 — 2026-12-08 — Claude Code — preserve and remove Codex worktrees `1a9c` and `llm-00`
+
+- **Type:** recovery then cleanup, authorised by the owner ("Get the work worth getting and then remove them")
+- **Finding:**
+  - `1a9c` (`feat/yaml-llm`, base `f47472d`) held uncommitted, never-merged work: a YAML provider registry for Ollama, Anthropic, OpenAI and xAI, per-provider model discovery, a Model Settings picker, and a hardened private-file credential reader.
+  - `llm-00` (detached `92155c3`) held an uncommitted early draft of LLM-07, already superseded by `9d4df54` in `develop`.
+- **Preserved:**
+  - `1a9c` became local branch `feat/yaml-llm-catalog` at `f97f398`. All 21 files were verified byte for byte, with a clean typecheck and 118/118 unit tests at that base. It needs porting onto current `develop` (catalogue runtime, Bifrost, `.env`), not a merge.
+  - `llm-00` became local branch `archive/llm-07-draft` at `88bd02c`. All 23 changes were verified byte for byte. It is kept for reference only.
+- **Removed:** both worktrees, with `git worktree remove --force` after preservation. Also removed the `feat/yaml-llm` pointer (`f47472d`, already in `develop`).
+- **Open:** pushing `feat/yaml-llm-catalog` to GitHub was denied by the session's permission check, so both preservation branches exist only in this local repository until someone pushes them.
