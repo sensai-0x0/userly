@@ -48,11 +48,15 @@
 - **Runtime:** set the graph routing switch off for new runs (existing graph runs stay resumable), and unset `LLM_TRANSPORT` to return to the direct adapter.
 - **Data:** restore a consistent `VACUUM INTO` snapshot, as rehearsed in `tests/restore-rehearsal.test.ts`. Additive tables can stay in place.
 
+## Human release decision (recorded evidence)
+
+On 2026-12-08 the repository owner merged **PR #14 (`develop → main`)**, releasing RF-00 to RF-09 (`main` `101dd83` contains `develop` `be122c5`). RF-10's own additions (the restore rehearsal and this report) are on `develop` and go to `main` through the next owner-approved release PR.
+
 ## Required before promotion to `main` (human)
 
 1. **Release approval** for a `develop → main` PR. No agent merges it.
 2. **Branch protection** for `main` and `develop`. It is still not configured (RD-01, from Phase 00).
-3. **Open owner decisions:**
+3. **Open owner decisions** (each now has a Proposed ADR: 0008, 0009, 0010 and 0011; see [DECISIONS.md](DECISIONS.md)):
    - RD-01: push and merge rules;
    - RD-02: an ADR for TypeScript LangGraph (provisionally implemented);
    - RD-03: an ADR 0006 amendment for the Bifrost transport (provisionally implemented, off);
