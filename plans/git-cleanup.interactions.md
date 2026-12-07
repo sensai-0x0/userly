@@ -167,3 +167,18 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
 - **Refs:** local only: `design-updates` (`4c0b091`), `feat/2.0-backend` (`4e10a48`), `merge/2.0-backend-into-develop` (`5d7477f`), `feat/2.0-frontend` (`9a54905`), `merge/2.0-frontend-into-develop` (`62bc0a6`)
 - **Action:** Each branch was created in this session, fully merged into `develop` (`git branch --merged develop`), and not checked out in any worktree. Deleted with `git branch -d`, which refuses unmerged branches.
 - **Result:** All five are deleted locally. `origin/feat/2.0-backend` on GitHub was left in place. No other worktree, branch or stash was touched.
+
+### GC-0015 — 2026-12-08 — Claude Code — prune and tidy merged branches and worktrees
+
+- **Type:** cleanup, authorised by the owner ("prune and tidy up merged branches and worktrees")
+- **Rule applied:** only refs fully merged into `origin/develop` (`e5943b8`) were removed. Nothing locked by a live session, checked out in a worktree, or holding uncommitted work was touched. No PRs were open.
+- **Worktrees:**
+  - Pruned the stale `userly-dark` entry; its directory no longer existed.
+  - Removed three merged, clean Codex worktrees without `--force`: `1c11` (detached `94e30c6`), `research-engine-merge` (detached `f47472d`) and `userly-frontend-llm` (`codex/llm-userly-front`).
+  - Git refused `llm-00` and `1a9c`, which hold modified or untracked files, so both were kept.
+- **Local branches:** deleted 35 merged branches with `git branch -d`, which refuses unmerged ones.
+- **GitHub branches:** deleted 21 merged branches. `feat/2.0-agent-interview` and `feat/bifrost-data-flow` were kept because live sessions have them checked out.
+- **Kept:**
+  - The four locked `.claude/worktrees`.
+  - Unmerged branches: `codex/ci-gates`, `feat/new-project`, `feat/settings`, `feat/dark-mode`, `feat/metacognitive` and `main`.
+  - Branches checked out in worktrees: `langsmith`, `worktree-langsmith` and `feat/yaml-llm`.
