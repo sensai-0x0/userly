@@ -12,7 +12,7 @@ import { StageService } from '../server/stage-service.ts';
 import { MemoryStageStore } from '../server/stage-store.ts';
 import { ResearchException } from '../src/workflow/exceptions.ts';
 import {
-  activityResponse, contextResponse, documentResponse, runResponse, stageActionResponse, stageView, workspaceResponse,
+  activityResponse, contextResponse, documentResponse, enhancementResponse, runResponse, stageActionResponse, stageView, workspaceResponse,
 } from '../src/workflow/stage-http-contracts.ts';
 
 function credential(id: string, role: Principal['role'], projects: Principal['projects']) {
@@ -24,10 +24,10 @@ const author = credential('author', 'author', ['fixture', 'other']);
 const reviewer = credential('reviewer', 'reviewer', ['fixture']);
 const outsider = credential('outsider', 'author', ['other']);
 
-async function harness(t: TestContext, provider: GenerationProvider | null = null) {
+async function harness(t: TestContext, provider: GenerationProvider | null = null, enhancementProvider: GenerationProvider | null = null) {
   const store = new SqliteStore(':memory:');
   const stageStore = new MemoryStageStore();
-  const stages = new StageService({ store: stageStore, projects: store, provider, sleep: async () => {}, random: () => 0 });
+  const stages = new StageService({ store: stageStore, projects: store, provider, enhancementProvider, sleep: async () => {}, random: () => 0 });
   const server = createWorkflowServer(new WorkflowRunner(store), [author.principal, reviewer.principal, outsider.principal], null, stages);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -361,4 +361,40 @@ test('EV-SM-22 and §15: all six stages finish end to end, and reads never call 
   }
   await reads.call('POST', '/fixture/context', author.token, 200, { items: [{ key: 'market', value: 'Nordics' }] });
   assert.equal(counting.calls, 0, 'opening, prerequisites, staleness and context updates use no model');
+});
+
+
+test('enhancement previews the exact fixture revision without replacing the document or starting a run', async (t) => {
+  let calls = 0;
+  let valid = true;
+  const provider: GenerationProvider = {
+    name: 'test-preview', source: 'model',
+    async generate({ system, user }) {
+      calls++;
+      assert.match(system, /Clarify the audience, problem, decision and research objective/);
+      assert.match(user, /^<data kind="draft_sections">/);
+      const sections: { id: string; body: string }[] = JSON.parse(user.slice(user.indexOf('>') + 1, -'</data>'.length));
+      return { sections: valid ? sections.map(({ id }) => ({ id, body: 'Suggested rewrite for ' + id })) : [{ id: 'unrelated', body: 'Invalid' }] };
+    },
+  };
+  const h = await harness(t, null, provider);
+  await finishIdeation(h);
+  const stage = '/fixture/stages/ideation';
+  const original = await h.call('GET', stage + '/document', author.token, 200);
+  const activity = await h.call('GET', '/fixture/activity', author.token, 200);
+  const revision = documentResponse.parse(original).document.revision;
+  const request = { documentRevision: revision };
+  await h.call('POST', stage + '/enhancement', reviewer.token, 403, request);
+  await h.call('POST', stage + '/enhancement', outsider.token, 403, request);
+  await h.call('POST', stage + '/enhancement', author.token, 409, { documentRevision: revision + 1 });
+  assert.equal(calls, 0);
+
+  const result = enhancementResponse.parse(await h.call('POST', stage + '/enhancement', author.token, 200, request));
+  assert.equal(result.documentRevision, revision);
+  assert.ok(result.sections.every(({ body }) => body.startsWith('Suggested rewrite for ')));
+  valid = false;
+  await h.call('POST', stage + '/enhancement', author.token, 422, request);
+  assert.equal(calls, 2);
+  assert.deepEqual(await h.call('GET', stage + '/document', author.token, 200), original);
+  assert.deepEqual(await h.call('GET', '/fixture/activity', author.token, 200), activity);
 });

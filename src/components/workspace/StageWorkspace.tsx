@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RuntimeSession } from '@src/research/runtime-client';
 import {
-  approveStage, editSection, errorMessage, exportDocument, getActivity, getContext, getDocument, getDocumentRevision,
+  approveStage, editSection, enhanceDocument, errorMessage, exportDocument, getActivity, getContext, getDocument, getDocumentRevision,
   provideInput, regenerateSection, resolveConflict, runStageCommand, StageApiError, startStage,
 } from '@src/research/stage-client';
-import { lifecycleStage, type LifecycleStage } from '@src/workflow/lifecycle';
-import type { StageView } from '@src/workflow/stage-http-contracts';
+import { lifecycleStage, stageDefinitions, type LifecycleStage } from '@src/workflow/lifecycle';
+import { stageEnhancement } from '@src/workflow/enhancement';
+import type { EnhancementResponse, StageView } from '@src/workflow/stage-http-contracts';
 import { Icon } from '../WorkspaceNavigation';
+import { EnhancementButton } from '../ui/Enhancement';
+import { LoadingModal } from '../ui/LoadingModal';
 import { ActivityPanel } from './ActivityPanel';
 import { ArtifactWorkspace } from './ArtifactWorkspace';
 import { CollaboratorPanel } from './CollaboratorPanel';
@@ -17,19 +20,22 @@ import { StudioConnect } from './StudioConnect';
 import { useWorkspace } from './useWorkspace';
 import type { ActionId } from './view-model';
 
-/** Load a resource whenever `key` changes; null key means nothing to load. */
-function useResource<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>): [T | null, (value: T) => void] {
-  const [value, setValue] = useState<{ key: string; data: T } | null>(null);
+/** Key resources to the current stage so navigation never shows another stage’s contents. */
+function useResource<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>) {
+  const [result, setResult] = useState<{ key: string; data?: T; error?: string } | null>(null);
   useEffect(() => {
     if (key === null) return;
     const request = new AbortController();
-    load(request.signal).then((data) => { if (!request.signal.aborted) setValue({ key, data }); }, () => undefined);
+    load(request.signal).then(
+      (data) => { if (!request.signal.aborted) setResult({ key, data }); },
+      (failure: unknown) => { if (!request.signal.aborted) setResult({ key, error: errorMessage(failure) }); },
+    );
     return () => request.abort();
-    // `load` is derived from `key`, so reloading on key change is the intent.
+    // `load` is derived from the resource key.
   }, [key]);
-  const set = useCallback((data: T) => setValue((current) => ({ key: current?.key ?? key ?? '', data })), [key]);
-  // Keep showing the previous value while the next key loads, so the page does not flicker.
-  return [value?.data ?? null, set];
+  const set = useCallback((data: T) => { if (key !== null) setResult({ key, data }); }, [key]);
+  const current = result?.key === key ? result : null;
+  return { data: current?.data ?? null, error: current?.error, pending: key !== null && current === null, set };
 }
 
 function download(name: string, text: string) {
@@ -39,25 +45,71 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
-  session: RuntimeSession; stage: LifecycleStage; onDisconnect: () => void; onNotice: (text: string) => void;
+interface PreviewProps {
+  preview?: EnhancementResponse;
+  onPreview: (stage: LifecycleStage, preview: EnhancementResponse) => void;
+}
+
+function ConnectedStudio({ session, stage, onDisconnect, preview, onPreview }: PreviewProps & {
+  session: RuntimeSession; stage: LifecycleStage; onDisconnect: () => void;
 }) {
   const workspace = useWorkspace(session);
   const [pending, setPending] = useState<ActionId | null>(null);
   const [actionError, setActionError] = useState('');
   const view: StageView | undefined = workspace.data?.stages.find((item) => item.stage === stage);
-  const documentKey = view?.document ? stage + ':' + view.document.revision : null;
-  const [document, setDocument] = useResource(documentKey, (signal) => getDocument(session, stage, signal));
-  const [context] = useResource(workspace.data ? String(workspace.data.contextVersion) : null,
+  const [attempt, setAttempt] = useState(0);
+  const revision = view?.document?.revision;
+  const documentKey = revision ? [stage, revision, view?.document?.hasConflict, attempt].join(':') : null;
+  const { data: document, set: setDocument, pending: documentPending, error: documentError } =
+    useResource(documentKey, (signal) => getDocument(session, stage, signal));
+  const { data: context } = useResource(workspace.data ? String(workspace.data.contextVersion) : null,
     (signal) => getContext(session, signal));
-  const [activity] = useResource(view ? stage + ':' + view.execution.revision : null, (signal) => getActivity(session, signal));
+  const { data: activity } = useResource(view ? stage + ':' + view.execution.revision : null, (signal) => getActivity(session, signal));
+  const revisionKey = stage + ':' + revision;
+  const [enhancement, setEnhancement] = useState<{ key: string; busy?: boolean; error?: string }>();
+  const activeEnhancement = enhancement?.key === revisionKey ? enhancement : undefined;
+  const enhancementRequest = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setEnhancement(undefined);
+    return () => {
+      enhancementRequest.current?.abort();
+      enhancementRequest.current = null;
+    };
+  }, [revisionKey, session]);
 
-  // Moving to a stage, or finishing an action that replaces its buttons, puts focus on the state
-  // heading so keyboard and screen-reader users land on the new content instead of the page body.
+  // Wait until the new stage has loaded before moving keyboard focus into it.
   const focusState = () => requestAnimationFrame(() => window.document.getElementById('studio-state-' + stage)?.focus({ preventScroll: true }));
+  const lastFocused = useRef<LifecycleStage | null>(null);
   useEffect(() => { setActionError(''); }, [stage]);
-  const viewReady = Boolean(view);
-  useEffect(() => { if (viewReady) focusState(); }, [stage, viewReady]);
+  const ready = Boolean(view) && !documentPending;
+  useEffect(() => {
+    if (ready && lastFocused.current !== stage) {
+      lastFocused.current = stage;
+      focusState();
+    }
+  }, [stage, ready]);
+
+  async function enhance() {
+    if (enhancementRequest.current) return;
+    if (!document) {
+      setEnhancement({ key: revisionKey, error: 'Create a stage document before enhancing it.' });
+      return;
+    }
+    const request = new AbortController();
+    enhancementRequest.current = request;
+    setEnhancement({ key: revisionKey, busy: true });
+    try {
+      const result = await enhanceDocument(session, stage, document.document.revision, request.signal);
+      if (!request.signal.aborted) {
+        onPreview(stage, result);
+        setEnhancement({ key: revisionKey });
+      }
+    } catch (failure) {
+      if (!request.signal.aborted) setEnhancement({ key: revisionKey, error: errorMessage(failure) });
+    } finally {
+      if (enhancementRequest.current === request) enhancementRequest.current = null;
+    }
+  }
 
   async function act(action: ActionId) {
     if (!view) return;
@@ -84,7 +136,7 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
   if (!workspace.data) {
     return workspace.error
       ? <ConnectionStatus workspace={workspace} />
-      : <p className="work-note" role="status">Loading the research lifecycle…</p>;
+      : <LoadingModal label={'Opening ' + stageDefinitions[stage].label + '…'} />;
   }
 
   return (
@@ -96,13 +148,26 @@ function ConnectedStudio({ session, stage, onDisconnect, onNotice }: {
       <p className="sr-only" aria-live="polite" aria-atomic="true">{workspace.announcement}</p>
       {workspace.error && <ConnectionStatus workspace={workspace} />}
       <LifecycleNav stages={workspace.data.stages} selected={stage} />
+      {documentPending && <LoadingModal label={'Opening ' + stageDefinitions[stage].label + '…'} />}
       {view && (
         <div className="studio-grid">
           <div className="studio-primary">
             <StageStateView view={view} pending={pending} error={actionError} onAction={(action) => void act(action)}
               run={activity?.runs.find((item) => item.runId === view.execution.runId) ?? null}
               facts={context?.items.map(({ key }) => key) ?? []} />
-            <ArtifactWorkspace view={view} document={document}
+            {documentError && <div className="connection-status">
+              <p role="alert">{documentError}</p>
+              <button type="button" className="studio-link" onClick={() => setAttempt((value) => value + 1)}>Reload document</button>
+            </div>}
+            {!view.document && <div className="studio-empty-enhancement">
+              <EnhancementButton action={stageEnhancement[stage].action} onEnhance={() => void enhance()} />
+              {activeEnhancement?.error && <p className="work-error" role="alert">{activeEnhancement.error}</p>}
+            </div>}
+            <ArtifactWorkspace key={stage} view={view} document={document} preview={preview}
+              enhancing={Boolean(activeEnhancement?.busy)} onEnhance={() => void enhance()}
+              enhancementStatus={activeEnhancement?.busy ? 'Preparing an enhancement…'
+                : preview?.documentRevision === document?.document.revision && preview ? 'Enhanced draft for comparison.' : ''}
+              enhancementError={activeEnhancement?.error ?? ''}
               onSave={async (section, revision, body) => {
                 try {
                   setDocument(await editSection(session, stage, section, revision, body));
@@ -157,9 +222,10 @@ function ConnectionStatus({ workspace }: { workspace: ReturnType<typeof useWorks
 }
 
 /** The research studio: lifecycle, document, collaborator and inspector over authoritative state. */
-export function StageWorkspace({ session, onSession, section, onNotice, studyId }: {
+export function StageWorkspace({ session, onSession, section, studyId, previews, onPreview }: Pick<PreviewProps, 'onPreview'> & {
+  previews: Partial<Record<LifecycleStage, EnhancementResponse>>;
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void;
-  section?: string; onNotice: (text: string) => void; studyId?: string;
+  section?: string; studyId?: string;
 }) {
   const parsed = lifecycleStage.safeParse(section);
   const stage: LifecycleStage = parsed.success ? parsed.data : 'ideation';
@@ -171,7 +237,7 @@ export function StageWorkspace({ session, onSession, section, onNotice, studyId 
           <p>Prepare research documentation stage by stage. Documentation is a plan, not research evidence.</p></div>
       </header>
       {session
-        ? <ConnectedStudio key={session.projectId} session={session} stage={stage} onNotice={onNotice}
+        ? <ConnectedStudio key={session.projectId} session={session} stage={stage} preview={previews[stage]} onPreview={onPreview}
           onDisconnect={() => onSession(null)} />
         : (
           <section className="empty-panel" aria-labelledby="docs-offline-heading">

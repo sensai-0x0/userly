@@ -6,7 +6,7 @@ import type { LifecycleStage } from '@src/workflow/lifecycle';
 import { apiPrefix } from '@src/workflow/http-contracts';
 import { runRecord } from '@src/workflow/runs';
 import {
-  activityResponse, contextResponse, documentResponse, runResponse, stageActionResponse, stageError, stageView,
+  activityResponse, contextResponse, documentResponse, enhancementResponse, runResponse, stageActionResponse, stageError, stageView,
   workspaceResponse,
 } from '@src/workflow/stage-http-contracts';
 import { documentRevision } from '@src/workflow/documents';
@@ -15,7 +15,7 @@ import { projectPath, type RuntimeSession } from './runtime-client';
 const timeoutMs = 15_000;
 
 export type Method = 'GET' | 'POST' | 'PUT';
-export interface RequestOptions { token: string; method?: Method; body?: unknown; signal?: AbortSignal }
+export interface RequestOptions { token: string; method?: Method; body?: unknown; signal?: AbortSignal; timeoutMs?: number }
 
 /** A failed API call. `code` is the service's machine-readable code when one was returned. */
 export class StageApiError extends Error {
@@ -33,7 +33,8 @@ export class StageApiError extends Error {
 }
 
 async function send(path: string, options: RequestOptions, accept: string): Promise<Response> {
-  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
   let response: Response;
   try {
@@ -110,6 +111,11 @@ export const approveStage = (session: RuntimeSession, stage: LifecycleStage, doc
 
 export const getDocument = (session: RuntimeSession, stage: LifecycleStage, signal?: AbortSignal) =>
   requestApi(stagePath(session, stage) + '/document', documentResponse, { token: session.token, signal });
+
+export const enhanceDocument = (session: RuntimeSession, stage: LifecycleStage, documentRevision: number, signal: AbortSignal) =>
+  requestApi(stagePath(session, stage) + '/enhancement', enhancementResponse, {
+    token: session.token, body: { documentRevision }, signal, timeoutMs: 50_000,
+  });
 
 export const getDocumentRevision = (session: RuntimeSession, stage: LifecycleStage, revision: number) =>
   requestApi(stagePath(session, stage) + '/document/' + revision, documentResponse, { token: session.token });

@@ -120,7 +120,7 @@ function Glance({ artifact, state, gateStatus }: { artifact: Artifact; state: Wo
       {activity && (
         <div><dt>To run it</dt><dd>{activity.title} needs the research service, which is not connected to this workspace.{' '}
           <details className="inline-details"><summary>Integration details</summary>
-            {activity.providers.join(', ')}. Consent needed for {activity.consent.join(', ')}. <a href="#settings/integrations">Research integrations</a>
+            {activity.providers.join(', ')}. Consent needed for {activity.consent.join(', ')}. <a href="#settings/integrations">Integrations</a>
           </details></dd></div>
       )}
       <div><dt>Gate {artifact.gate}</dt><dd>{gateStatus === 'PASS' ? 'Ready to run.' : 'On hold until approved participant evidence and a research policy exist.'}</dd></div>

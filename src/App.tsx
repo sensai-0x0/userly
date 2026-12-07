@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { WorkspaceNavigation } from '@src/components/WorkspaceNavigation';
 import { WorkspaceSearch } from '@src/components/WorkspaceSearch';
-import { AreaTabs, IntegrationsSettings, LibraryIndex, NotFound, ResearchActivities, SettingsIndex } from '@src/components/AreaPages';
+import { AreaTabs, LibraryIndex, NotFound, ResearchActivities } from '@src/components/AreaPages';
 import { WorkspaceOverview } from '@src/components/WorkspaceOverview';
 import { ShellHeader } from '@src/components/ShellHeader';
 import { Toast, type Notice } from '@src/components/ui/Toast';
@@ -10,8 +10,14 @@ import { phaseFromHash } from '@src/planning';
 import { projectProgress, visibleTools, type ProjectProgress, type ToolId } from '@src/research/progress';
 import { areaLabels, resolveRoute, routeTitle, type Route } from '@src/routes';
 import { loadWorkspace, saveWorkspace, type Workspace } from '@src/research/workspace';
+import type { LifecycleStage } from '@src/workflow/lifecycle';
+import type { EnhancementResponse } from '@src/workflow/stage-http-contracts';
 import type { RuntimeSession } from '@src/research/runtime-client';
 
+const SettingsPage = lazy(() => import('@src/components/SettingsPage')
+  .then(({ SettingsPage }) => ({ default: SettingsPage })));
+const QuickStart = lazy(() => import('@src/components/QuickStart')
+  .then(({ QuickStart }) => ({ default: QuickStart })));
 const StudyWorkspace = lazy(() => import('@src/components/StudyWorkspace')
   .then(({ StudyWorkspace }) => ({ default: StudyWorkspace })));
 const ImpactTrace = lazy(() => import('@src/components/ImpactTrace')
@@ -44,19 +50,39 @@ function readHash() {
 
 export type ApplyChange = (change: (state: Workspace) => Workspace, success: string) => void;
 
+type Previews = Partial<Record<LifecycleStage, EnhancementResponse>>;
+
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const route = useMemo(() => resolveRoute(hash), [hash]);
   const [state, setState] = useState(() => loadWorkspace(localStorage));
   const workspace = useRef(state);
   const [session, setSession] = useState<RuntimeSession | null>(null);
+  const [previews, setPreviews] = useState<Previews>({});
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [reduceMotion, setReduceMotion] = useState(() => {
+    try { return localStorage.getItem('userly.reduce-motion') === 'true'; } catch { return false; }
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const lastHash = useRef(route.hash);
   const progress = useMemo(() => projectProgress(state), [state]);
   const tools = useMemo(() => visibleTools(state), [state]);
   const title = routeTitle(route);
+  const settingsView = route.area === 'settings' && ['index', 'application', 'integrations'].includes(route.view);
+
+  useEffect(() => {
+    document.documentElement.dataset.reduceMotion = String(reduceMotion);
+  }, [reduceMotion]);
+
+  function changeMotionPreference(enabled: boolean) {
+    setReduceMotion(enabled);
+    try {
+      localStorage.setItem('userly.reduce-motion', String(enabled));
+    } catch {
+      setNotice({ text: 'This browser could not save your motion preference.', error: true });
+    }
+  }
 
   const apply: ApplyChange = (change, success) => {
     try {
@@ -83,10 +109,11 @@ export function App() {
   useEffect(() => {
     document.title = title + ' · Userly';
     if (lastHash.current !== route.hash) {
+      const closingIntegrations = lastHash.current === 'settings/integrations' && route.hash === 'settings/application';
       lastHash.current = route.hash;
       setNotice(null);
       window.scrollTo(0, 0);
-      main.current?.focus({ preventScroll: true });
+      if (!closingIntegrations) main.current?.focus({ preventScroll: true });
     }
   }, [route.hash, title]);
 
@@ -120,12 +147,14 @@ export function App() {
         <div className="shell-content">
           <ShellHeader route={route} progress={progress} onSearch={() => setSearchOpen(true)} />
           <main ref={main} tabIndex={-1} className="shell-main" id="workspace-content" aria-label={title}>
-            <AreaTabs area={route.area} view={route.view} tools={tools} label={areaLabels[route.area]} />
-            <div className="view-enter" key={route.area + '/' + route.view}>
+            {route.view !== 'quick-start' && <AreaTabs area={route.area} view={route.view} tools={tools} label={areaLabels[route.area]} />}
+            <div className="view-enter" key={settingsView ? 'settings/preferences' : route.area + '/' + route.view}>
               <ViewBoundary title={title}>
                 <Suspense fallback={<div className="view-loading" role="status">Loading {title.toLowerCase()}…</div>}>
                   <RouteView route={route} hash={hash} state={state} progress={progress} apply={apply}
-                    session={session} onSession={setSession} onNotice={onNotice} />
+                    session={session} onSession={(next) => { setSession(next); setPreviews({}); }} onNotice={onNotice}
+                    previews={previews} onPreview={(stage, preview) => setPreviews((current) => ({ ...current, [stage]: preview }))}
+                    reduceMotion={reduceMotion} onReduceMotion={changeMotionPreference} />
                 </Suspense>
               </ViewBoundary>
             </div>
@@ -142,18 +171,22 @@ export function App() {
 
 interface RouteViewProps {
   route: Route; hash: string; state: Workspace; progress: ProjectProgress; apply: ApplyChange;
+  previews: Previews; onPreview: (stage: LifecycleStage, preview: EnhancementResponse) => void;
+  reduceMotion: boolean; onReduceMotion: (enabled: boolean) => void;
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void; onNotice: (text: string, error?: boolean) => void;
 }
 
 /** One view per route. Views are the inherited workbench components, placed in their new areas. */
-function RouteView({ route, hash, state, progress, apply, session, onSession, onNotice }: RouteViewProps) {
+function RouteView({ route, hash, state, progress, apply, session, onSession, onNotice, previews, onPreview, reduceMotion, onReduceMotion }: RouteViewProps) {
   const project = (section: ToolId, draftKind?: string) => (
     <ProjectWorkspace section={section} draftKind={draftKind} state={state} progress={progress} apply={apply} onNotice={onNotice} />
   );
   switch (route.area) {
     case 'home': return <WorkspaceOverview state={state} progress={progress} />;
     case 'studio':
-      if (route.view === 'stage') return <StageWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
+      if (route.view === 'quick-start') return <QuickStart />;
+      if (route.view === 'stage') return <StageWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project}
+        previews={previews} onPreview={onPreview} />;
       if (route.view === 'frame') return project('intake');
       if (route.view === 'codebase') return project('repository');
       if (route.view === 'artifacts') return project('drafts', route.section);
@@ -170,11 +203,11 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
       return <LibraryIndex />;
     case 'settings':
       if (route.view === 'workflow') return <RuntimeWorkspace session={session} onSession={onSession} section={route.section} studyId={state.brief.project} onNotice={(text) => onNotice(text)} />;
-      if (route.view === 'integrations') return <IntegrationsSettings />;
       if (route.view === 'engine') return <Methodology developer section={route.section} />;
       if (route.view === 'plan') return <PlanReference section={route.section ?? 'WORKSPACE'} contractId={route.detail} />;
       if (route.view === 'evaluations') return <Evaluations key={route.section} suiteId={route.section ?? 'WORKSPACE'} />;
-      return <SettingsIndex />;
+      return <SettingsPage view={route.view} session={session} studyId={state.brief.project} onSession={onSession}
+        reduceMotion={reduceMotion} onReduceMotion={onReduceMotion} />;
     default: return <NotFound hash={hash} />;
   }
 }

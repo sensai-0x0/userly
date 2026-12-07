@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import type { PrincipalRole } from '@src/workflow/machine';
 import { apiError, apiPrefix } from '@src/workflow/http-contracts';
 
-export interface RuntimeSession { token: string; projectId: string }
+export interface RuntimeSession { token: string; projectId: string; role?: PrincipalRole }
 
 type ApiOptions = { token: string; signal?: AbortSignal; body?: unknown };
 

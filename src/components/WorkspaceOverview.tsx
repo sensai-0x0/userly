@@ -22,7 +22,7 @@ function Welcome() {
           <p>Frame one decision, pin the code behind it, and draft research that traces back to evidence.</p>
           <div className="hero-actions">
             <a className="button-primary" href="#studio/frame">Start research</a>
-            <a className="button-quiet" href="#library/G01">Explore the workflow</a>
+            <a className="button-quiet" href="#studio/quick-start">Quick Start</a>
             <HelpTip label="About browser drafts">{draftsTip}</HelpTip>
           </div>
         </div>

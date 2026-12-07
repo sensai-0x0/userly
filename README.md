@@ -36,7 +36,19 @@ The default database is `~/.local/share/userly/workflow.sqlite`. Set `USERLY_DB`
 
 The **Research studio** view (`#studio`) is a state-aware documentation workspace on top of the same API. It covers six stages: Ideation, Discovery, PMF, POC, Usability and Deployment. In each stage, a collaborator with a stage-specific role drafts a versioned research document that you can edit section by section. Each stage is `INACTIVE`, `ACTIVE`, `FINISHED` or `ERROR`. Opening a stage never starts work.
 
-Drafts come from deterministic templates by default. No model provider is bundled; `USERLY_MODEL_PROVIDER` is reserved for one. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+Studio documents use deterministic templates by default. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+
+**Quick Start** opens an isolated six-stage checkout experiment with preloaded synthetic inputs and example enhancements. Open it from Home or Studio.
+
+In a connected synthetic fixture, choose the wand in any stage document to preview a stage-specific rewrite. The transformed column starts empty. When populated, it shows suggestions alongside the exact original revision for the current tab. To enable local previews, run [Ollama with cloud features disabled](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) (`OLLAMA_NO_CLOUD=1`) with an installed local model on `127.0.0.1:11434`. Set `USERLY_ENHANCEMENT_MODEL` to that model’s name when starting the workflow service. For example:
+
+```sh
+USERLY_PRINCIPALS=/path/to/private/principals.json USERLY_ENHANCEMENT_MODEL=your-local-model bun run api
+```
+
+### Settings and integrations
+
+**Settings → User** controls reduced motion and the current tab’s workflow credential. **Settings → Application → Integrations** lists GitHub and the research provider setup guides in [api/services](api/services/README.md). Store provider credentials in the research service environment. To display configured provider status, set `USERLY_RESEARCH_API_ORIGIN=http://127.0.0.1:8000` when starting Vite and connect with a workflow operator credential. Status comes from the research service’s cached integration records.
 
 The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores. If 4175 or 4176 is busy, for example because another checkout is running its tests, set different ports with `PLAYWRIGHT_PORT=4275 USERLY_API_PORT=4276 bun run test:browser`.
 

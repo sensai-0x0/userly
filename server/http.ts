@@ -150,6 +150,7 @@ export function createWorkflowServer(
       return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
     } catch (error) {
       request.resume();
+      if (response.destroyed) return;
       if (error instanceof WorkflowError) {
         send(response, error.status, { code: error.code, message: error.message, missing: error.missing });
       } else {

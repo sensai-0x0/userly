@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
-import type { DocumentResponse, StageView } from '@src/workflow/stage-http-contracts';
+import type { DocumentResponse, EnhancementResponse, StageView } from '@src/workflow/stage-http-contracts';
+import { stageEnhancement } from '@src/workflow/enhancement';
+import { EnhancementButton, EnhancementColumns } from '../ui/Enhancement';
 import { ConflictResolver } from './ConflictResolver';
 import { canEditSections, canRegenerateSections, hasActiveRun } from './view-model';
 
@@ -9,6 +11,7 @@ type Section = DocumentResponse['document']['sections'][number];
 
 interface SectionProps {
   section: Section;
+  transformed?: string;
   draft: string | undefined;
   editable: boolean;
   regenerable: boolean;
@@ -20,7 +23,7 @@ interface SectionProps {
 }
 
 /** One section. While a draft exists it is never replaced by refreshed server content. */
-function SectionEditor({ section, draft, editable, regenerable, busy, error, onDraft, onSave, onRegenerate }: SectionProps) {
+function SectionEditor({ section, transformed, draft, editable, regenerable, busy, error, onDraft, onSave, onRegenerate }: SectionProps) {
   const inputId = useId();
   const errorId = useId();
   const editing = draft !== undefined;
@@ -30,7 +33,7 @@ function SectionEditor({ section, draft, editable, regenerable, busy, error, onD
         <h3 id={inputId + '-title'}>{section.title}</h3>
         <span className="studio-origin" data-origin={section.origin}>{originLabel[section.origin]}</span>
       </header>
-      {editing ? (
+      <EnhancementColumns transformed={transformed} original={editing ? (
         <>
           <label className="sr-only" htmlFor={inputId}>Edit {section.title}</label>
           <textarea id={inputId} className="studio-editor" value={draft} rows={8} maxLength={12000}
@@ -40,7 +43,7 @@ function SectionEditor({ section, draft, editable, regenerable, busy, error, onD
         <div className="studio-body">{section.body.trim()
           ? section.body.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)
           : <p className="studio-muted">Not yet written.</p>}</div>
-      )}
+      )} />
       {(editable || regenerable || editing) && (
         <div className={editing ? 'work-actions' : 'work-actions studio-section-actions'}>
           {editing ? (
@@ -63,9 +66,14 @@ function SectionEditor({ section, draft, editable, regenerable, busy, error, onD
   );
 }
 
-export function ArtifactWorkspace({ view, document, onSave, onRegenerate, onResolve, loadRevision }: {
+export function ArtifactWorkspace({ view, document, preview, enhancing, enhancementStatus, enhancementError, onEnhance, onSave, onRegenerate, onResolve, loadRevision }: {
   view: StageView;
   document: DocumentResponse | null;
+  preview?: EnhancementResponse;
+  enhancing: boolean;
+  enhancementStatus: string;
+  enhancementError: string;
+  onEnhance: () => void;
   onSave: (section: string, revision: number, body: string) => Promise<void>;
   onRegenerate: (section: string, revision: number) => Promise<void>;
   onResolve: (keepRevision: number) => Promise<void>;
@@ -79,6 +87,8 @@ export function ArtifactWorkspace({ view, document, onSave, onRegenerate, onReso
   const { document: current, title } = document;
   const editable = canEditSections(view);
   const regenerable = canRegenerateSections(view);
+  const transformed = preview?.documentRevision === current.revision ? preview.sections : [];
+  const action = stageEnhancement[view.stage].action;
 
   const setDraft = (id: string, value: string | undefined) => setDrafts((previous) => {
     const { [id]: _removed, ...rest } = previous;
@@ -110,17 +120,20 @@ export function ArtifactWorkspace({ view, document, onSave, onRegenerate, onReso
           <h2 id="studio-artifact-heading">{title}</h2>
           <p>Revision {current.revision} · validation {current.validation.status} · {current.reason.replaceAll('_', ' ')}</p>
         </div>
+        <EnhancementButton action={action} busy={enhancing} onEnhance={onEnhance} />
       </div>
       {conflictWith !== undefined && (
         <ConflictResolver revisions={[current.revision, conflictWith]} loadRevision={loadRevision} onResolve={onResolve} />
       )}
       <div className="work-content">
+        <p className="enhancement-feedback" role="status">{enhancementStatus}</p>
+        {enhancementError && <p className="work-error" role="alert">{enhancementError}</p>}
         {view.execution.state === 'FINISHED' && (
           <p className="studio-muted">Reopen this stage to edit sections. Regenerating a section reopens it for you.</p>
         )}
         {hasActiveRun(view) && <p className="studio-muted">Editing is paused while a run is in progress.</p>}
         {current.sections.map((section) => (
-          <SectionEditor key={section.id} section={section} draft={drafts[section.id]} editable={editable} regenerable={regenerable}
+          <SectionEditor key={section.id} section={section} transformed={transformed.find(({ id }) => id === section.id)?.body} draft={drafts[section.id]} editable={editable} regenerable={regenerable}
             busy={busy !== null} error={errors[section.id] ?? ''}
             onDraft={(value) => setDraft(section.id, value)}
             onSave={(body) => void run(section.id, () => onSave(section.id, current.revision, body), true)}

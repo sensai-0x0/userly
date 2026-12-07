@@ -5,6 +5,7 @@ import { contextInput, contextItem } from './context.ts';
 import { documentRevision, stageReadiness } from './documents.ts';
 import { executionRecord, stageExecution } from './execution.ts';
 import { exceptionCode } from './exceptions.ts';
+import { modelDocumentOutput } from './instructions.ts';
 import { lifecycleStage, lifecycleStages } from './lifecycle.ts';
 import { gateIds, phaseId } from './machine.ts';
 import { runRecord } from './runs.ts';
@@ -18,6 +19,10 @@ export const startRunInput = stageCommandInput;
 export const provideInputInput = stageCommandInput.extend({ answers: z.array(contextInput).min(1).max(10) });
 export const editSectionInput = z.strictObject({ expectedDocumentRevision: documentRev, body: z.string().max(12_000) });
 export const regenerateSectionInput = z.strictObject({ key, expectedDocumentRevision: documentRev });
+export const enhancementInput = z.strictObject({ documentRevision: documentRev });
+export const enhancementOutput = z.strictObject({ sections: modelDocumentOutput.shape.sections });
+export const enhancementResponse = enhancementOutput.extend({ documentRevision: documentRev });
+export type EnhancementResponse = z.infer<typeof enhancementResponse>;
 export const resolveConflictInput = z.strictObject({ keepRevision: documentRev });
 export const contextUpdateInput = z.strictObject({ items: z.array(contextInput).min(1).max(20) });
 export const approvalInput = z.strictObject({ documentRevision: documentRev });
@@ -74,12 +79,12 @@ export function stageHttpContract() {
     requests: {
       start: z.toJSONSchema(startRunInput), input: z.toJSONSchema(provideInputInput),
       stageCommand: z.toJSONSchema(stageCommandInput), editSection: z.toJSONSchema(editSectionInput),
-      regenerateSection: z.toJSONSchema(regenerateSectionInput), resolveConflict: z.toJSONSchema(resolveConflictInput),
+      regenerateSection: z.toJSONSchema(regenerateSectionInput), enhance: z.toJSONSchema(enhancementInput), resolveConflict: z.toJSONSchema(resolveConflictInput),
       context: z.toJSONSchema(contextUpdateInput), approval: z.toJSONSchema(approvalInput),
     },
     responses: {
       workspace: z.toJSONSchema(workspaceResponse), stage: z.toJSONSchema(stageActionResponse),
-      run: z.toJSONSchema(runResponse), document: z.toJSONSchema(documentResponse),
+      run: z.toJSONSchema(runResponse), enhancement: z.toJSONSchema(enhancementResponse), document: z.toJSONSchema(documentResponse),
       context: z.toJSONSchema(contextResponse), activity: z.toJSONSchema(activityResponse),
       error: z.toJSONSchema(stageError),
     },
@@ -99,6 +104,7 @@ export function stageHttpContract() {
       'GET /projects/:id/stages/:stage/export': 'Markdown export of the latest revision.',
       'PUT /projects/:id/stages/:stage/sections/:section': 'Edit one section (revision-checked).',
       'POST /projects/:id/stages/:stage/sections/:section/regenerate': 'Regenerate one section.',
+      'POST /projects/:id/stages/:stage/enhancement': 'Preview a revision with the configured local model. No document or stage changes.',
       'POST /projects/:id/stages/:stage/conflicts/resolve': 'Keep one of two conflicting revisions.',
       'GET /projects/:id/runs/:runId': 'Run status and observed steps.',
       'GET /projects/:id/context': 'Authoritative project context with provenance.',

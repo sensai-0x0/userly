@@ -23,11 +23,11 @@ export const studioStages = ['ideation', 'discovery', 'pmf', 'poc', 'usability',
 
 export const areaViews = {
   home: ['home'],
-  studio: ['workspace', 'frame', 'codebase', 'artifacts', 'stage'],
+  studio: ['workspace', 'frame', 'codebase', 'artifacts', 'stage', 'quick-start'],
   knowledge: ['map', 'evidence', 'checks', 'activities'],
   impact: ['trace', 'propagate'],
   library: ['index', 'guide', 'methodology'],
-  settings: ['index', 'workflow', 'integrations', 'plan', 'evaluations', 'engine'],
+  settings: ['index', 'application', 'workflow', 'integrations', 'plan', 'evaluations', 'engine'],
 } as const satisfies Record<Exclude<Area, 'not-found'>, readonly string[]>;
 
 type KnownArea = keyof typeof areaViews;
@@ -46,6 +46,7 @@ export const viewLabels: Record<string, string> = {
   'studio/frame': 'Research intake',
   'studio/codebase': 'Repository snapshot',
   'studio/artifacts': 'Research drafts',
+  'studio/quick-start': 'Quick Start',
   'studio/stage': 'Documentation stages',
   'knowledge/map': 'Intelligence map',
   'knowledge/evidence': 'Evidence graph',
@@ -55,7 +56,6 @@ export const viewLabels: Record<string, string> = {
   'impact/propagate': 'Change propagation',
   'library/guide': 'Research phase guide',
   'settings/workflow': 'Workflow service',
-  'settings/integrations': 'Research integrations',
   'settings/plan': 'Engineering plan',
   'settings/evaluations': 'Evaluations',
   'settings/engine': 'Research engine notes',

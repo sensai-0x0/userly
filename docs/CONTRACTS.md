@@ -69,6 +69,7 @@ The schemas live in [stage-http-contracts.ts](../src/workflow/stage-http-contrac
 | `GET /stages/:stage/document[/:revision]`, `GET /stages/:stage/export` | A document revision with its history, or a Markdown export |
 | `PUT /stages/:stage/sections/:section` | Edit one section. Requires `expectedDocumentRevision`, and a stale revision is kept as a `conflict_copy`. |
 | `POST /stages/:stage/sections/:section/regenerate` (202) | Regenerate one section. User-authored sections are kept. |
+| `POST /stages/:stage/enhancement` | Preview a rewrite for `{ documentRevision }` as a scoped fixture author. The optional local model receives only fenced sections from that canonical revision. The response is an untrusted preview with the same section IDs and no document or stage mutation. |
 | `POST /stages/:stage/conflicts/resolve` | Keep one of two conflicting revisions |
 | `GET /context`, `POST /context` | Versioned project facts. An update moves dependent finished stages to stale and regenerates nothing. |
 | `GET /runs/:runId`, `GET /activity` | Run steps (no prompts or model text), execution history and recent runs |

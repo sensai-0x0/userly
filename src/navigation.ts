@@ -89,7 +89,7 @@ export const engineeringItems: readonly NavItem[] = [
 
 export const settingsItems: readonly NavItem[] = [
   { href: '#settings/workflow', label: 'Workflow service', icon: 'server', detail: 'Connect to authoritative project records, history and commands.' },
-  { href: '#settings/integrations', label: 'Research integrations', icon: 'cycle', detail: 'Survey, interview, scheduling and participant providers.' },
+  { href: '#settings/integrations', label: 'Integrations', icon: 'cycle', detail: 'Set up repository, research and AI providers.' },
 ];
 
 export type SearchKind = 'Page' | 'Step' | 'Draft' | 'Studio stage' | 'Phase guide';
@@ -108,7 +108,8 @@ export function searchEntries({ progress, drafts, studioStages, phases }: Search
   const pages = [...primaryAreas, ...supportAreas].map(({ href, label, icon, detail }) => ({ href, label, icon, kind: 'Page' as const, keywords: detail }));
   const views = (['studio', 'knowledge', 'impact'] as const).flatMap((area) => (allTabs[area] ?? [])
     .map(({ href, label, icon, detail }) => ({ href, label, icon, kind: 'Page' as const, keywords: detail })));
-  const reference = [...libraryItems, ...engineeringItems, ...settingsItems]
+  const quickStart: NavItem = { href: '#studio/quick-start', label: 'Quick Start', icon: 'flask', detail: 'Run a sample experiment with synthetic data.' };
+  const reference = [quickStart, ...libraryItems, ...engineeringItems, ...settingsItems]
     .map(({ href, label, icon, detail }) => ({ href, label, icon, kind: 'Page' as const, keywords: detail }));
   const steps = progress.stages.map((stage) => ({
     href: stage.href, label: stage.title, icon: 'target' as const, kind: 'Step' as const, keywords: stage.action + ' ' + stage.summary,

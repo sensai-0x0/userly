@@ -28,14 +28,12 @@ export function StudioConnect({ onConnect, studyId }: { onConnect: (session: Run
     setPending(true);
     setError('');
     try {
-      if (create) {
-        await requestApi('/projects', projectSummary, {
+      const summary = create
+        ? await requestApi('/projects', projectSummary, {
           token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
-        });
-      } else {
-        await requestApi(projectPath(session), projectSummary, { token });
-      }
-      onConnect(session);
+        })
+        : await requestApi(projectPath(session), projectSummary, { token });
+      onConnect({ ...session, role: summary.actorRole });
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
