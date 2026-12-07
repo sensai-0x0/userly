@@ -23,7 +23,7 @@
         "because": {
           "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
           "readiness": "Finished. Later steps can build on it.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -54,14 +54,14 @@
         "purpose": "A falsifiable hypothesis and how it will be measured.",
         "execution": "FINISHED",
         "readiness": "READY",
-        "evidenceSupport": "UNASSESSED",
+        "evidenceSupport": "SUPPORTED",
         "review": "APPROVED",
         "freshness": "CURRENT",
         "integration": "NOT_REQUIRED",
         "because": {
           "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
           "readiness": "Finished. Later steps can build on it.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "The reviewed signal (1) meets the threshold (at least 1).",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -103,7 +103,7 @@
         "because": {
           "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
           "readiness": "Finished. Later steps can build on it.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -230,14 +230,14 @@
         "purpose": "A reviewed report whose findings cite evidence.",
         "execution": "FINISHED",
         "readiness": "READY",
-        "evidenceSupport": "UNASSESSED",
+        "evidenceSupport": "SUPPORTED",
         "review": "APPROVED",
         "freshness": "CURRENT",
         "integration": "NOT_REQUIRED",
         "because": {
           "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
           "readiness": "Finished. Later steps can build on it.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Every finding cites reviewed, usable evidence.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -281,7 +281,7 @@
         "because": {
           "execution": "Some artifacts on this step are recorded and others are still open.",
           "readiness": "An author can record the next artifact now.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "No follow-up change implements a decision yet.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -381,7 +381,7 @@
         "because": {
           "execution": "Some artifacts on this step are recorded and others are still open.",
           "readiness": "Needs a reviewed, current followup draft (Engineering change). Deployment must reach \"plan approved\" before the deployment receipt can be recorded.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -452,7 +452,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "An author can record the next artifact now.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "No artifact is recorded.",
           "freshness": "Nothing recorded to judge.",
           "integration": "No analytics source is connected."

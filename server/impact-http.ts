@@ -2,11 +2,14 @@
 // not an impact route. Reads are open to every scoped principal; intelligence requests follow the
 // assistance rules: no operators, synthetic fixture projects only.
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { identifier } from '../src/workflow/artifacts.ts';
+import { deliveryRecords } from '../src/workflow/impact-delivery.ts';
 import { impactEventsResponse, summariseRun, toImpactEvent } from '../src/workflow/impact-events.ts';
+import { affectedBy, changesOf, ImpactLookupError, relationships } from '../src/workflow/impact-graph.ts';
 import { traceStep } from '../src/workflow/impact.ts';
 import { pageQuery } from '../src/workflow/http-contracts.ts';
 import type { Principal } from './auth.ts';
-import { block, notFound, parse } from './errors.ts';
+import { block, hold, notFound, parse } from './errors.ts';
 import type { GenerationProvider } from './generation.ts';
 import { impactStepDetail } from './impact.ts';
 import { runIntelligence } from './impact-intelligence.ts';
@@ -45,6 +48,28 @@ async function events(deps: ImpactRouteDeps, principal: Principal, id: string, q
   });
 }
 
+/** Read models over the scoped project: relationships, delivery, and per-artifact changes or impact. */
+async function readModel(deps: ImpactRouteDeps, principal: Principal, parts: readonly string[]): Promise<unknown | null> {
+  const [id, , sub, artifactId, view] = parts;
+  const load = async () => (await deps.runner.impact(principal, id)).project;
+  if (parts.length === 3 && sub === 'relationships') return relationships(await load());
+  if (parts.length === 3 && sub === 'delivery') return deliveryRecords(await load());
+  if (parts.length === 5 && sub === 'artifacts' && (view === 'changes' || view === 'affected')) {
+    const project = await load();
+    const target = parse(identifier, artifactId);
+    try {
+      return view === 'changes' ? changesOf(project, target) : affectedBy(project, target);
+    } catch (error) {
+      if (error instanceof ImpactLookupError) {
+        if (error.code === 'ARTIFACT_NOT_FOUND') notFound(error.code, error.message);
+        hold(error.code, error.message);
+      }
+      throw error;
+    }
+  }
+  return null;
+}
+
 export async function routeImpact(deps: ImpactRouteDeps, route: ImpactRoute, send: Send, readJson: ReadJson): Promise<boolean> {
   const { method, parts, principal, request, response, query } = route;
   const [id, resource, sub, action] = parts;
@@ -52,6 +77,13 @@ export async function routeImpact(deps: ImpactRouteDeps, route: ImpactRoute, sen
   if (method === 'GET' && sub === 'events' && action === undefined) {
     send(response, 200, await events(deps, principal, id, query));
     return true;
+  }
+  if (method === 'GET') {
+    const model = await readModel(deps, principal, parts);
+    if (model !== null) {
+      send(response, 200, model);
+      return true;
+    }
   }
   if (method === 'GET' && action === undefined) {
     const { project, trace } = await deps.runner.impact(principal, id);

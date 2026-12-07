@@ -13,7 +13,7 @@ export const fixtureAuthor: Principal = { id: 'fixture-author', role: 'author', 
 export const fixtureReviewer: Principal = { id: 'fixture-reviewer', role: 'reviewer', projects: [fixtureProjectId], tokenSha256: 'b'.repeat(64) };
 
 export const scenarioNames = [
-  'empty', 'intent-drafted', 'evidence-partial', 'decision-reviewed', 'delivered', 'intent-revised',
+  'empty', 'intent-drafted', 'evidence-partial', 'decision-reviewed', 'delivered', 'intent-revised', 'assumption-contradicted',
 ] as const;
 export type ScenarioName = (typeof scenarioNames)[number];
 
@@ -85,32 +85,9 @@ export async function buildScenarios(): Promise<Scenario[]> {
     scopeRef: 'fixture-scope', coverage: 'reviewed', gaps: [],
   });
   await d.approve(snapshot, 'review_snapshot');
-  const experiment = await d.write('pmf', 'draft_experiment', {
-    hypothesis: 'Fixture participants complete the task', alternatives: ['Alternate flow'],
-    measure: { name: 'Completion', measure: 'Fixture count', baseline: null, threshold: 1, direction: 'at_least' },
-    method: 'Review fixture responses', evidenceStrategy: 'Count eligible responses', decisionIfUnsupported: 'Revisit the flow',
-  });
-  await d.approve(experiment, 'approve_experiment_plan');
-  const instrument = await d.write('survey', 'draft_instrument', {
-    studyId: 'survey-study', decision: intent.decision, segments: intent.audience,
-    questions: [{ id: 'question-1', wording: 'How did you complete the task?', objective: 'Task understanding', response: 'open', options: [] }],
-    sampling: { method: 'Synthetic sample', planned: 1, limitations: ['Fixture only'] },
-    consentPolicyRef: 'fixture-policy', retentionUntil: expiry,
-  });
-  await d.approve(instrument, 'approve_collection_protocol');
-  await d.consent(instrument, 'survey-consent');
-  await d.run('survey', 'register_evidence', {
-    id: 'E1', kind: 'survey', source: 'survey:fixture:survey', summary: 'Synthetic survey outcomes', confidence: 'low',
-  });
-  const survey = await d.write('survey', 'record_survey_readout', {
-    protocolId: instrument.id, studyId: 'survey-study', sourceRef: 'E1', total: 1, valid: 1, missing: 0,
-    consentRefs: ['survey-consent'], limitations: ['Fixture only'], findings: [finding],
-  });
-  await d.approve(survey, 'review_survey');
-  const pmf = await d.write('pmf', 'record_pmf_readout', {
-    hypothesisId: experiment.id, surveyReadoutId: survey.id, observed: 1, denominator: 1,
-    limitations: ['Fixture only'], interpretation: 'Synthetic signal',
-  });
+  const experiment = await approvedExperiment(d);
+  const survey = await reviewedSurvey(d);
+  const pmf = await pmfReadout(d, experiment, survey, 1);
   take('evidence-partial', 'Survey and PMF evidence are recorded. The PMF readout awaits review, and usability research has not started.', d);
   await d.approve(pmf, 'review_pmf_signals');
 
@@ -187,5 +164,52 @@ export async function buildScenarios(): Promise<Scenario[]> {
     replacement: { ...intent, decision: 'Choose a checkout flow for returning customers' },
   });
   take('intent-revised', 'The product intent was revised after delivery. Downstream work is stale.', d);
+
+  const contradicted = new Driver();
+  await contradicted.create();
+  await contradicted.approve(await contradicted.write('ideation', 'draft_research_intent', intent), 'agree_research_direction');
+  const hypothesis = await approvedExperiment(contradicted);
+  const signal = await pmfReadout(contradicted, hypothesis, await reviewedSurvey(contradicted), 0);
+  await contradicted.approve(signal, 'review_pmf_signals');
+  take('assumption-contradicted', 'A reviewed PMF signal misses the experiment threshold, so the assumption is contradicted.', contradicted);
   return scenarios;
+}
+
+/** A reviewed experiment whose measure needs at least one completion. */
+async function approvedExperiment(d: Driver): Promise<Artifact> {
+  const experiment = await d.write('pmf', 'draft_experiment', {
+    hypothesis: 'Fixture participants complete the task', alternatives: ['Alternate flow'],
+    measure: { name: 'Completion', measure: 'Fixture count', baseline: null, threshold: 1, direction: 'at_least' },
+    method: 'Review fixture responses', evidenceStrategy: 'Count eligible responses', decisionIfUnsupported: 'Revisit the flow',
+  });
+  await d.approve(experiment, 'approve_experiment_plan');
+  return experiment;
+}
+
+/** Instrument, consent, synthetic evidence E1 and a reviewed survey readout. */
+async function reviewedSurvey(d: Driver): Promise<Artifact> {
+  const instrument = await d.write('survey', 'draft_instrument', {
+    studyId: 'survey-study', decision: intent.decision, segments: intent.audience,
+    questions: [{ id: 'question-1', wording: 'How did you complete the task?', objective: 'Task understanding', response: 'open', options: [] }],
+    sampling: { method: 'Synthetic sample', planned: 1, limitations: ['Fixture only'] },
+    consentPolicyRef: 'fixture-policy', retentionUntil: expiry,
+  });
+  await d.approve(instrument, 'approve_collection_protocol');
+  await d.consent(instrument, 'survey-consent');
+  await d.run('survey', 'register_evidence', {
+    id: 'E1', kind: 'survey', source: 'survey:fixture:survey', summary: 'Synthetic survey outcomes', confidence: 'low',
+  });
+  const survey = await d.write('survey', 'record_survey_readout', {
+    protocolId: instrument.id, studyId: 'survey-study', sourceRef: 'E1', total: 1, valid: 1, missing: 0,
+    consentRefs: ['survey-consent'], limitations: ['Fixture only'], findings: [finding],
+  });
+  await d.approve(survey, 'review_survey');
+  return survey;
+}
+
+function pmfReadout(d: Driver, experiment: Artifact, survey: Artifact, observed: number): Promise<Artifact> {
+  return d.write('pmf', 'record_pmf_readout', {
+    hypothesisId: experiment.id, surveyReadoutId: survey.id, observed, denominator: 1,
+    limitations: ['Fixture only'], interpretation: 'Synthetic signal',
+  });
 }

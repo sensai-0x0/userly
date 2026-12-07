@@ -230,3 +230,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: BE-M03 to M06. Added bounded step context, grounded `explain`, `challenge` and `next_step` tasks through the existing `GenerationProvider` (deterministic by default), schema and citation checks, and `GET /impact/events`. Added `POST /impact/:step/intelligence`, which allows no operators and fixture projects only.
 - Observed on Node 24.7: `bun run test` passed 140. The strict and app typechecks passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86, and `contract:check` matched 33 paths.
 - Fake providers only. Live-model behaviour is unverified, and no provider SDK was added.
+
+## 2026-12-08 / Claude / v1.1 backend phase 5: relationships, evidence, propagation and delivery
+
+- Scope: BE-M01, M02 and M07 to M10. Added deterministic evidence assessment, including a real-gate contradiction scenario, typed relationships with cycle and dangling-input reporting, instance-level propagation with a governance preview, value-free change detection, and delivery records. All are read-only routes under `/impact`.
+- Observed on Node 24.7: `bun run test` passed 148. The strict and app typechecks and the contract export passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86.
+- One test failed first because its bearer token was shorter than the 16-character minimum. The test was fixed, and the product was unchanged.

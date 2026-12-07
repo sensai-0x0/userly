@@ -23,7 +23,7 @@
         "because": {
           "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
           "readiness": "Finished. Later steps can build on it.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -61,7 +61,7 @@
         "because": {
           "execution": "Every artifact on this step is recorded and every reviewable one is reviewed at its current digest.",
           "readiness": "Finished. Later steps can build on it.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "The PMF signal is not reviewed, current and usable yet.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -103,7 +103,7 @@
         "because": {
           "execution": "Some artifacts on this step are recorded and others are still open.",
           "readiness": "Needs a reviewed, current build receipt (Delivery).",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -244,7 +244,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "Needs a reviewed, current usability readout (Evidence).",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "No decision report is recorded.",
           "review": "No artifact is recorded.",
           "freshness": "Nothing recorded to judge.",
           "integration": "Recorded manually in Userly."
@@ -289,7 +289,7 @@
         "because": {
           "execution": "Some artifacts on this step are recorded and others are still open.",
           "readiness": "An author can record the next artifact now.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "No follow-up change implements a decision yet.",
           "review": "Reviewed at the current digest.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -376,7 +376,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "Development must reach \"handoff drafted\" before the build receipt can be recorded. Needs a reviewed, current pmf readout (Evidence). Needs a reviewed, current build receipt (Delivery). Needs a reviewed, current followup draft (Engineering change). Deployment must reach \"plan approved\" before the deployment receipt can be recorded.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "No artifact is recorded.",
           "freshness": "Nothing recorded to judge.",
           "integration": "Recorded manually in Userly."
@@ -455,7 +455,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "Needs a reviewed, current ux report (Product decision). No analytics source is connected, so outcomes cannot be measured here.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "No artifact is recorded.",
           "freshness": "Nothing recorded to judge.",
           "integration": "No analytics source is connected."

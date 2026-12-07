@@ -5,7 +5,9 @@ import {
   assistanceResponse, suggestionInput, phaseStatus, workflow, registeredEvidence,
 } from './contracts.ts';
 import { impactTrace, traceNode } from './impact.ts';
+import { deliveryResponse } from './impact-delivery.ts';
 import { impactEventsResponse } from './impact-events.ts';
+import { affectedResponse, changesResponse, relationshipsResponse } from './impact-graph.ts';
 import { intelligenceRequest, intelligenceResponse } from './impact-intelligence.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
 
@@ -114,6 +116,8 @@ export function httpContract() {
       evidence: z.toJSONSchema(registeredEvidence),
       impact: z.toJSONSchema(impactTrace), impactStep: z.toJSONSchema(impactStepResponse),
       impactIntelligence: z.toJSONSchema(intelligenceResponse), impactEvents: z.toJSONSchema(impactEventsResponse),
+      impactRelationships: z.toJSONSchema(relationshipsResponse), impactAffected: z.toJSONSchema(affectedResponse),
+      impactChanges: z.toJSONSchema(changesResponse), impactDelivery: z.toJSONSchema(deliveryResponse),
     },
     stages: stageHttpContract(),
   };

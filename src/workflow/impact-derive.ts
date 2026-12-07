@@ -1,7 +1,7 @@
 // Pure derivation of the Product Impact trace (impact-1) from one project. Reads saved artifacts,
 // reviews, phase states and consent at the caller's clock. Never writes and never infers: a state
 // without a record behind it is UNKNOWN, UNASSESSED or a blocker that names what is missing.
-import type { ArtifactData, ArtifactKind } from './artifacts.ts';
+import type { ArtifactKind } from './artifacts.ts';
 import {
   artifactWriter, producerOf, transitionsOf, workflow,
   type Artifact, type PhaseId, type PrincipalRole, type Project, type Transition,
@@ -11,6 +11,10 @@ import {
   impactContractVersion, stepDefinitions, stepOf, traceSteps,
   type ArtifactReference, type AvailableAction, type Blocker, type ImpactTrace, type TraceNode, type TraceStep,
 } from './impact.ts';
+import { assessSupport } from './impact-evidence.ts';
+import {
+  isActive, isApproved, kindLabel, latestActive, recordContext, reviewable, trusted, usability, type RecordContext,
+} from './impact-records.ts';
 import { upstreamOf } from './propagation.ts';
 
 export interface DeriveOptions {
@@ -19,50 +23,14 @@ export interface DeriveOptions {
   readonly role: PrincipalRole;
 }
 
-interface Context extends DeriveOptions {
-  readonly project: Project;
-  readonly byId: ReadonlyMap<string, Artifact>;
+interface Context extends RecordContext {
+  readonly role: PrincipalRole;
 }
-
-type Usability = 'ok' | 'stale' | 'unresolved' | 'consent';
-
-const kindLabel = (kind: ArtifactKind) => kind.replaceAll('_', ' ');
-const isActive = (artifact: Artifact) => artifact.supersededBy === undefined;
-const isApproved = (artifact: Artifact) => artifact.review?.digest === artifact.digest;
-
-function consentRefs(artifact: Artifact): readonly string[] {
-  if (artifact.kind === 'survey_readout' || artifact.kind === 'usability_readout') {
-    return (artifact.data as ArtifactData<'survey_readout' | 'usability_readout'>).consentRefs;
-  }
-  return [];
-}
-
-/** Mirrors the gate's `usable` check without throwing: superseded inputs, unresolved inputs, consent. */
-function usability(ctx: Context, artifact: Artifact, seen = new Set<string>()): Usability {
-  if (seen.has(artifact.id)) return 'ok';
-  seen.add(artifact.id);
-  if (!isActive(artifact)) return 'stale';
-  const now = Date.parse(ctx.now);
-  const consentOk = consentRefs(artifact).every((id) => {
-    const record = ctx.project.consents.find((item) => item.id === id);
-    return record !== undefined && !record.revoked && Date.parse(record.expiresAt) > now;
-  });
-  if (!consentOk) return 'consent';
-  for (const id of artifact.inputs) {
-    const source = ctx.byId.get(id);
-    if (!source) return 'unresolved';
-    const result = usability(ctx, source, seen);
-    if (result !== 'ok') return result;
-  }
-  return 'ok';
-}
-
-const activeOf = (ctx: Context, kind: ArtifactKind) => ctx.project.artifacts.filter((item) => item.kind === kind && isActive(item));
 
 /** A needed kind is met when its latest active artifact is reviewed at its digest and usable. */
 function needMet(ctx: Context, kind: ArtifactKind): boolean {
-  const latest = activeOf(ctx, kind).at(-1);
-  return latest !== undefined && isApproved(latest) && usability(ctx, latest) === 'ok';
+  const latest = latestActive(ctx, kind);
+  return latest !== undefined && trusted(ctx, latest);
 }
 
 const stateOf = (ctx: Context, kind: ArtifactKind) => ctx.project.phases[producerOf(kind)].state;
@@ -82,9 +50,6 @@ function currentTransitions(ctx: Context, step: TraceStep): Placed[] {
     .filter((transition) => transition.from === ctx.project.phases[phase].state)
     .map((transition) => ({ transition, phase })));
 }
-
-/** Whether `workflow-3` defines a reviewer transition for this kind. */
-const reviewable = (kind: ArtifactKind) => transitionsOf(producerOf(kind)).some((item) => item.role === 'reviewer' && item.artifact === kind);
 
 /** Settled: reviewed at its digest, or recorded when the workflow has no separate review for its kind. */
 const isSettled = (artifact: Artifact) => isApproved(artifact) || !reviewable(artifact.kind);
@@ -192,18 +157,6 @@ function executionOf(step: TraceStep, active: readonly Artifact[]): [ExecutionSt
   return ['ACTIVE', 'Some artifacts on this step are recorded and others are still open.'];
 }
 
-function evidenceSupportOf(ctx: Context, step: TraceStep, active: readonly Artifact[]): [TraceNode['evidenceSupport'], string] {
-  if (step !== 'evidence') return ['UNASSESSED', 'Evidence support for this step is not assessed yet.'];
-  if (!active.length) return ['UNSUPPORTED', 'No readouts are recorded.'];
-  const usable = active.filter((item) => isApproved(item) && usability(ctx, item) === 'ok');
-  const kinds: readonly ArtifactKind[] = stepDefinitions.evidence.kinds;
-  if (usable.length === active.length && kinds.every((kind) => usable.some((item) => item.kind === kind))) {
-    return ['SUPPORTED', 'Every readout is reviewed, current and backed by valid consent.'];
-  }
-  if (usable.length) return ['PARTIAL', usable.length + ' of ' + kinds.length + ' readout kinds are reviewed and usable.'];
-  return ['UNSUPPORTED', 'No readout is both reviewed and usable.'];
-}
-
 function deriveNode(ctx: Context, step: TraceStep): TraceNode {
   const definition = stepDefinitions[step];
   const kinds: readonly ArtifactKind[] = definition.kinds;
@@ -211,7 +164,7 @@ function deriveNode(ctx: Context, step: TraceStep): TraceNode {
   const active = all.filter(isActive);
   const references = active.map((item) => referenceOf(ctx, item));
   const [execution, executionBecause] = executionOf(step, active);
-  const [evidenceSupport, supportBecause] = evidenceSupportOf(ctx, step, active);
+  const [evidenceSupport, supportBecause] = assessSupport(ctx, step, active);
   const blockers = blockersOf(ctx, step, active, all.length - active.length);
   const current = currentTransitions(ctx, step).map(({ transition }) => transition);
   const writable = current.some((item) => item.role === 'author' && canProceed(ctx, item));
@@ -263,7 +216,7 @@ function recommend(ctx: Context, nodes: readonly TraceNode[]): ImpactTrace['reco
 }
 
 export function deriveTrace(project: Project, options: DeriveOptions): ImpactTrace {
-  const ctx: Context = { ...options, project, byId: new Map(project.artifacts.map((item) => [item.id, item])) };
+  const ctx: Context = { ...recordContext(project, options.now), role: options.role };
   const nodes = traceSteps.map((step) => deriveNode(ctx, step));
   const count = (test: (node: TraceNode) => boolean) => nodes.filter(test).length;
   return {

@@ -23,7 +23,7 @@
         "because": {
           "execution": "Some artifacts on this step are recorded and others are still open.",
           "readiness": "Waiting for an independent reviewer.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "An independent reviewer can review it now.",
           "freshness": "Built on current inputs.",
           "integration": "Recorded manually in Userly."
@@ -73,7 +73,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "An author can record the next artifact now.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "No hypothesis is recorded.",
           "review": "No artifact is recorded.",
           "freshness": "Built on inputs that were superseded.",
           "integration": "Recorded manually in Userly."
@@ -116,7 +116,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "An author can record the next artifact now.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "No artifact is recorded.",
           "freshness": "Built on inputs that were superseded.",
           "integration": "Recorded manually in Userly."
@@ -236,7 +236,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "Needs a reviewed, current survey readout (Evidence). Needs a reviewed, current usability readout (Evidence). Earlier work here was superseded by an upstream change. Redo it from the current inputs.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "No decision report is recorded.",
           "review": "No artifact is recorded.",
           "freshness": "Built on inputs that were superseded.",
           "integration": "Recorded manually in Userly."
@@ -295,7 +295,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "An author can record the next artifact now.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "No follow-up change implements a decision yet.",
           "review": "No artifact is recorded.",
           "freshness": "Built on inputs that were superseded.",
           "integration": "Recorded manually in Userly."
@@ -389,7 +389,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "Development must reach \"handoff drafted\" before the build receipt can be recorded. Needs a reviewed, current research intent (Product intent). Needs a reviewed, current pmf readout (Evidence). Needs a reviewed, current build receipt (Delivery). Needs a reviewed, current followup draft (Engineering change). Deployment must reach \"plan approved\" before the deployment receipt can be recorded. Earlier work here was superseded by an upstream change. Redo it from the current inputs.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "No artifact is recorded.",
           "freshness": "Built on inputs that were superseded.",
           "integration": "Recorded manually in Userly."
@@ -482,7 +482,7 @@
         "because": {
           "execution": "Nothing is recorded on this step yet.",
           "readiness": "Needs a reviewed, current ux report (Product decision). Earlier work here was superseded by an upstream change. Redo it from the current inputs. No analytics source is connected, so outcomes cannot be measured here.",
-          "evidenceSupport": "Evidence support for this step is not assessed yet.",
+          "evidenceSupport": "Plans and delivery records are not assessed against evidence.",
           "review": "No artifact is recorded.",
           "freshness": "Built on inputs that were superseded.",
           "integration": "No analytics source is connected."
