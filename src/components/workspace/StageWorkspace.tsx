@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { enabledLlmMode, type InstructionReceipt, type LlmCapabilities } from '@src/research/llm-client';
 import type { RuntimeSession } from '@src/research/runtime-client';
+import { requestModel } from '@src/llm/preference';
+import { useModelChoice } from '@src/llm/use-model-choice';
 import {
   approveStage, editSection, errorMessage, exportDocument, getActivity, getContext, getDocument, getDocumentRevision,
   getRun, newKey, provideInput, regenerateSection, resolveConflict, runStageCommand, StageApiError, startStage,
@@ -98,6 +100,9 @@ function StageContents({ view, workspace, session, draft, updateDraft, capabilit
 }) {
   const stage = view.stage;
   const runId = view.execution.state === 'ACTIVE' ? view.execution.runId : null;
+  // The Settings choice applies to new runs; omitted means the server's deployment default.
+  const { choice } = useModelChoice(session.userId);
+  const model = requestModel(choice);
   const [pending, setPending] = useState<ActionId | null>(null);
   const [actionError, setActionError] = useState('');
   const [documentAttempt, setDocumentAttempt] = useState(0);
@@ -151,7 +156,7 @@ function StageContents({ view, workspace, session, draft, updateDraft, capabilit
     const revision = view.execution.revision;
     try {
       if (action === 'start' || action === 'continue') {
-        await keyed('start:' + revision, (key) => startStage(session, stage, revision, key));
+        await keyed('start:' + revision, (key) => startStage(session, stage, revision, key, model));
       } else if (action === 'export') {
         download(session.projectId + '-' + stage + '.md', await exportDocument(session, stage));
       } else if (action === 'approve') {
@@ -198,7 +203,7 @@ function StageContents({ view, workspace, session, draft, updateDraft, capabilit
           }}
           loadRevision={(revision) => getDocumentRevision(session, stage, revision)}
           onRegenerate={async (section, revision) => {
-            await regenerateSection(session, stage, section, revision);
+            await regenerateSection(session, stage, section, revision, model);
             workspace.refresh();
           }}
           onResolve={async (keep) => {

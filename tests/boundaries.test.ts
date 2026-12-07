@@ -53,6 +53,13 @@ test('processing and ports depend on contracts, never on providers, the gateway 
   assert.deepEqual(violations(['server/processing'], /(^|\/)(stage-service|runner|http)\.ts$/), [], 'processing is pure');
 });
 
+test('the browser bundle needs no graph SDK and never references provider or trace credentials (RF-05)', () => {
+  assert.deepEqual(violations(['src'], /(langgraph|@langchain\/)/), []);
+  const credentialNames = /\b(ANTHROPIC_API_KEY|OPENAI_API_KEY|LANGSMITH_API_KEY|BIFROST_VIRTUAL_KEY|USERLY_PRINCIPALS)\b/;
+  const offenders = files('src').filter((path) => credentialNames.test(readFileSync(join(root, path), 'utf8')));
+  assert.deepEqual(offenders, []);
+});
+
 test('every boundary scan covers real files', () => {
   for (const dir of ['src', 'server', 'api/src', 'server/processing', 'server/ports']) {
     assert.ok(files(dir).length > 0, relative(root, join(root, dir)));
