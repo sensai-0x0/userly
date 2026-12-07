@@ -15,6 +15,14 @@ test('every browser stage and studio stage belongs to exactly one lifecycle step
   assert.deepEqual(lifecycleSteps.map((step) => step.label), ['Frame', 'Discover', 'Validate', 'Test', 'Build', 'Learn']);
 });
 
+test('every lifecycle step describes the phase in plain language', () => {
+  for (const step of lifecycleSteps) {
+    assert.ok(step.description.length >= 80, step.id + ' needs a useful description');
+    assert.ok(!step.description.includes('G0'), step.id + ' keeps gate identifiers out of the prose');
+  }
+  assert.equal(new Set(lifecycleSteps.map((step) => step.description)).size, lifecycleSteps.length);
+});
+
 test('an empty project is framing next and everything after waits', () => {
   const summary = lifecycleSummary(projectProgress(empty));
   assert.equal(summary[0].status, 'next');
