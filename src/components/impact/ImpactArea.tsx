@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@src/research/impact-motion';
 import {
   impactFixtureNames, impactFixturesEnabled, loadImpactFixture, type ImpactFixtureName,
 } from '@src/research/impact-client';
@@ -47,9 +49,9 @@ function RecordedTraceSection({ focusStep }: { focusStep?: TraceStep }) {
       return;
     }
     let current = true;
-    setLoad({ status: 'loading' });
+    setLoad((previous) => (previous.status === 'ready' ? previous : { status: 'loading' }));
     loadImpactFixture(fixture)
-      .then((value) => { if (current) setLoad({ status: 'ready', value }); })
+      .then((value) => { if (current) withViewTransition(() => flushSync(() => setLoad({ status: 'ready', value }))); })
       .catch((error: unknown) => { if (current) setLoad({ status: 'error', message: error instanceof Error ? error.message : 'The fixture could not be loaded.' }); });
     return () => { current = false; };
   }, [fixture]);

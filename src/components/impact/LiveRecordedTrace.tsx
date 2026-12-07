@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@src/research/impact-motion';
 import {
   getImpactStep, getImpactTrace, getRelationships, type ImpactStepDetail, type Relationships,
 } from '@src/research/impact-client';
@@ -35,7 +37,9 @@ export function LiveRecordedTrace({ session, focusStep }: { session: RuntimeSess
     const request = new AbortController();
     setLoad((previous) => (previous.status === 'ready' ? previous : { status: 'loading' }));
     getImpactTrace(session, request.signal).then(
-      (value) => { if (!request.signal.aborted) setLoad({ status: 'ready', value }); },
+      (value) => {
+        if (!request.signal.aborted) withViewTransition(() => flushSync(() => setLoad({ status: 'ready', value })));
+      },
       (error: unknown) => { if (!request.signal.aborted) setLoad({ status: 'error', message: errorMessage(error) }); },
     );
     return () => request.abort();

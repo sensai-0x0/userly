@@ -67,6 +67,7 @@ test('outcomes are recorded by hand against the reviewed target and read as asso
 
   const updated = step('Measured outcome').getByRole('region', { name: 'Outcome measurements' });
   await expect(updated).toContainText('The latest value misses the target.');
+  await expect(updated.getByRole('heading', { name: 'The latest value misses the target.' })).toBeFocused();
   await expect(updated).toContainText('Association, not cause');
   await expect(updated).toContainText('One measurement is not a trend.');
   await expect(updated.getByRole('link', { name: 'Plan what to revisit' })).toHaveAttribute('href', '#impact/propagate');

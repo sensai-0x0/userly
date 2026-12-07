@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { getDelivery, getOutcomes, recordOutcome, type DeliveryView, type OutcomesView } from '@src/research/impact-client';
 import { measurementFrom, nextIteration, outcomeHeadline, targetText, uncertainty, type MeasurementFields } from '@src/research/impact-outcome-view';
 import { kindLabel } from '@src/research/impact-view';
@@ -57,6 +57,11 @@ export function OutcomePanel({ session, revision, onRecorded }: { session: Runti
   // Measurements live outside the project body, so recording one does not change the project revision.
   const [reload, setReload] = useState(0);
   const load = useLoad<OutcomesView>((signal) => getOutcomes(session, signal), [session, revision, reload]);
+  // After recording, focus moves to the updated reading so keyboard and screen-reader users hear the result (FE-06).
+  const headline = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (reload > 0 && load.status === 'ready') headline.current?.focus();
+  }, [reload, load.status]);
   if (load.status === 'loading') return <p role="status" className="work-note">Loading outcomes…</p>;
   if (load.status === 'error') return <p className="recorded-reason">{load.message}</p>;
   if (load.status !== 'ready') return null;
@@ -65,7 +70,7 @@ export function OutcomePanel({ session, revision, onRecorded }: { session: Runti
   const limits = uncertainty(view);
   return (
     <section className="outcome-panel" aria-label="Outcome measurements">
-      <h4>{outcomeHeadline(view)}</h4>
+      <h4 ref={headline} tabIndex={-1}>{outcomeHeadline(view)}</h4>
       {view.target && <p>Target from the reviewed experiment: {targetText(view.target)}</p>}
       {view.measurements.length > 0 && (
         <ul aria-label="Recorded measurements">

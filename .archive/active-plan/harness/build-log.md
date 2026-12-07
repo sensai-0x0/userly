@@ -437,3 +437,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Folded the browser delivery stages into Engineering change. Added recorded delivery records to the Delivery step. Added an outcome panel with the target and baseline, recorded values, association-only claim, stated uncertainty and a link back into research, plus a validated manual entry form for fixture authors. The browser test API now wires the in-memory outcome store and an independent human reviewer credential.
 - Found by the browser test: the outcome panel did not reload after recording, because measurements do not change the project revision. Fixed with a local reload.
 - Observed on Node 24.7: `bun run test` passed 375. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 45 and skipped 1 opt-in case.
+
+## 2026-12-08 / Claude / v1.1 frontend FE-06: motion and interaction refinement
+
+- Added motion duration tokens and feature-detected View Transitions, skipped under reduced motion. Steps settle in once only when their recorded state or artifacts changed between responses. The previous trace stays visible while loading, and focus moves to the outcome reading after recording.
+- Observed on Node 24.7: `bun run test` passed 378. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 49 and skipped 1 opt-in case, including reduced motion, 390px with no overflow and a render-time check. `bun run build` passed: main bundle 376.41 kB, impact chunk 39.73 kB. One phone-width test first failed from a stale locator snapshot in the test itself, not the product.

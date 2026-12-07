@@ -3,6 +3,7 @@ import {
   actionLabel, connectorTo, executionLabels, freshnessLabels, integrationLabels, kindLabel, nodeDisplays, readinessLabels,
   reviewLabels, stepLabel, supportLabels, toneOf, traceSummary, type NodeDisplay,
 } from '@src/research/impact-view';
+import { changedSteps } from '@src/research/impact-motion';
 import { confirmedInvalidation, propagationLegend, relatedSteps, relationOf } from '@src/research/impact-propagation';
 import type { ImpactTrace, TraceNode, TraceStep } from '@src/workflow/impact';
 import { Icon } from '../ui/Icon';
@@ -30,6 +31,13 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, co
   const displays = nodeDisplays(trace);
   const [active, setActive] = useState<TraceStep | null>(null);
   const related = active ? relatedSteps(trace, active) : null;
+  // Steps whose recorded state changed since the previous response settle in once (FE-06).
+  const previous = useRef<ImpactTrace | null>(null);
+  const [changed, setChanged] = useState<ReadonlySet<TraceStep>>(new Set());
+  useEffect(() => {
+    setChanged(changedSteps(previous.current, trace));
+    previous.current = trace;
+  }, [trace]);
   const invalidation = confirmedInvalidation(trace);
   return (
     <section className="recorded-trace" aria-labelledby="recorded-trace-heading">
@@ -49,7 +57,7 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, co
           <RecordedNode key={node.step} trace={trace} node={node} display={displays.get(node.step) ?? 'compact'}
             connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail}
             artifactHref={artifactHref} commandHref={commandHref} relation={relationOf(related, node.step)}
-            current={active === node.step} onActivate={setActive} />
+            current={active === node.step} changed={changed.has(node.step)} onActivate={setActive} />
         ))}
       </ol>
     </section>
@@ -59,11 +67,11 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, co
 interface NodeProps {
   trace: ImpactTrace; node: TraceNode; display: NodeDisplay; connector: 'solid' | 'dashed'; focused: boolean;
   renderDetail?: (node: TraceNode) => ReactNode; artifactHref?: (id: string) => string; commandHref?: string;
-  relation?: 'upstream' | 'downstream' | 'both'; current: boolean; onActivate: (step: TraceStep | null) => void;
+  relation?: 'upstream' | 'downstream' | 'both'; current: boolean; changed: boolean; onActivate: (step: TraceStep | null) => void;
 }
 
 function RecordedNode({
-  trace, node, display, connector, focused, renderDetail, artifactHref, commandHref, relation, current, onActivate,
+  trace, node, display, connector, focused, renderDetail, artifactHref, commandHref, relation, current, changed, onActivate,
 }: NodeProps) {
   const feeds = trace.nodes.filter((item) => item.dependsOn.includes(node.step));
   const [expanded, setExpanded] = useState(focused);
@@ -78,7 +86,7 @@ function RecordedNode({
   }, [focused]);
   return (
     <li className="trace-link recorded-node" data-tone={tone.tone} data-display={display} data-connector={connector} id={'impact-step-' + node.step}
-      data-related={relation} data-current={current || undefined}
+      data-related={relation} data-current={current || undefined} data-changed={changed || undefined}
       onMouseEnter={() => onActivate(node.step)} onMouseLeave={() => onActivate(null)}
       onFocus={() => onActivate(node.step)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onActivate(null); }}>

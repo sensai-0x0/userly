@@ -207,12 +207,12 @@
 .trace-link[data-display="next"] .trace-body { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .trace-primary { justify-self: start; margin-top: 8px; }
 .trace-link[data-display="compact"] { padding-bottom: 6px; }
-.trace-link[data-display="compact"] .trace-body { padding: 6px 14px; transition: background-color .16s var(--ease-out); }
+.trace-link[data-display="compact"] .trace-body { padding: 6px 14px; transition: background-color var(--motion-quick) var(--ease-out); }
 .trace-link[data-display="compact"] .trace-body:hover { background: var(--hover-fill); }
 .trace-link[data-display="compact"] .trace-head h2 { font-size: var(--text-md); font-weight: 500; }
-.trace-link[data-display="compact"] .trace-detail-block:not([hidden]) { padding-top: 4px; animation: expand-in .18s var(--ease-out) both; }
+.trace-link[data-display="compact"] .trace-detail-block:not([hidden]) { padding-top: 4px; animation: expand-in var(--motion-base) var(--ease-out) both; }
 .trace-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
-.trace-toggle svg { color: var(--muted); transition: transform .16s var(--ease-out); }
+.trace-toggle svg { color: var(--muted); transition: transform var(--motion-quick) var(--ease-out); }
 .trace-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .delivery-note { color: var(--ink-2); font-size: var(--text-sm); }
 .delivery, .loop { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
