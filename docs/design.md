@@ -224,6 +224,9 @@ Three weights only: **400**, **500** and **600**. Page titles are display face a
 
 - **Four work areas** (Home, Studio, Knowledge, Product impact), then **Library** and **Settings** below a divider. An area with the next step shows a `next` glyph.
 - The **project switcher** is always visible, at every width. It lists the browser draft and the authoritative workflow project separately and never merges them.
+- The **sidebar floats**: an inset card 16px from the viewport edge, with its own scroll and a maximum height of the viewport. The content column starts after its rail, so the card never covers the page.
+- A close chevron in the brand row folds the sidebar. The slim edge handle at mid-left stays visible with a "Show navigation" tooltip, so the navigation can always be restored. A wide-screen choice is remembered; a narrow screen always starts with the drawer closed.
+- Busy views fold their secondary panels with `Panel` (`src/components/ui/Panel.tsx`): the heading is a button with `aria-expanded` and `aria-controls`, and the content collapses in place. Primary content starts open.
 - The top-bar "Next" pill is hidden where the page already leads with the next step (Home and the Studio workspace).
 - `.shell-main` receives focus on every route change. A skip link comes first.
 
@@ -263,7 +266,7 @@ MUST keep this pattern for new tools. Hide what isn't useful yet, and say when i
 | ≤1100px | Sidebar narrows to 228px |
 | ≤1080px | Studio becomes a single column (review M10) |
 | ≤900px | Focus row stacks, and phase links go to 3 columns |
-| ≤850px | Sidebar becomes a top bar with a menu toggle, and the nav becomes 2 columns, collapsed by default. Nav tooltips are suppressed. |
+| ≤850px | The floating sidebar becomes a drawer over a scrim, opened from the edge handle and closed with the brand-row chevron, Escape or the scrim. The nav becomes 2 columns and the drawer starts closed. |
 | ≤760px | Project map lanes stack vertically and edges are hidden |
 | ≤650px | Form fields go to one column, the search label and shortcut are hidden (icon only), and the header "Next" pill is hidden |
 | ≤420px | 14px page gutters, and the toast spans the full width |
@@ -631,7 +634,7 @@ Reuse the catalogue in `src/workflow/exceptions.ts`. Examples:
 ## 12. Implementation conventions for generated UI
 
 - **Stack:** React 19 and TypeScript, plain CSS with custom properties (no CSS-in-JS, Tailwind or component library), Vite, and Bun as the package manager.
-- **Styles:** one stylesheet per surface in `src/styles/` (`tokens`, `base`, `motion`, `shell`, `work`, `overview`, `map`, `studio`, `reference`, `runtime`). Add to the matching file, or create a new focused file and import it. Keep files under about 400 lines.
+- **Styles:** one stylesheet per surface in `src/styles/` (`tokens`, `base`, `motion`, `shell`, `work`, `panels`, `overview`, `map`, `studio`, `reference`, `runtime`). Add to the matching file, or create a new focused file and import it. Keep files under about 400 lines.
 - **Tokens only.** No raw hex, `px` radii or shadows outside `tokens.css`. If a value is missing, add a token.
 - **State-driven styling** through `data-*` attributes (`data-status`, `data-badge`, `data-tone`, `data-origin`, `data-direction`). Don't toggle ad-hoc class names.
 - **Pure view models:** put display mapping in pure, tested functions next to the components (see `view-model.ts`). Components hold only local UI state, such as drafts, pending flags and errors.

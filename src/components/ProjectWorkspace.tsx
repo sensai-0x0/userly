@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'rea
 import type { ApplyChange } from '@src/App';
 import { projectViews } from './WorkspaceNavigation';
 import { Icon } from './ui/Icon';
+import { Panel } from './ui/Panel';
 import { HelpTip } from './ui/Tooltip';
 import { StageStrip } from './StageStrip';
 import type { ProjectProgress } from '@src/research/progress';
@@ -104,11 +105,9 @@ function RepositoryPanel({ state, apply }: { state: Workspace; apply: ApplyChang
       </section>
 
       {snapshot && (
-        <section className="work-card" aria-labelledby="inventory-heading">
-          <div className="work-heading">
-            <div><h2 id="inventory-heading">File inventory</h2><p><strong>{snapshot.repository}</strong> · <code>{snapshot.commit}</code> · {snapshot.source === 'fixture' ? 'Synthetic fixture' : 'Pinned metadata'}</p></div>
-            <span className="work-badge">{entries.length} files</span>
-          </div>
+        <Panel className="work-card" headingId="inventory-heading" title="File inventory"
+          detail={<><strong>{snapshot.repository}</strong> · <code>{snapshot.commit}</code> · {snapshot.source === 'fixture' ? 'Synthetic fixture' : 'Pinned metadata'}</>}
+          aside={<span className="work-badge">{entries.length} files</span>}>
           <div className="work-content">
             {snapshot.truncated && <p className="work-note">Partial inventory. The source or workspace file limit was reached.</p>}
             <div className="inventory-filters">
@@ -134,17 +133,18 @@ function RepositoryPanel({ state, apply }: { state: Workspace; apply: ApplyChang
             </ul>
             {!state.journey && <p className="work-note">Save the web journey in Research intake to link a file.</p>}
           </div>
-        </section>
+        </Panel>
       )}
 
-      {state.snapshots.length > 0 && <section className="work-card" aria-labelledby="revision-heading">
-        <div className="work-heading"><h2 id="revision-heading">Revision history</h2></div>
-        <ul className="work-content data-list">{[...state.snapshots].reverse().map((item) => (
-          <li key={item.id}><strong>{item.repository} · <code>{item.commit.slice(0, 12)}</code></strong><span>
-            {item.id === state.activeSnapshotId ? 'Current' : 'Previous'} · {item.source === 'fixture' ? 'Synthetic fixture' : 'Pinned metadata'} · {item.files.length} files
-          </span></li>
-        ))}</ul>
-      </section>}
+      {state.snapshots.length > 0 && (
+        <Panel className="work-card" headingId="revision-heading" title="Revision history">
+          <ul className="work-content data-list">{[...state.snapshots].reverse().map((item) => (
+            <li key={item.id}><strong>{item.repository} · <code>{item.commit.slice(0, 12)}</code></strong><span>
+              {item.id === state.activeSnapshotId ? 'Current' : 'Previous'} · {item.source === 'fixture' ? 'Synthetic fixture' : 'Pinned metadata'} · {item.files.length} files
+            </span></li>
+          ))}</ul>
+        </Panel>
+      )}
     </>
   );
 }

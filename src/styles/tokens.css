@@ -65,6 +65,7 @@
   /* Overlay layers, lowest to highest. */
   --z-raised: 2;
   --z-sticky: 4;
+  --z-rail: 5;
   --z-tooltip: 6;
   --z-toast: 8;
   --z-skip: 9;

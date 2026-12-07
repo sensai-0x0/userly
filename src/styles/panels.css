@@ -1,0 +1,41 @@
+/* Collapsible panels: a heading button folds one vertical section in place. */
+.panel { min-width: 0; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.panel-heading { min-width: 0; }
+.panel-title { font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.panel-toggle {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+.panel-toggle > svg { margin-top: 3px; color: var(--muted); transition: transform .18s var(--ease-out); }
+.panel[data-open] .panel-toggle > svg { transform: rotate(90deg); }
+.panel-toggle:hover { color: var(--accent-strong); }
+.panel-toggle:hover > svg { color: var(--accent); }
+.panel-detail { margin-top: 2px; color: var(--muted); font-size: var(--text-sm); }
+.panel-aside { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.panel-body:not([hidden]) { animation: expand-in .22s var(--ease-out) both; }
+
+/* A folded work card: the heading is the whole card, so no rule under it. */
+.work-card.panel { display: block; }
+.work-card.panel > .panel-head { padding: 16px clamp(16px, 3vw, 24px); }
+.work-card.panel[data-open] > .panel-head { border-bottom: 1px solid var(--line); }
+.work-card.panel > .panel-body { padding: 0; }
+.work-card.panel .panel-toggle { min-height: 0; padding: 0; border: 0; border-radius: 0; color: inherit; background: none; font-size: inherit; font-weight: inherit; }
+.work-card.panel .panel-toggle:hover:not(:disabled) { border-color: transparent; background: none; }
+.work-card.panel .panel-detail { max-width: 70ch; }
+
+/* A note or error that was a direct child of the card keeps its edge spacing. */
+.work-card.panel .panel-body > .work-note,
+.work-card.panel .panel-body > .work-error { margin-inline: clamp(16px, 3vw, 24px); margin-bottom: 16px; }
+
+/* Panels that previously spaced their children directly now space them inside the body. */
+.understanding .panel-head { align-items: center; }
+.understanding .panel-body { display: grid; align-content: start; gap: 8px; }
+.delivery .panel-body, .loop .panel-body { display: grid; gap: 10px; }
