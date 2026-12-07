@@ -23,6 +23,13 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | U6 Intelligence map | Done | `27577a6` | this file |
 | U7 Insights and engineering feedback loop | Done | `5154dd9` | this file |
 | U8 Evaluate and release | Done | see git log | [release notes](userly-unified/release-notes.md) |
+| v1.1 FE-00 Independent experience improvements | Done | see git log | [fe-phase-00](../../plans/design-2.0/frontend/fe-phase-00.md) |
+
+## v1.1 Product Impact frontend (design 2.0)
+
+**After FE-00.** The Product impact trace leads with the one link that can move next. It is marked *Up next* and carries the page's only primary action (*Frame product intent* on an empty study). Pending links after it fold to one line showing their status, and they open in place through a button with `aria-expanded`. Recorded links (supported, proposed) stay open, and so does an unsupported link before the next step, because it explains what nothing can rest on yet. The heading line says *Start by establishing what your product needs to achieve* until intent is framed. Engineering delivery says what is not connected once, in a shared note, instead of on every stage. The rules live in `src/research/trace-view.ts` (`tests/trace-view.test.ts`), and `trace.ts` still decides every status. No new backend assumption: the view still reads the browser study. Live `impact-1` integration is FE-01 and FE-02.
+
+**Verification at FE-00.** 359 unit tests and both typechecks passed. The browser suite passed 39 with 1 opt-in skip, including the extended `product-impact.spec.ts`: Up next, a single primary action, compact rows opened by click and by keyboard, the shared delivery note, and axe. The running app was inspected at 1280px and 390px. No captures were committed.
 
 ## Current state (after U8: release candidate)
 

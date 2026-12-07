@@ -23,7 +23,21 @@ test('product impact traces intent to outcome and marks unsupported links', asyn
   await expect(link('Evidence')).toContainText('Unsupported: no source');
   await expect(link('Engineering change')).toContainText('Delivery issue drafted');
   await expect(link('Measured outcome')).toContainText('Not recorded');
-  await expect(link('Measured outcome')).toContainText('only a controlled comparison shows cause');
+
+  // FE-00: one link is up next with the page's only primary action; pending links fold and open in place.
+  await expect(link('Assumptions')).toContainText('Up next');
+  await expect(page.locator('#workspace-content .trace .button-primary')).toHaveCount(1);
+  const outcome = trace.getByRole('button', { name: 'Measured outcome' });
+  await expect(outcome).toHaveAttribute('aria-expanded', 'false');
+  await expect(link('Measured outcome').getByText(/only a controlled comparison shows cause/)).toBeHidden();
+  await outcome.click();
+  await expect(outcome).toHaveAttribute('aria-expanded', 'true');
+  await expect(link('Measured outcome').getByText(/only a controlled comparison shows cause/)).toBeVisible();
+  const decision = trace.getByRole('button', { name: 'Product decision' });
+  await decision.focus();
+  await page.keyboard.press('Enter');
+  await expect(decision).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('region', { name: 'Engineering delivery' })).toContainText('not connected');
 
   const delivery = page.getByRole('region', { name: 'Engineering delivery' });
   await expect(delivery.getByRole('listitem').first()).toContainText('Reached');
