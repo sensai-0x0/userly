@@ -251,3 +251,30 @@ test('server transcription is offered only when configured, and validates what i
   await on.upload('audio/webm', new Uint8Array([1]), 403, reviewer.token);
   assert.deepEqual((await on.view()).turns, [], 'transcribing records nothing until the words are sent');
 });
+
+test('review fixes: long answers, repeated changes, the seen race and long histories', async (t) => {
+  const h = await harness(t, { turnsPerMinute: 10_000 });
+  await h.turn({ stage: 'ideation', intent: 'open' });
+  const long = await h.turn({ stage: 'ideation', intent: 'answer', text: 'x'.repeat(5_000) }) as Turn;
+  assert.equal(long.agent.patches[0].outcome, 'written', 'an answer over the context limit is kept, not a 500');
+  assert.ok(((await h.context()).find(({ key }) => key === 'problem')?.value.length ?? 0) <= 4_000);
+
+  await h.turn({ stage: 'ideation', intent: 'answer', text: 'Market: Small SaaS teams' });
+  await h.turn({ stage: 'pmf', intent: 'answer', text: 'Market: Design agencies' });
+  const again = await h.turn({ stage: 'pmf', intent: 'answer', text: 'Market: Design agencies' }) as Turn;
+  assert.deepEqual(again.agent.patches.map(({ outcome }) => outcome), ['proposed']);
+  assert.deepEqual(again.proposals, [], 'restating a pending change does not create a second proposal');
+  const [pending] = (await h.view()).proposals;
+  assert.equal((await h.view()).proposals.length, 1);
+
+  await h.act(pending.id, 'seen', 1);
+  const accepted = await h.act(pending.id, 'accept', 1) as Awaited<ReturnType<typeof proposalActionResponse.parse>>;
+  assert.equal(accepted.proposal.status, 'accepted', 'a seen-only change never blocks the decision the person just made');
+
+  await h.turn({ stage: 'ideation', intent: 'skip' });
+  for (let index = 0; index < 110; index += 1) await h.turn({ stage: 'discovery', intent: 'skip' });
+  const view = await h.view();
+  assert.ok(view.turns.some(({ stage }) => stage === 'ideation'), 'older phases keep their transcript after 200+ turns');
+  const back = await h.turn({ stage: 'ideation', intent: 'skip' }) as Turn;
+  assert.notEqual(back.agent.asks, 'audience', 'a key skipped long ago is still remembered as skipped');
+});

@@ -28,7 +28,10 @@ export interface Voice {
   readonly support: VoiceSupport;
   readonly state: ReturnType<typeof speechReducer>;
   start(): void;
+  /** Finish listening and keep the words for review. */
   stop(): void;
+  /** Stop at once and discard anything still on its way (used when the answer is sent). */
+  cancel(): void;
   reset(): void;
 }
 
@@ -41,27 +44,36 @@ export function useVoice(session: RuntimeSession, serverTranscription: boolean):
   const recognition = useRef<Recognition | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
+  /** Bumped on every start, cancel and unmount; results from an older generation are ignored. */
+  const generation = useRef(0);
 
   const release = useCallback(() => {
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
   }, []);
 
-  useEffect(() => () => {
+  const halt = useCallback(() => {
+    generation.current += 1;
     recognition.current?.abort();
+    recognition.current = null;
     if (recorder.current?.state === 'recording') recorder.current.stop();
+    recorder.current = null;
     release();
   }, [release]);
 
-  const startBrowser = useCallback(() => {
+  useEffect(() => halt, [halt]);
+
+  const startBrowser = useCallback((run: number) => {
     const Constructor = recognitionConstructor();
     if (!Constructor) return;
     const instance = new Constructor();
+    const current = () => generation.current === run;
     instance.lang = navigator.language || 'en';
     instance.continuous = true;
     instance.interimResults = true;
-    instance.onstart = () => dispatch({ type: 'listening' });
+    instance.onstart = () => { if (current()) dispatch({ type: 'listening' }); };
     instance.onresult = (event) => {
+      if (!current()) return;
       let final = '';
       let interim = '';
       for (const result of Array.from(event.results)) {
@@ -70,29 +82,44 @@ export function useVoice(session: RuntimeSession, serverTranscription: boolean):
       }
       dispatch({ type: 'heard', final, interim });
     };
-    instance.onerror = (event) => { if (event.error !== 'aborted') dispatch({ type: 'failed', message: speechErrorMessage(event.error) }); };
-    instance.onend = () => { recognition.current = null; dispatch({ type: 'stop' }); };
+    instance.onerror = (event) => {
+      if (current() && event.error !== 'aborted') dispatch({ type: 'failed', message: speechErrorMessage(event.error) });
+    };
+    instance.onend = () => {
+      if (!current()) return;
+      recognition.current = null;
+      dispatch({ type: 'stop' });
+    };
     recognition.current = instance;
     instance.start();
   }, []);
 
-  const startServer = useCallback(async () => {
+  const startServer = useCallback(async (run: number) => {
+    const current = () => generation.current === run;
+    let media: MediaStream;
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      media = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
-      dispatch({ type: 'failed', message: speechErrorMessage(error instanceof DOMException ? error.name : 'unknown') });
+      if (current()) dispatch({ type: 'failed', message: speechErrorMessage(error instanceof DOMException ? error.name : 'unknown') });
       return;
     }
+    // Cancelled, stopped or unmounted while the permission prompt was open: close the microphone.
+    if (!current()) {
+      media.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    stream.current = media;
     const chunks: Blob[] = [];
-    const instance = new MediaRecorder(stream.current);
+    const instance = new MediaRecorder(media);
     instance.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
     instance.onstop = () => {
       release();
+      if (!current()) return;
       recorder.current = null;
       dispatch({ type: 'transcribing' });
       transcribeAudio(session, new Blob(chunks, { type: instance.mimeType || 'audio/webm' }), navigator.language)
-        .then((text) => dispatch({ type: 'transcribed', text }),
-          (error: unknown) => dispatch({ type: 'failed', message: error instanceof Error ? error.message : speechErrorMessage('unknown') }));
+        .then((text) => { if (current()) dispatch({ type: 'transcribed', text }); },
+          (error: unknown) => { if (current()) dispatch({ type: 'failed', message: error instanceof Error ? error.message : speechErrorMessage('unknown') }); });
     };
     recorder.current = instance;
     instance.start();
@@ -101,16 +128,29 @@ export function useVoice(session: RuntimeSession, serverTranscription: boolean):
 
   const start = useCallback(() => {
     if (support === 'none') return;
+    halt();
+    const run = generation.current;
     dispatch({ type: 'start' });
-    if (support === 'browser') startBrowser();
-    else void startServer();
-  }, [support, startBrowser, startServer]);
+    if (support === 'browser') startBrowser(run);
+    else void startServer(run);
+  }, [support, halt, startBrowser, startServer]);
 
   const stop = useCallback(() => {
+    // Stop before the microphone opened counts as cancel: nothing was heard yet.
+    if (!recognition.current && !recorder.current) {
+      halt();
+      dispatch({ type: 'reset' });
+      return;
+    }
     recognition.current?.stop();
     if (recorder.current?.state === 'recording') recorder.current.stop();
-  }, []);
+  }, [halt]);
+
+  const cancel = useCallback(() => {
+    halt();
+    dispatch({ type: 'reset' });
+  }, [halt]);
 
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
-  return { support, state, start, stop, reset };
+  return { support, state, start, stop, cancel, reset };
 }

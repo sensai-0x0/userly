@@ -12,6 +12,8 @@ import { projectPath, type RuntimeSession } from './runtime-client';
 import { newKey, requestApi, StageApiError } from './stage-client';
 
 const interviewPath = (session: RuntimeSession) => projectPath(session) + '/interview';
+/** Longer than the server's whole interviewer budget (25 s), so a slow reply is never shown as a failure. */
+export const turnTimeoutMs = 40_000;
 
 export function getInterview(session: RuntimeSession, signal?: AbortSignal): Promise<InterviewView> {
   return requestApi(interviewPath(session), interviewView, { token: session.token, signal });
@@ -26,7 +28,8 @@ export interface TurnRequest {
 
 export function sendTurn(session: RuntimeSession, turn: TurnRequest, key = newKey('turn')): Promise<InterviewTurnResponse> {
   return requestApi(interviewPath(session) + '/turns', interviewTurnResponse, {
-    token: session.token, body: { key, stage: turn.stage, intent: turn.intent, text: turn.text ?? '', inputMode: turn.inputMode ?? 'typed' },
+    token: session.token, timeoutMs: turnTimeoutMs,
+    body: { key, stage: turn.stage, intent: turn.intent, text: turn.text ?? '', inputMode: turn.inputMode ?? 'typed' },
   });
 }
 

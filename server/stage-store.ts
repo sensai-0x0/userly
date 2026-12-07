@@ -37,8 +37,8 @@ export interface StageStore {
   listContext(projectId: string): Promise<ContextItem[]>;
   approvedRevision(projectId: string, stage: LifecycleStage): Promise<number | null>;
   findCommand(projectId: string, key: string): Promise<StoredCommand | null>;
-  /** The newest `limit` interview turns, oldest first. */
-  listTurns(projectId: string, limit: number): Promise<InterviewTurn[]>;
+  /** The newest `limit` interview turns, oldest first, optionally for one stage. */
+  listTurns(projectId: string, limit: number, stage?: LifecycleStage): Promise<InterviewTurn[]>;
   /** Every interview proposal version, oldest first. */
   listProposals(projectId: string): Promise<InterviewProposal[]>;
   apply(projectId: string, batch: StageBatch): Promise<void>;
@@ -106,8 +106,8 @@ export class MemoryStageStore implements StageStore {
     return command ? structuredClone(command) : null;
   }
 
-  async listTurns(projectId: string, limit: number) {
-    return structuredClone(this.#turns.filter((item) => item.projectId === projectId).slice(-limit));
+  async listTurns(projectId: string, limit: number, stage?: LifecycleStage) {
+    return structuredClone(this.#turns.filter((item) => item.projectId === projectId && (!stage || item.stage === stage)).slice(-limit));
   }
 
   async listProposals(projectId: string) {

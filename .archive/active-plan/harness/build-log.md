@@ -234,3 +234,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Owner decision: a picker and capture map with no live calls. No `api/` adapters, external requests or writes were added. The scope is a pure catalogue and draft builder (`src/research/integrations.ts`), the `ConnectTools` step, and a *Connect tools* rail stop.
 - Observed results on Node 24.7: `bun run test` passed 165. Playwright (Chrome, ports 4385/4386) passed 35 and skipped 1, including the connect journey, which asserts that no external request is made. The strict backend typecheck passed.
+
+## 2026-12-08 / Claude / Agent interview: review fixes, dotenv, live check
+
+- An independent review found 10 issues, and all were confirmed and fixed with regression tests: long-answer 500, client timeout shorter than the server budget plus key reuse on retry, late speech refilling the composer, the microphone left on after the permission prompt, per-phase turn windows, duplicate proposals, the seen/accept race, provider name length, explicit opt-in for external assistance and transcription, and in-place mutation. See the plan's *Review fixes* section.
+- `.env` is now loaded with dotenv (`server/env.ts`, imported first; no override; quiet; `USERLY_ENV_FILE`).
+- Observed results on Node 24.7: `bun run test` passed 166. Playwright (Chrome, ports 4385/4386) passed 36 and skipped 1. The strict backend typecheck passed. A live smoke test of two `claude-sonnet-5-5` turns returned valid structured replies in about 3 s each. The key came from `.env` and was never printed.

@@ -27,6 +27,13 @@ export const catalogueKey = contextKey.refine(isContextKey, 'Unknown context key
 export const maxTurnText = 8_000;
 export const maxSuggestions = 4;
 export const maxPatches = 12;
+/** A context value's limit (context.ts). Longer answers are kept, trimmed to fit, never rejected. */
+export const maxPatchValue = 4_000;
+
+export function clampValue(value: string): string {
+  const trimmed = value.trim();
+  return trimmed.length > maxPatchValue ? trimmed.slice(0, maxPatchValue - 1) + '…' : trimmed;
+}
 
 /** What an interviewer (model or scripted) may return. Untrusted until it parses. */
 export const agentReply = z.strictObject({
@@ -35,7 +42,7 @@ export const agentReply = z.strictObject({
   suggestions: z.array(z.string().trim().min(1).max(200)).max(maxSuggestions),
   patches: z.array(z.strictObject({
     key: catalogueKey,
-    value: z.string().trim().min(1).max(4_000),
+    value: z.string().trim().min(1).max(maxPatchValue),
     classification: interviewClassification,
     reason: z.string().trim().min(1).max(500).optional(),
   })).max(maxPatches),

@@ -1,3 +1,5 @@
+// Must stay first: loads .env before any module reads configuration.
+import './env.ts';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

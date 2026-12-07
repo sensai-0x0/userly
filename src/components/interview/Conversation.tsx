@@ -80,14 +80,15 @@ export function Conversation({ view, stage, sending, error, onSend, onOpen, voic
   }, [transcript]);
 
   async function submit(intent: InterviewIntent, text: string, inputMode: InputMode) {
-    if (busy) return;
-    if (recording) voice.stop();
+    if (busy || speechStatus === 'transcribing') return;
+    // Whatever is in the box is what gets sent; late speech results must not refill it afterwards.
+    if (recording) voice.cancel();
     const composed = intent === 'answer' && inputMode !== 'chip';
     if (composed) setDraft('');
     const ok = await onSend(intent, text, inputMode);
     // A failed send gives the words back, so nothing the person wrote or said is lost.
     if (!ok && composed) setDraft(text);
-    if (ok && composed) { setSpoken(false); voice.reset(); }
+    if (ok && composed) setSpoken(false);
     input.current?.focus();
   }
 
@@ -158,7 +159,7 @@ export function Conversation({ view, stage, sending, error, onSend, onOpen, voic
               <Icon name={recording ? 'stop' : 'mic'} size={17} />
             </button>
           )}
-          <button type="submit" className="composer-send" disabled={busy || !draft.trim()} aria-label="Send answer">
+          <button type="submit" className="composer-send" disabled={busy || speechStatus === 'transcribing' || !draft.trim()} aria-label="Send answer">
             <Icon name="arrow" size={17} />
           </button>
         </form>

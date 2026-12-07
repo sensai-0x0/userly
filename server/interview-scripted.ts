@@ -3,7 +3,7 @@
 // user said them, labelled lines ("Audience: …") fill several topics at once, and "Suggest for me"
 // records an explicit assumption.
 import { isContextKey, labelOf, type ContextKeyName } from '../src/workflow/context-keys.ts';
-import { isEarlierStage, keyOwner, promptFor, stageKeys, type AgentReply } from '../src/workflow/interview.ts';
+import { clampValue, isEarlierStage, keyOwner, promptFor, stageKeys, type AgentReply } from '../src/workflow/interview.ts';
 import { lifecycleStages, stageDefinitions } from '../src/workflow/lifecycle.ts';
 import { suggestionsFor } from './interview-suggestions.ts';
 import type { Interviewer, InterviewerInput } from './interviewer.ts';
@@ -30,7 +30,7 @@ export function parseBrainDump(text: string): { labelled: Patch[]; rest: string 
   for (const line of text.split(/\r?\n/)) {
     const match = labelLine.exec(line);
     const key = match ? keyForLabel(match[1]) : null;
-    if (match && key) labelled.push({ key, value: match[2], classification: 'user_fact' });
+    if (match && key) labelled.push({ key, value: clampValue(match[2]), classification: 'user_fact' });
     else if (line.trim()) rest.push(line.trim());
   }
   return { labelled, rest: rest.join('\n') };
@@ -39,7 +39,7 @@ export function parseBrainDump(text: string): { labelled: Patch[]; rest: string 
 function answerPatches(input: InterviewerInput): Patch[] {
   const { labelled, rest } = parseBrainDump(input.text);
   const restPatch = rest && input.asked && !labelled.some(({ key }) => key === input.asked)
-    ? [{ key: input.asked, value: rest, classification: 'user_fact' as const }] : [];
+    ? [{ key: input.asked, value: clampValue(rest), classification: 'user_fact' as const }] : [];
   return [...restPatch, ...labelled];
 }
 

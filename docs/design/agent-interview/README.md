@@ -124,6 +124,23 @@ useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
 - No tool is connected and nothing is sent. Every card says *Not connected*, every draft says so, and the browser test asserts that no external request is made. `src/research/integrations.ts` is pure.
 - Next, when authorised: read adapters for GitHub and Linear beside Notion in the `api/` provider registry (ADR 0004 places them there), connection status from `api/` integration health, and per-write approval records before any draft is sent.
 
+## Review fixes and live check (2026-12-08)
+
+An independent review of the branch found ten issues. All ten were confirmed and fixed with regression tests:
+
+- **Long answers.** An answer over 4,000 characters returned a 500. Patch values are now trimmed to the context limit (`clampValue`), and the scripted reply uses `safeParse` with a typed error.
+- **Slow replies.** A slow model reply showed as a failure, and a retry could record the answer twice. The browser now waits 40 s, past the server's whole 25 s interviewer budget (model client 12 s with one retry), and a retried send reuses its idempotency key.
+- **Late speech.** Spoken words could refill the box after a send. Each voice session now has a generation: sending cancels it and late results are ignored. *Send* is disabled while transcribing.
+- **Microphone left on.** Cancelling, or leaving the view, during the microphone permission prompt left the microphone on. It is now closed when permission arrives late.
+- **Long projects.** Past 200 turns, earlier phases lost their transcript and skips. Turns now load per phase: 120 shown per phase, and 400 read to rebuild asked and skipped state.
+- **Repeated changes.** Restating a pending change created a second, identical proposal. It no longer does.
+- **The seen race.** A background *seen* update could block an immediate *Accept update*. A seen-only version change no longer conflicts with a decision.
+- **Long model names.** A long model name could make stored turns unreadable. The provider name is truncated to fit.
+- **External assistance.** Claude and Deepgram are now explicit opt-ins (`USERLY_INTERVIEW_PROVIDER`, `USERLY_TRANSCRIPTION_PROVIDER`), so a key present for another purpose never sends content out, in line with AGENTS.md and `develop`'s disabled-by-default LLM mode.
+- **Immutability.** Two in-place updates (a Set and a counter) were replaced with new values.
+
+**Live check.** With the key loaded from `.env` through dotenv, two real turns ran on `claude-sonnet-5-5`. Both replies validated, in about 3.6 s and 3.0 s. The opening turn asked for the problem with four tailored suggestions. A three-topic brain dump was split into Problem, Audience and Objectives, and the reply ended with a gentle challenge. A prompt-tuning note: the model sometimes re-asks a just-settled key to probe deeper. Deepgram remains unverified.
+
 ## Risks and open items
 
 - **Dependency approval.** This plan approves `@anthropic-ai/sdk`, and `plans/STATE.md` will record that approval.

@@ -124,6 +124,21 @@ test('interview: talk instead of typing, review the words, then send them as a s
   await expect(answer).toHaveValue('');
 });
 
+test('interview: sending while still listening never brings the spoken words back afterwards', async ({ page }) => {
+  await page.addInitScript(fakeSpeech);
+  await startProject(page, 'interview-voice-late');
+  const log = page.getByRole('log', { name: 'Ideation conversation' });
+  await expect(log).toContainText('What problem does it solve');
+  const answer = page.getByLabel('Your answer');
+  await page.getByRole('button', { name: 'Talk instead of typing' }).click();
+  await expect(answer).toHaveValue('teams lose');
+  await answer.press('Enter');
+  await expect(log.getByText('Noted: Problem', { exact: true })).toBeVisible();
+  await page.waitForTimeout(400); // the fake engine still fires its final result after the send
+  await expect(answer).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Talk instead of typing' })).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('interview: without any voice path the microphone is not offered', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'SpeechRecognition', { value: undefined, configurable: true });

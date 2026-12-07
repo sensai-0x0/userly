@@ -62,10 +62,10 @@ export interface TranscriptionEnvironment {
   readonly USERLY_TRANSCRIPTION_MODEL?: string;
 }
 
-/** Deepgram when its key is set (or named explicitly); null keeps voice on-device only. */
+/** Deepgram only when named explicitly and keyed; otherwise voice stays on-device only. */
 export function transcriberFromEnvironment(environment: TranscriptionEnvironment): Transcriber | null {
   const apiKey = environment.DEEPGRAM_API_KEY?.trim();
-  const name = environment.USERLY_TRANSCRIPTION_PROVIDER?.trim() || (apiKey ? 'deepgram' : 'none');
+  const name = environment.USERLY_TRANSCRIPTION_PROVIDER?.trim() || 'none';
   if (name === 'none') return null;
   if (name !== 'deepgram') throw new Error('USERLY_TRANSCRIPTION_PROVIDER "' + name + '" is not available in this build.');
   if (!apiKey) throw new Error('USERLY_TRANSCRIPTION_PROVIDER is deepgram but DEEPGRAM_API_KEY is not set.');

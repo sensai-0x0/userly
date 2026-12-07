@@ -4,7 +4,7 @@ import {
   initialInterviewUi, interviewUiReducer, needsOpening, railItems, unseenFor, type InterviewUi,
 } from '@src/research/interview';
 import type { RuntimeSession } from '@src/research/runtime-client';
-import { errorMessage } from '@src/research/stage-client';
+import { errorMessage, newKey } from '@src/research/stage-client';
 import type { InputMode, InterviewIntent, InterviewProposal, InterviewView as View } from '@src/workflow/interview';
 import { lifecycleStage, type LifecycleStage } from '@src/workflow/lifecycle';
 import { Icon } from '../ui/Icon';
@@ -60,13 +60,20 @@ function ConnectedInterview({ session, section, onDisconnect }: { session: Runti
     return () => request.abort();
   }, [load]);
 
+  // A retry of the same failed answer reuses its idempotency key, so if the first attempt did reach
+  // the server, the retry replays it instead of recording the answer twice.
+  const retry = useRef<{ fingerprint: string; key: string } | null>(null);
   const send = useCallback(async (intent: InterviewIntent, text: string, inputMode: InputMode) => {
     dispatch({ type: 'sending', stage, text, intent, inputMode });
+    const fingerprint = JSON.stringify([stage, intent, text, inputMode]);
+    const key = retry.current?.fingerprint === fingerprint ? retry.current.key : newKey('turn');
     try {
-      dispatch({ type: 'replied', response: await sendTurn(session, { stage, intent, text, inputMode }) });
+      dispatch({ type: 'replied', response: await sendTurn(session, { stage, intent, text, inputMode }, key) });
+      retry.current = null;
       void load();
       return true;
     } catch (failure) {
+      retry.current = { fingerprint, key };
       dispatch({ type: 'failed', message: errorMessage(failure) });
       return false;
     }

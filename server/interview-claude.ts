@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import { contextKeys, type ContextKeyName } from '../src/workflow/context-keys.ts';
-import { maxSuggestions, type AgentReply } from '../src/workflow/interview.ts';
+import { clampValue, maxSuggestions, type AgentReply } from '../src/workflow/interview.ts';
 import { interviewPromptVersion, interviewUserContent, stageSystemPrompt } from './interview-prompts.ts';
 import type { Interviewer, InterviewerInput } from './interviewer.ts';
 
@@ -66,14 +66,14 @@ function toAgentReply(output: z.infer<typeof ModelReply>): AgentReply {
     asks: output.asks,
     // Clamp rather than reject: a sixth chip should not cost the whole reply.
     suggestions: output.suggestions.map((item) => item.trim()).filter((item) => item.length > 0 && item.length <= 200).slice(0, maxSuggestions),
-    patches: output.patches.map(({ reason, ...patch }) => (reason ? { ...patch, reason } : patch)),
+    patches: output.patches.map(({ reason, value, ...patch }) => ({ ...patch, value: clampValue(value), ...(reason ? { reason: reason.slice(0, 500) } : {}) })),
   };
 }
 
 export function createClaudeInterviewer(options: ClaudeInterviewerOptions): Interviewer {
-  const anthropic = options.client ?? new Anthropic({ apiKey: options.apiKey, maxRetries: 1, timeout: options.timeoutMs ?? 30_000 });
+  const anthropic = options.client ?? new Anthropic({ apiKey: options.apiKey, maxRetries: 1, timeout: options.timeoutMs ?? 12_000 });
   return {
-    name: 'Claude (' + options.model + ')',
+    name: 'Claude (' + (options.model.length > 70 ? options.model.slice(0, 69) + '…' : options.model) + ')',
     source: 'model',
     promptVersion: interviewPromptVersion,
     async reply(input: InterviewerInput, signal: AbortSignal): Promise<AgentReply> {

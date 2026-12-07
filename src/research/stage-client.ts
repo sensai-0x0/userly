@@ -15,7 +15,7 @@ import { projectPath, type RuntimeSession } from './runtime-client';
 const timeoutMs = 15_000;
 
 export type Method = 'GET' | 'POST' | 'PUT';
-export interface RequestOptions { token: string; method?: Method; body?: unknown; signal?: AbortSignal }
+export interface RequestOptions { token: string; method?: Method; body?: unknown; signal?: AbortSignal; timeoutMs?: number }
 
 /** A failed API call. `code` is the service's machine-readable code when one was returned. */
 export class StageApiError extends Error {
@@ -33,7 +33,8 @@ export class StageApiError extends Error {
 }
 
 async function send(path: string, options: RequestOptions, accept: string): Promise<Response> {
-  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  const limit = AbortSignal.timeout(options.timeoutMs ?? timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, limit]) : limit;
   const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
   let response: Response;
   try {

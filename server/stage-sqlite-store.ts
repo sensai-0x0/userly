@@ -136,9 +136,11 @@ export class SqliteStageStore implements StageStore {
     return row ? { projectId, key, actor: row.actor, digest: row.digest, response: JSON.parse(row.response) as unknown } : null;
   }
 
-  async listTurns(projectId: string, limit: number) {
-    return this.#all('SELECT body FROM interview_turns WHERE project_id = ? ORDER BY seq DESC LIMIT ?', projectId, limit)
-      .map((row) => read(interviewTurn, row.body)).reverse();
+  async listTurns(projectId: string, limit: number, stage?: LifecycleStage) {
+    const rows = stage
+      ? this.#all("SELECT body FROM interview_turns WHERE project_id = ? AND json_extract(body, '$.stage') = ? ORDER BY seq DESC LIMIT ?", projectId, stage, limit)
+      : this.#all('SELECT body FROM interview_turns WHERE project_id = ? ORDER BY seq DESC LIMIT ?', projectId, limit);
+    return rows.map((row) => read(interviewTurn, row.body)).reverse();
   }
 
   async listProposals(projectId: string) {

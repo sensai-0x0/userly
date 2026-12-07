@@ -41,11 +41,12 @@ test('transcription failures are typed and never echo the upstream body', async 
     (error: unknown) => error instanceof TranscriptionError && error.code === 'NO_SPEECH');
 });
 
-test('the environment enables server transcription only with a key', () => {
+test('server transcription is an explicit opt-in that also needs a key', () => {
   assert.equal(transcriberFromEnvironment({}), null);
-  assert.match(transcriberFromEnvironment({ DEEPGRAM_API_KEY: 'k' })?.name ?? '', /nova-3/);
-  assert.match(transcriberFromEnvironment({ DEEPGRAM_API_KEY: 'k', USERLY_TRANSCRIPTION_MODEL: 'nova-2' })?.name ?? '', /nova-2/);
-  assert.equal(transcriberFromEnvironment({ DEEPGRAM_API_KEY: 'k', USERLY_TRANSCRIPTION_PROVIDER: 'none' }), null);
+  assert.equal(transcriberFromEnvironment({ DEEPGRAM_API_KEY: 'k' }), null, 'a key alone never uploads audio');
+  assert.match(transcriberFromEnvironment({ DEEPGRAM_API_KEY: 'k', USERLY_TRANSCRIPTION_PROVIDER: 'deepgram' })?.name ?? '', /nova-3/);
+  assert.match(transcriberFromEnvironment({ DEEPGRAM_API_KEY: 'k', USERLY_TRANSCRIPTION_PROVIDER: 'deepgram', USERLY_TRANSCRIPTION_MODEL: 'nova-2' })?.name ?? '', /nova-2/);
+  assert.throws(() => transcriberFromEnvironment({ USERLY_TRANSCRIPTION_PROVIDER: 'deepgram' }), /DEEPGRAM_API_KEY/);
   assert.throws(() => transcriberFromEnvironment({ USERLY_TRANSCRIPTION_PROVIDER: 'other' }), /not available/);
 });
 

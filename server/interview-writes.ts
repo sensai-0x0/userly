@@ -49,6 +49,8 @@ interface PlanContext {
   readonly sourceTurnId: string;
   readonly principal: Principal;
   readonly at: string;
+  /** Pending proposals: an identical pending change is not proposed again. */
+  readonly pending: readonly InterviewProposal[];
 }
 
 /** Classify each patch as written, proposed to an earlier stage, or unchanged. Last patch per key wins. */
@@ -66,7 +68,8 @@ export function planPatches(patches: AgentReply['patches'], context: PlanContext
       recorded.push({ ...base, outcome: 'unchanged' });
     } else if (current && owner && isEarlierStage(owner, context.stage)) {
       recorded.push({ ...base, outcome: 'proposed' });
-      proposals.push(proposalFor(patch, current.value, owner, context));
+      const duplicate = context.pending.some((item) => item.key === patch.key && item.toStage === owner && item.after === patch.value);
+      if (!duplicate) proposals.push(proposalFor(patch, current.value, owner, context));
     } else {
       recorded.push({ ...base, outcome: 'written' });
       writes.push(base);

@@ -62,12 +62,14 @@ test('refusals, truncation and transport failures raise typed errors for the fal
   await assert.rejects(offline.reply(input, AbortSignal.timeout(1_000)), (error: unknown) => error instanceof InterviewerError && error.code === 'UPSTREAM_FAILED');
 });
 
-test('the environment selects the interviewer and fails fast on bad configuration', () => {
-  assert.equal(interviewerFromEnvironment({}), null, 'no key: scripted interviewer');
-  assert.equal(interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'k', USERLY_INTERVIEW_PROVIDER: 'none' }), null);
-  const claude = interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'test-key' });
+test('Claude is an explicit opt-in, never switched on by a key alone, and fails fast on bad configuration', () => {
+  assert.equal(interviewerFromEnvironment({}), null, 'no configuration: scripted interviewer');
+  assert.equal(interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'k' }), null, 'a key set for something else never routes interview content out');
+  const claude = interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'test-key', USERLY_INTERVIEW_PROVIDER: 'claude' });
   assert.match(claude?.name ?? '', /claude-sonnet-5-5/, 'Sonnet 5.5 by default');
-  assert.match(interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'k', USERLY_INTERVIEW_MODEL: 'claude-opus-5-5' })?.name ?? '', /claude-opus-5-5/);
+  assert.match(interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'k', USERLY_INTERVIEW_PROVIDER: 'claude', USERLY_INTERVIEW_MODEL: 'claude-opus-5-5' })?.name ?? '', /claude-opus-5-5/);
+  const long = interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'k', USERLY_INTERVIEW_PROVIDER: 'claude', USERLY_INTERVIEW_MODEL: 'x'.repeat(120) });
+  assert.ok((long?.name.length ?? 0) <= 80, 'the recorded provider name always fits the turn contract');
   assert.throws(() => interviewerFromEnvironment({ USERLY_INTERVIEW_PROVIDER: 'gpt' }), /not available/);
-  assert.throws(() => interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'k', USERLY_INTERVIEW_EFFORT: 'extreme' }), /effort/i);
+  assert.throws(() => interviewerFromEnvironment({ ANTHROPIC_API_KEY: 'k', USERLY_INTERVIEW_PROVIDER: 'claude', USERLY_INTERVIEW_EFFORT: 'extreme' }), /effort/i);
 });

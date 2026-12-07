@@ -23,9 +23,13 @@ import { invalidationWrites } from './stage-transitions.ts';
 import { keyConflict } from './store.ts';
 import { TranscriptionError, type Transcriber } from './transcription.ts';
 
-const historyLimit = 200;
+/** Turns shown per phase; each phase keeps its own window, so long projects never lose a phase. */
+const stageTurnLimit = 120;
+/** Turns read to rebuild a phase's asked and skipped state. */
+const stageStateLimit = 400;
 const stageHistoryLimit = 20;
-const defaultTimeoutMs = 30_000;
+/** The whole interviewer budget, kept under the browser's wait (src/research/interview-client.ts). */
+const defaultTimeoutMs = 25_000;
 const fallbackName = 'Scripted interviewer (fallback)';
 
 export type InterviewLog = (event: string, detail: Readonly<Record<string, string | number>>) => void;
@@ -80,7 +84,7 @@ export class InterviewService {
     const proposals = latestProposals(await this.#stages.store.listProposals(id));
     return {
       projectId: id, provider: this.provider, stages: lifecycleStages.map((stage) => stageCoverage(stage, known)),
-      turns: await this.#stages.store.listTurns(id, historyLimit), proposals, indicators: indicators(proposals),
+      turns: await this.#turnsByStage(id), proposals, indicators: indicators(proposals),
       transcription: { available: this.#transcriber !== null },
     };
   }
@@ -94,28 +98,28 @@ export class InterviewService {
     this.#turnLimiter.take(principal.id);
 
     const snapshot = await this.#stages.snapshot(principal, id);
-    const history = await this.#stages.store.listTurns(id, historyLimit);
-    const stageTurns = history.filter(({ stage }) => stage === input.stage);
+    const stageTurns = await this.#stages.store.listTurns(id, stageStateLimit, input.stage);
+    const [latest] = await this.#stages.store.listTurns(id, 1);
     const asked = lastAsked(stageTurns);
-    const skipped = skippedKeys(stageTurns);
-    if (input.intent === 'skip' && asked) skipped.add(asked);
+    const skipped: ReadonlySet<string> = new Set([...skippedKeys(stageTurns), ...(input.intent === 'skip' && asked ? [asked] : [])]);
     const known = knownFacts(snapshot);
+    const pending = latestProposals(await this.#stages.store.listProposals(id)).filter(({ status }) => status === 'pending');
     const answered = await this.#answer({
       stage: input.stage, intent: input.intent, text: input.text, inputMode: input.inputMode, asked, known, skipped,
       history: stageTurns.slice(-stageHistoryLimit),
     });
 
     const at = this.#now();
-    let seq = (history.at(-1)?.seq ?? 0) + 1;
+    const userSeq = (latest?.seq ?? 0) + 1;
     const user: InterviewTurn | null = input.intent === 'open' ? null : {
-      id: newTurnId(), projectId: id, stage: input.stage, seq: seq++, role: 'user', text: userTurnText(input.intent, input.text),
+      id: newTurnId(), projectId: id, stage: input.stage, seq: userSeq, role: 'user', text: userTurnText(input.intent, input.text),
       intent: input.intent, inputMode: input.inputMode, asks: null, suggestions: [], patches: [], provider: null, promptVersion: null, createdAt: at,
     };
     const agentId = newTurnId();
     const sourceTurnId = user?.id ?? agentId;
-    const plan = planPatches(answered.reply.patches, { projectId: id, stage: input.stage, known, sourceTurnId, principal, at });
+    const plan = planPatches(answered.reply.patches, { projectId: id, stage: input.stage, known, sourceTurnId, principal, at, pending });
     const agent: InterviewTurn = {
-      id: agentId, projectId: id, stage: input.stage, seq, role: 'agent', text: answered.reply.text, intent: null, inputMode: null,
+      id: agentId, projectId: id, stage: input.stage, seq: user ? userSeq + 1 : userSeq, role: 'agent', text: answered.reply.text, intent: null, inputMode: null,
       asks: answered.reply.asks, suggestions: answered.reply.suggestions, patches: plan.recorded, provider: answered.provider,
       promptVersion: answered.promptVersion, createdAt: at,
     };
@@ -142,7 +146,9 @@ export class InterviewService {
     const snapshot = await this.#stages.snapshot(principal, id);
     const current = latestProposals(await this.#stages.store.listProposals(id)).find((item) => item.id === targetId)
       ?? notFound('PROPOSAL_NOT_FOUND', 'This project has no such proposal.');
-    if (current.version !== input.expectedVersion) hold('REVISION_CONFLICT', 'The proposal changed. Reload it and try again.');
+    // Only a status change conflicts with a decision. A seen-only bump (from opening the phase) never blocks one.
+    const stale = input.action === 'seen' ? current.version !== input.expectedVersion : input.expectedVersion > current.version;
+    if (stale) hold('REVISION_CONFLICT', 'The proposal changed. Reload it and try again.');
     if (input.action !== 'seen' && current.status !== 'pending') hold('PROPOSAL_RESOLVED', 'This proposal was already ' + current.status + '.');
     const at = this.#now();
     if (input.action === 'seen' && current.seen) return { proposal: current, replayed: false };
@@ -175,6 +181,11 @@ export class InterviewService {
       if (error instanceof TranscriptionError && error.code === 'UPSTREAM_RATE_LIMITED') throw new WorkflowError(429, 'TRANSCRIPTION_BUSY', 'Transcription is busy. Try again in a moment, or type instead.');
       throw new WorkflowError(502, 'TRANSCRIPTION_FAILED', 'Transcription failed. Try again, or type instead.');
     }
+  }
+
+  async #turnsByStage(id: string): Promise<InterviewTurn[]> {
+    const byStage = await Promise.all(lifecycleStages.map((stage) => this.#stages.store.listTurns(id, stageTurnLimit, stage)));
+    return byStage.flat().sort((left, right) => left.seq - right.seq);
   }
 
   #acceptWrites(snapshot: Awaited<ReturnType<StageService['snapshot']>>, proposal: InterviewProposal, at: string): StageBatch {
@@ -214,7 +225,12 @@ export class InterviewService {
         this.#log('interviewer_failed', { provider: this.#primary.name, stage: input.stage, error: errorCode(error) });
       }
     }
-    const reply = agentReply.parse(await scriptedInterviewer.reply(input, AbortSignal.timeout(this.#timeoutMs)));
+    const scripted = agentReply.safeParse(await scriptedInterviewer.reply(input, AbortSignal.timeout(this.#timeoutMs)));
+    if (!scripted.success) {
+      this.#log('scripted_reply_invalid', { stage: input.stage });
+      throw new WorkflowError(500, 'INTERVIEW_REPLY_INVALID', 'The interviewer could not handle that answer. Try a shorter one, or split it into topics.');
+    }
+    const reply = scripted.data;
     return { reply, provider: this.#primary ? fallbackName : scriptedInterviewer.name, promptVersion: scriptedInterviewer.promptVersion };
   }
 }
