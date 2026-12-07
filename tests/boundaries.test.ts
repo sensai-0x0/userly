@@ -53,6 +53,10 @@ test('processing and ports depend on contracts, never on providers, the gateway 
   assert.deepEqual(violations(['server/processing'], /(^|\/)(stage-service|runner|http)\.ts$/), [], 'processing is pure');
 });
 
+test('the deterministic parent graph has no model, provider or gateway dependency (RF-06)', () => {
+  assert.deepEqual(violations(['server/graph'], /(llm-|model-|stage-model|llm\/|@anthropic-ai|openai|\/ports\/intelligence)/), []);
+});
+
 test('the browser bundle needs no graph SDK and never references provider or trace credentials (RF-05)', () => {
   assert.deepEqual(violations(['src'], /(langgraph|@langchain\/)/), []);
   const credentialNames = /\b(ANTHROPIC_API_KEY|OPENAI_API_KEY|LANGSMITH_API_KEY|BIFROST_VIRTUAL_KEY|USERLY_PRINCIPALS)\b/;
