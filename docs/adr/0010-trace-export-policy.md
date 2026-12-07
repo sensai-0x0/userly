@@ -1,6 +1,6 @@
 # ADR 0010 — Metadata-only trace export with separate approval (amends ADR 0006)
 
-**Status:** Proposed. It records refactor decision RD-04, which is implemented provisionally in RF-04/RF-06/RF-09. **Export is off** until the owner approves this ADR and sets the approval flag.
+**Status:** **Accepted** by the project owner on 2026-12-08. It records refactor decision RD-04. Export still needs the deployment flag `USERLY_TRACE_EXPORT_APPROVED=true` and a LangSmith project; it remains off until both are set.
 **Date:** 2026-12-08
 **Related:** [ADR 0006](0006-model-gateway-boundary.md), [ADR 0008](0008-typescript-langgraph-orchestration.md)
 
