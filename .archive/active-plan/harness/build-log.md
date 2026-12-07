@@ -312,3 +312,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first: capability registry validated against the capability contract; parent graph generalised onto registered handlers (`workflow.command`, `shared.processing` with no model, `synthesis.draft` through the intelligence port with a deterministic template alternative); quarantine under reviewer-only access; idempotent version-checked change sets; a graph-only capability is refused while the graph is off. Vertical journey intent -> evidence -> synthesis -> agent proposal -> human governance -> revision passes deterministically. The runtime Supervisor stays deferred (RD-05, ADR 0003).
 - Node 24.7: root unit 278 of 278, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip.
+
+## 2026-12-08 / Claude Code / Refactor RF-08 part 1 knowledge propagation
+
+- Test-first: a knowledge dependency store separate from the execution graph, with append-only versions; bounded, cycle-safe, scope-bound downstream staleness; upstream backfill proposals from explicitly stated facts only; version-checked application; edges between artifact kinds refused unless the artifact model declares them; an outbox consumer with exactly-once effect under at-least-once delivery.
+- Node 24.7: root unit 287 of 287, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip.
