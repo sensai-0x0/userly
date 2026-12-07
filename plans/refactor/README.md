@@ -16,7 +16,7 @@ States: `BLOCKED`, `READY`, `ACTIVE`, `REVIEW`, `ACCEPTED`. A phase becomes ACCE
 | RF-04 | Model gateway (Bifrost) | **ACCEPTED** on evidence (live smoke deferred to staging) | `feat/model-gateway-bifrost` | [phase-04-gateway.md](phase-04-gateway.md) | — |
 | RF-05 | Frontend contract alignment | **ACCEPTED** on evidence | `refactor/frontend-contracts` | [phase-05-frontend.md](phase-05-frontend.md) | — |
 | RF-06 | Deterministic LangGraph | **ACCEPTED** on evidence | `feat/langgraph-runtime` | [phase-06-graph.md](phase-06-graph.md) | — |
-| RF-07 | Processing capabilities | BLOCKED | — | — | RF-06, RF-04, RD-05 |
+| RF-07 | Processing capabilities | **ACCEPTED** on evidence (Supervisor deferred: RD-05) | `feat/langgraph-processing` | [phase-07-capabilities.md](phase-07-capabilities.md) | — |
 | RF-08 | Knowledge and contextual intelligence | BLOCKED | — | — | RF-07 |
 | RF-09 | Metacognition and improvement | BLOCKED | — | — | RF-08, RD-04 |
 | RF-10 | Integrated verification and release | BLOCKED | — | — | RF-05, RF-09; human release decision |

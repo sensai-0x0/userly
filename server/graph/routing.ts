@@ -6,10 +6,11 @@ import type { Principal } from '../auth.ts';
 import { WorkflowError } from '../errors.ts';
 import type { OrchestrationPort, OrchestrationRequest } from '../ports/orchestration.ts';
 import type { WorkflowRunner } from '../runner.ts';
-import { graphCapabilities, type GraphOrchestrator } from './orchestrator.ts';
+import type { GraphOrchestrator } from './orchestrator.ts';
 import type { HumanDecision } from './parent-graph.ts';
 
 export const legacyRunnerVersion = 'legacy-runner';
+const legacyCommandCapability = 'workflow.command';
 
 export interface RoutingDeps {
   readonly graph: GraphOrchestrator;
@@ -23,8 +24,6 @@ export interface RoutingDeps {
 export interface RoutingOrchestrator extends OrchestrationPort {
   resume(activation: Activation, runId: string, decision: HumanDecision): Promise<ExecutionState>;
 }
-
-const isGraphCapability = (capabilityId: string) => (graphCapabilities as readonly string[]).includes(capabilityId);
 
 function legacyState(activation: Activation, status: ExecutionState['status'], outcomes: string[], errors: ExecutionState['errors'] = []): ExecutionState {
   return {
@@ -53,8 +52,12 @@ export function createRoutingOrchestrator(deps: RoutingDeps): RoutingOrchestrato
   return {
     async activate(request: OrchestrationRequest) {
       if (!activationSchema.safeParse(request.activation).success) throw new Error('ACTIVATION_INVALID: the activation does not match its contract.');
-      if (!isGraphCapability(request.capabilityId)) return deps.legacy.activate(request);
+      if (!deps.graph.capabilities().includes(request.capabilityId)) return deps.legacy.activate(request);
       if (deps.graphEnabled()) return deps.graph.activate(request);
+      // Only the workflow command predates the graph; newer capabilities have no legacy path.
+      if (request.capabilityId !== legacyCommandCapability) {
+        throw new Error(`GRAPH_DISABLED: "${request.capabilityId}" runs only in the graph, which is switched off.`);
+      }
       return runLegacyCommand(deps, request.activation, request.input);
     },
     async state(activation, runId) {

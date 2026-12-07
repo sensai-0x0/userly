@@ -54,7 +54,11 @@ test('processing and ports depend on contracts, never on providers, the gateway 
 });
 
 test('the deterministic parent graph has no model, provider or gateway dependency (RF-06)', () => {
-  assert.deepEqual(violations(['server/graph'], /(llm-|model-|stage-model|llm\/|@anthropic-ai|openai|\/ports\/intelligence)/), []);
+  const capabilities = files('server/graph').filter((path) => /\/capability-[a-z-]+\.ts$/.test(path));
+  // The backbone never reaches intelligence; capabilities may, but only through the port (RF-07).
+  assert.deepEqual(violations(['server/graph'], /(llm-|model-|stage-model|llm\/|@anthropic-ai|openai|\/ports\/intelligence)/, capabilities), []);
+  assert.deepEqual(violations(['server/graph'], /(llm-|model-|stage-model|llm\/|@anthropic-ai|openai)/), []);
+  assert.ok(capabilities.length > 0);
 });
 
 test('the browser bundle needs no graph SDK and never references provider or trace credentials (RF-05)', () => {
