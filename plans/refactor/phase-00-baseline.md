@@ -175,3 +175,39 @@ This phase adds documentation only. Rollback is `git switch develop && git branc
 ## Next eligible phase
 
 **Phase 01 — Reconcile architecture and instruction ownership** becomes READY when the owner accepts this record and decides on the untracked `agents/` material. It may then start read-only, and its first deliverable should resolve D2 and the numbering collision. Phase 02 stays BLOCKED until Phase 01 is accepted.
+
+## Re-verification (2026-12-08)
+
+Branch `fix/rf00-reverification` from `origin/develop` `5d7477f`. Nothing was reset, cleaned, restored, stashed or removed. No other worktree was modified.
+
+### Preservation
+
+| Item | Result |
+| --- | --- |
+| 2026-12-07 snapshot | `shasum -a 256 -c` in `../backups/phase00-20261207/`: both artefacts OK |
+| New local-only commits | `feat/2.0-backend` was pushed and merged (`5d7477f`), so it no longer needs local protection. 7 remained local-only: `feat/2.0-agent-interview` (`df2e7f5`…`0918772`) and `feat/metacognitive` (`5fc0b06`). They are tagged `cleanup/feat-2.0-agent-interview-20261208` and `cleanup/feat-metacognitive-20261208` (annotated, not pushed), and bundled to `../backups/phase00-20261208/local-only-refs.bundle` (`git bundle verify` OK, `SHA256SUMS` OK; prerequisite `4c0b091` is on `origin`). |
+| Tracked deletions | None new on `develop` |
+| Worktrees and stash | The 13 worktrees and `stash@{0}` are unchanged. Other worktrees' dirty state is still not inspectable from an isolated session. |
+
+### Commits that bypassed PR review
+
+`5738b0a`, `5af3928`, `c034d7d`, `bab3399`, `b373b87` and `5d7477f` were pushed to `develop` directly. A scan of `8da46c2..bab3399` for keys, tokens, private keys, emails and local paths found none. The only credential is the documented local-development default `userly_dev_local` bound to `127.0.0.1`. The repository is public. This is the strongest evidence for the open branch-protection exception.
+
+### Defect found and fixed
+
+`packages/db/tests/postgres-integration.test.ts` gated its live suite with `node:test`'s `{ skip }` option, which `bun test` (the package's runner) ignores. Every default run therefore tried to migrate and write to whatever PostgreSQL was listening on `127.0.0.1:5432`. On this machine it was rejected (`role "userly" does not exist`), so nothing was written. Fixed by choosing `describe.skip` unless `RUN_PG_TESTS=1`. `packages/db/tests/live-gating.test.ts` failed before the fix and passes after it. See RD-11.
+
+### Ownership conflict resolved
+
+The `/impact` Product Impact model (from `feat/2.0-backend`) and RF-08 `server/knowledge/` were checked for duplicate ownership. They share one causality authority and have distinct read and write roles. The result is recorded as RD-10 and enforced in `tests/boundaries.test.ts`.
+
+### Gate re-assessment
+
+| Criterion | Status |
+| --- | --- |
+| Recovery tested | Met for both snapshots and all local-only commits. Other worktrees' uncommitted state is still unverified. |
+| Deleted files accounted for | Met |
+| Active worktrees safe | Met (none touched) |
+| Baseline, tests and data inventory recorded | Met: this section and the build log of 2026-12-08 |
+| No destructive changes | Met |
+| Protected `main` and `develop` | **Not met.** Needs the owner (RD-01). |

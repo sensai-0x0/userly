@@ -14,8 +14,11 @@ import {
 } from '../src/repositories/index.ts';
 
 const RUN_LIVE = process.env.RUN_PG_TESTS === '1';
+// `bun test` ignores node:test's `{ skip }` option, so the opt-in is enforced by choosing the
+// suite function. Without RUN_PG_TESTS=1 nothing here migrates, connects or writes.
+const liveDescribe = RUN_LIVE ? describe : describe.skip;
 
-describe('PostgreSQL live CRUD & ETL integration (RUN_PG_TESTS=1)', { skip: !RUN_LIVE }, () => {
+liveDescribe('PostgreSQL live CRUD & ETL integration (RUN_PG_TESTS=1)', () => {
   const runSuffix = randomUUID().slice(0, 8);
   const projectId = `pg-test-${runSuffix}`;
   const scope = `scope-${runSuffix}`;

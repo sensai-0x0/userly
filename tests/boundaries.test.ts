@@ -1,7 +1,7 @@
 // RF-03: dependency and import boundaries from ADRs 0001, 0004, 0005 and 0006, checked over source.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -63,6 +63,21 @@ test('the deterministic parent graph has no model, provider or gateway dependenc
 
 test('knowledge propagation is deterministic: no model, provider or intelligence dependency (RF-08)', () => {
   assert.deepEqual(violations(['server/knowledge'], /(llm-|model-|stage-model|llm\/|@anthropic-ai|openai|\/ports\/intelligence|langgraph)/), []);
+});
+
+test('one causality authority: knowledge propagation and the Product Impact trace share upstreamOf (RD-10)', () => {
+  // Artifact-kind causality only; `lifecycle.ts` has an unrelated stage-graph `upstreamOf` (ADR 0003).
+  const definesUpstream = /export\s+function\s+upstreamOf\s*\(\s*\w+\s*:\s*ArtifactKind\b/;
+  const definers = [...files('src'), ...files('server')].filter((path) => definesUpstream.test(readFileSync(join(root, path), 'utf8')));
+  assert.deepEqual(definers, ['src/workflow/propagation.ts']);
+  const authority = 'src/workflow/propagation.ts';
+  const usesAuthority = (path: string) => /\bupstreamOf\b/.test(readFileSync(join(root, path), 'utf8'))
+    && importsOf(path).some((specifier) => specifier.startsWith('.') && join(dirname(path), specifier) === authority);
+  assert.ok(usesAuthority('server/knowledge/store.ts'), 'RF-08 knowledge store must derive causality from src/workflow/propagation.ts');
+  assert.ok(usesAuthority('src/workflow/impact-derive.ts'), 'the Product Impact trace must derive causality from src/workflow/propagation.ts');
+  // The write-side knowledge graph and the read-only Product Impact model stay decoupled.
+  assert.deepEqual(violations(['server/knowledge'], /impact/), []);
+  assert.deepEqual(violations(['src/workflow'], /(^|\/)knowledge\//), []);
 });
 
 test('contextual intelligence uses no model or provider and no ambient network client (RF-08)', () => {
