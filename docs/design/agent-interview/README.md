@@ -152,7 +152,7 @@ The owner chose to merge `develop` and route the interviewer through its gateway
   - each run is named `userly.<task kind>` and tagged with task kind, profile and transport.
 
   Before this, every attempt reused the gateway's task-wide trace ID as its run ID, so retries collided, and runs had no timing or error. Prompts, inputs, outputs and credentials are still never exported.
-- **Merge.** `develop` (82 commits) was merged. Ten conflicts were resolved by hand, none by taking one side wholesale. The interview tables remain `documents` migration 2, because `develop` has only one, and the restore rehearsal now expects `documents: 2`.
+- **Merge.** `develop` at `77f1443` (82 commits) was merged. Ten conflicts were resolved by hand, none by taking one side wholesale. The interview tables remain `documents` migration 2, because `develop` has only one, and the restore rehearsal now expects `documents: 2`.
 - **Live check through the gateway.** With `LLM_MODE=anthropic`, a scratch profile config and the transfer approval, two turns ran on `claude-sonnet-5-5` and both validated. In PMF, "actually our first market is design agencies" came back as an Alternatives fact plus a Market patch with a reason, and the reply said it would flag the change for the earlier phase. LangSmith export was not exercised live, because no `LANGSMITH_API_KEY` is configured.
 
 ## Risks and open items

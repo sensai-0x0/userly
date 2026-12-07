@@ -149,6 +149,6 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
 ## 2026-12-08 · Claude · merge `develop` into `feat/2.0-agent-interview`
 
 - **Owner instruction:** merge `develop` and route the interviewer through the gateway, to update LangSmith.
-- **Branches:** `feat/2.0-agent-interview` was built from `feat/2.0-backend` (`4c0b091`), which `develop` already contains. `develop` was at `f313279` (82 commits ahead of the base).
+- **Branches:** `feat/2.0-agent-interview` was built from `feat/2.0-backend` (`4c0b091`), which `develop` already contains. `develop` was at `77f1443` when merged (82 commits ahead of the base). It moved from `f313279` during the work, when PR #18 landed.
 - **Conflicts (10, all resolved by hand):** `package.json` (union of dependencies), `bun.lock` (regenerated from `develop`'s lockfile plus `dotenv`), `server/{http,start,stage-service,stage-store}.ts` (both sides kept; the interview service is a trailing `createWorkflowServer` parameter), `src/research/stage-client.ts` (`develop`'s resumable streams plus per-call timeouts), `tests/browser/support/e2e-api.ts` (fixture listener plus interview), `plans/STATE.md` and the build log (both kept).
 - **No worktree, branch or stash was touched** other than this worktree's own branch.
