@@ -21,6 +21,8 @@ The [backend phase PRD](../llm/backend/userly-llm-phases/README.md) is authorita
 
 ## Per-project lifecycle
 
+The `feat/new-project` branch has published [New Project catalog contracts](../docs/CONTRACTS.md#new-project-catalog) for accounts, project ownership and membership, experiments, and artifact metadata. The SQLite migration, API and New Project interview are pending. Project-level participation and consent remain with the research API.
+
 The backend starts a new project at revision `0` with an empty artifact collection and consent ledger. Each phase has its own persisted state, active artifact IDs, and a staleness flag when invalidated. The runner derives display status (`not_started`, `in_progress`, `awaiting_review`, or `complete`) and available transitions from the [phase machine](../src/workflow/machine.ts). Project mode is explicit, and the [contract inventory](../docs/CONTRACTS.md) records the remaining enforcement for the fixture/research boundary.
 
 | Phase | Gate | Initial state |

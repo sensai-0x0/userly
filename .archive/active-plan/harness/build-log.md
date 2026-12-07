@@ -231,3 +231,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - A disposable Node 24.7 workflow database finished six synthetic stages. The independent final-stage approval and the validated document persisted after mock disablement, a local staging- and production-mode restart, and a rollback to `7da7b91`. Waiting input, interrupted-run recovery and durable event replay behaved as expected.
 - Separate Node 24.7 and Bun 1.4.5 processes passed local readiness with injected synthetic credentials. A scoped API caller resolved a workflow project, anonymous access returned 401, and the API served all 33 OpenAPI paths.
 - The owner approved the local handover and selected `develop` for fast-forward promotion. Hosted secret injection and live smoke remain deferred. No hosted resource was modified.
+
+## 2026-12-07 / Codex / New Project interfaces
+
+- Started `feat/new-project` at local `develop` revision `94e30c6`. Scope: `RUNNER`, `USERLY_HTTP`, `DB_PRIVACY` and `ARTIFACT_SCHEMA`. Published v1 interfaces for profiles, owned projects, explicit membership, project experiments and file registry metadata in the shared workflow contract. The user confirmed the audience for cross-project memory, invitation-only access and the required name and goal.
+- Node 24.7 passed 162 root tests, including both catalog contract tests. Frontend typecheck and JSON Schema export passed. The archive validators passed 289 manifest entries, 888 dependency links, 55 eval contracts and 14 eval runner tests. These checks cover contracts and engineering behavior.
+- Next implement the versioned SQLite migration and scoped API, then the artifact registry and animated interview. Framework choices, participant reuse semantics and registry sources are in product discovery. No real participant data or provider was used.
