@@ -21,7 +21,8 @@ function Welcome() {
           <h1 id="overview-title">Make better product decisions.</h1>
           <p>Frame one decision, pin the code behind it, and draft research that traces back to evidence.</p>
           <div className="hero-actions">
-            <a className="button-primary" href="#studio/frame">Start research</a>
+            <a className="button-primary" href="#studio/interview">Start a new project</a>
+            <a className="button-quiet" href="#studio/frame">Start research</a>
             <a className="button-quiet" href="#library/G01">Explore the workflow</a>
             <HelpTip label="About browser drafts">{draftsTip}</HelpTip>
           </div>

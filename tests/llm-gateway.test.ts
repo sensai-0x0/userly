@@ -301,7 +301,7 @@ test('Phase 10: an unavailable trace observer leaves a consistent gateway result
     assert.equal(result.status, 'succeeded');
     await delay(0);
     assert.deepEqual(observerSamples, [{
-      runId: result.runId, taskId: result.taskId, attemptId: result.attemptId, traceId: result.traceId,
+      runId: result.runId, taskId: result.taskId, taskKind: 'generate_document', attemptId: result.attemptId, traceId: result.traceId,
       durationMs: 0, status: 'succeeded', usageStatus: 'not_incurred', failure: null,
       route: { provider: 'mock', model: result.model, profileId: 'reasoning', transport: 'mock' },
     }]);

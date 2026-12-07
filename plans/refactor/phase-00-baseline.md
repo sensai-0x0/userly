@@ -211,3 +211,12 @@ The `/impact` Product Impact model (from `feat/2.0-backend`) and RF-08 `server/k
 | Baseline, tests and data inventory recorded | Met: this section and the build log of 2026-12-08 |
 | No destructive changes | Met |
 | Protected `main` and `develop` | **Not met.** Needs the owner (RD-01). |
+
+### Protection update (2026-12-08)
+
+At the owner's instruction, branch protection is **on for `main`**: a PR with 1 approving review, stale approvals dismissed, resolved conversations required, force pushes and deletion blocked. `GET /branches/main` returns `protected: true`. There are no required status checks because no CI exists on `main`. Admins are not enforced, so the owner can merge releases without a second reviewer.
+
+- The agent's `gh` login also has admin rights, so this setting alone does not stop an agent from merging to `main`. RD-01 (no agent pushes or merges to `main`) remains the control. To enforce it technically, give agents a non-admin token, or set `enforce_admins` once a second reviewer exists.
+- `develop` is **not protected** yet.
+
+Gate criterion "Protected `main` and `develop`": **partly met** (`main` only). The RF-00 exceptions are now `develop` protection and the unverified state of other worktrees.

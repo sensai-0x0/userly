@@ -9,8 +9,10 @@ import { projectSummary, sessionResponse } from '@src/workflow/http-contracts';
  * and by the documentation stages. The study ID is prefilled from the brief, so
  * a study is named once. The credential stays in memory for this tab only.
  */
-export function StudioConnect({ onConnect, studyId }: { onConnect: (session: RuntimeSession) => void; studyId?: string }) {
-  const [create, setCreate] = useState(false);
+export function StudioConnect({ onConnect, studyId, defaultCreate = false }: {
+  onConnect: (session: RuntimeSession) => void; studyId?: string; defaultCreate?: boolean;
+}) {
+  const [create, setCreate] = useState(defaultCreate);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const errorId = useId();

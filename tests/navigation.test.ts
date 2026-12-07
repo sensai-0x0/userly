@@ -18,7 +18,7 @@ test('the shell offers four work areas and two support areas, all resolvable', (
 
 test('area tabs reveal project tools progressively and name what is hidden', () => {
   const fresh = areaTabs('studio', ['intake', 'repository']);
-  assert.deepEqual(fresh.visible.map((tab) => tab.view), ['workspace', 'frame', 'codebase']);
+  assert.deepEqual(fresh.visible.map((tab) => tab.view), ['workspace', 'interview', 'frame', 'codebase'], 'the conversation never needs a framed study');
   assert.deepEqual(fresh.hidden.map((tab) => tab.label), ['Research drafts']);
   const knowledge = areaTabs('knowledge', ['intake', 'repository']);
   assert.deepEqual(knowledge.visible.map((tab) => tab.view), ['map', 'checks', 'activities'], 'checks and activities never need a project');

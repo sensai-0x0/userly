@@ -83,15 +83,22 @@ function deploymentDefault(catalog: LlmCatalog, environment: ProviderEnvironment
 /** The invocation gateway lives in its own module so catalogue selection and gateway calls stay separable. */
 export { ModelGateway, createModelGateway, providerFromEnvironment } from './model-gateway.ts';
 
+export interface ModelRuntimeOptions {
+  /** `bifrost`: provider credentials live in the Bifrost gateway, so Userly needs none of its own. */
+  readonly credentialsHeldBy?: 'userly' | 'bifrost';
+}
+
 export function createModelRuntime(
   catalog: LlmCatalog,
   environment: ProviderEnvironment,
   adapters: Readonly<Record<string, AdapterFactory>> = defaultAdapters,
+  options: ModelRuntimeOptions = {},
 ): ModelRuntime {
+  const heldByGateway = options.credentialsHeldBy === 'bifrost';
   const timeoutMs = timeoutFromEnvironment(environment);
   const cache = new Map<string, GenerationProvider>();
   const available = new Map(catalog.providers.map((provider) => [
-    provider.id, Boolean(credential(provider, environment) && adapters[provider.adapter]),
+    provider.id, Boolean((heldByGateway || credential(provider, environment)) && adapters[provider.adapter]),
   ]));
   const fallback = deploymentDefault(catalog, environment);
 
@@ -120,7 +127,7 @@ export function createModelRuntime(
       }
       const cached = cache.get(modelRefKey(ref));
       if (cached) return cached;
-      const apiKey = credential(provider, environment)!;
+      const apiKey = heldByGateway ? '' : credential(provider, environment)!;
       const factory = adapters[provider.adapter]!;
       const providerInstance = factory({ provider, model, apiKey, timeoutMs });
       cache.set(modelRefKey(ref), providerInstance);
