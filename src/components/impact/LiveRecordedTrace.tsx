@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getImpactStep, getImpactTrace, type ImpactStepDetail } from '@src/research/impact-client';
+import {
+  getImpactStep, getImpactTrace, getRelationships, type ImpactStepDetail, type Relationships,
+} from '@src/research/impact-client';
+import { ArtifactChange } from './ArtifactChange';
 import { kindLabel } from '@src/research/impact-view';
 import type { RuntimeSession } from '@src/research/runtime-client';
 import { errorMessage } from '@src/research/stage-client';
@@ -7,6 +10,14 @@ import type { ImpactTrace, TraceNode, TraceStep } from '@src/workflow/impact';
 import type { Load } from './ImpactArea';
 import { RecordedTrace } from './RecordedTrace';
 import { ImpactActivity, StepAsk } from './StepIntelligence';
+
+/** Artifacts whose links the service cannot assess: unresolved inputs or a loop. */
+function unsupportedReasons(relationships: Relationships | null): Map<string, string> {
+  const reasons = new Map<string, string>();
+  for (const { artifactId, input } of relationships?.unresolved ?? []) reasons.set(artifactId, 'It cites ' + input + ', which is not in this project.');
+  for (const cycle of relationships?.cycles ?? []) for (const id of cycle) reasons.set(id, 'It is part of a loop of references: ' + cycle.join(' → ') + '.');
+  return reasons;
+}
 
 /** Where an artifact opens: the existing workflow-service lineage view. */
 export const artifactHref = (id: string) => '#settings/workflow/artifacts/' + encodeURIComponent(id);
@@ -29,6 +40,17 @@ export function LiveRecordedTrace({ session, focusStep }: { session: RuntimeSess
     return () => request.abort();
   }, [session, refresh]);
 
+  const [relationships, setRelationships] = useState<Relationships | null>(null);
+  useEffect(() => {
+    const request = new AbortController();
+    getRelationships(session, request.signal).then(
+      (value) => { if (!request.signal.aborted) setRelationships(value); },
+      () => { if (!request.signal.aborted) setRelationships(null); },
+    );
+    return () => request.abort();
+  }, [session, refresh]);
+  const unsupported = unsupportedReasons(relationships);
+
   const again = <button type="button" className="button-quiet" onClick={() => setRefresh((value) => value + 1)}>Refresh</button>;
   if (load.status === 'error') {
     return (
@@ -47,6 +69,10 @@ export function LiveRecordedTrace({ session, focusStep }: { session: RuntimeSess
         renderDetail={(node) => (
           <>
             <StepLineage session={session} node={node} revision={load.value.revision} />
+            {node.artifacts.map((artifact) => (
+              <ArtifactChange key={artifact.id + ':' + load.value.revision} session={session} artifact={artifact}
+                unsupported={unsupported.get(artifact.id) ?? null} artifactHref={artifactHref} commandHref="#settings/workflow/commands" />
+            ))}
             <StepAsk key={load.value.revision} session={session} trace={load.value} node={node} artifactHref={artifactHref} />
           </>
         )} />

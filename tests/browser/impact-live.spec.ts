@@ -26,8 +26,53 @@ async function command(page: Page, project: string, revision: number, phase: str
     data: { key: 'impact-live-' + revision, expectedRevision: revision, phase, action, data, inputs: [] },
   });
   expect(response.status()).toBe(200);
-  return (await response.json()) as { entry: { outcome: { artifactId?: string } } };
+  return (await response.json()) as { entry: { outcome: { artifactId?: string; digest?: string } } };
 }
+
+const experiment = {
+  hypothesis: 'Fixture participants complete the task', alternatives: ['Alternate flow'],
+  measure: { name: 'Completion', measure: 'Fixture count', baseline: null, threshold: 1, direction: 'at_least' },
+  method: 'Review fixture responses', evidenceStrategy: 'Count eligible responses', decisionIfUnsupported: 'Revisit the flow',
+};
+
+test('change propagation previews impact, then shows confirmed invalidation without rewriting history', async ({ page }) => {
+  const project = 'impact-change';
+  await connect(page, project);
+  const drafted = await command(page, project, 0, 'ideation', 'draft_research_intent', intent);
+  await command(page, project, 1, 'pmf', 'draft_experiment', experiment);
+  await page.getByRole('navigation', { name: 'Workspace', exact: true }).getByRole('link', { name: 'Product impact' }).click();
+  const recorded = page.getByRole('list', { name: 'Recorded trace from intent to outcome' });
+  const step = (name: string) => recorded.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) }).first();
+
+  // Highlighting follows recorded dependencies on hover and on keyboard focus.
+  await step('Product intent').hover();
+  await expect(step('Assumptions')).toHaveAttribute('data-related', 'downstream');
+  await step('Assumptions').getByRole('heading', { name: 'Assumptions' }).focus();
+  await expect(step('Product intent')).toHaveAttribute('data-related', 'upstream');
+
+  const intentId = drafted.entry.outcome.artifactId!;
+  await step('Product intent').getByRole('button', { name: 'What would a change to ' + intentId + ' affect?' }).click();
+  const preview = step('Product intent').getByRole('group', { name: 'Change propagation for ' + intentId });
+  await expect(preview).toContainText('Would be affected');
+  await expect(preview).toContainText('pmf experiment');
+  await expect(preview).toContainText('independent human reviewer');
+  await expect(page.locator('.recorded-invalidation')).toHaveCount(0);
+
+  await command(page, project, 2, 'ideation', 'revise_artifact', {
+    artifactId: intentId, digest: drafted.entry.outcome.digest, rationale: 'The decision changed.',
+    replacement: { ...intent, decision: 'Choose a checkout flow for returning customers' },
+  });
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.locator('.recorded-invalidation')).toContainText('Earlier versions are kept');
+  await expect(step('Assumptions')).toContainText('Out of date');
+  await step('Product intent').getByRole('button', { name: 'What changed in this revision?' }).click();
+  await expect(step('Product intent')).toContainText('decision changed');
+  await expect(step('Product intent')).toContainText('which is kept');
+  await expect(step('Product intent')).not.toContainText('returning customers');
+
+  const results = await new AxeBuilder({ page }).include('#workspace-content').analyze();
+  expect(results.violations.map(({ id }) => id)).toEqual([]);
+});
 
 test('asking about a step returns a grounded, untrusted answer and survives cancel and failure', async ({ page }) => {
   const project = 'impact-ask';

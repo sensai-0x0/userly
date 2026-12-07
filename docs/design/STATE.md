@@ -27,6 +27,7 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | v1.1 FE-01 Contract-driven trace and fixtures | Done | see git log | [fe-phase-01](../../plans/design-2.0/frontend/fe-phase-01.md) |
 | v1.1 FE-02 Live core trace and artifacts | Done | see git log | [fe-phase-02](../../plans/design-2.0/frontend/fe-phase-02.md) |
 | v1.1 FE-03 Contextual AI and living artifacts | Done | see git log | [fe-phase-03](../../plans/design-2.0/frontend/fe-phase-03.md) |
+| v1.1 FE-04 Change propagation experience | Done | see git log | [fe-phase-04](../../plans/design-2.0/frontend/fe-phase-04.md) |
 
 ## v1.1 Product Impact frontend (design 2.0)
 
@@ -37,6 +38,15 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 **After FE-02.** With a workflow session, the recorded trace is the connected project's (`LiveRecordedTrace`). It shows the service source and revision and has *Refresh*. Requests are abortable and keyed by connection, so a stale response never renders. Artifact IDs open the existing lineage view at `#settings/workflow/artifacts/<id>`, and each step can load what its artifacts use and feed. The fixture preview is hidden while connected.
 
 **After FE-03.** Each recorded step has *Ask about this step*: explain, challenge or *what can I do next?*. Compare and refine are listed as not available, with the reason. *What is sent* shows the scope and what is never sent. The request moves through *Not asked*, *Asking*, *Answered* or a plain failure, and *Cancel* returns it to not asked. Answers say they are untrusted and unsaved, label each point (observation, inference, hypothesis, unknown) and link citations to steps or artifacts. *Recorded activity* lists committed events by step. Operators and research projects see why they cannot ask.
+
+**After FE-04.** The recorded trace distinguishes three things:
+- *Would be affected*: a per-artifact preview of what a change reaches, with the governance it needs.
+- *Out of date*: work the service marked stale. A note says earlier versions are kept.
+- *Cannot be assessed*: unresolved inputs or loops.
+
+Pointing at or focusing a step highlights the steps it builds on and feeds, and each step also states both in text. *What changed in this revision?* lists changed fields against the kept earlier version, without values.
+
+**Verification at FE-04.** 371 unit tests and both typechecks passed. The browser suite passed 44 with 1 opt-in skip. The change-propagation journey previews impact, records a revision, then shows invalidation and value-free changes, and passes axe.
 
 **Verification at FE-03.** 368 unit tests and both typechecks passed. The browser suite passed 43 with 1 opt-in skip, including the ask flow with cancel, an interrupted request with retry, and axe.
 

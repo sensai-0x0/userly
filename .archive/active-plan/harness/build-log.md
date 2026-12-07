@@ -426,3 +426,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Added *Ask about this step*. It offers the service's three tasks and explains why compare and refine are unavailable. It discloses what is sent, shows the four execution states with cancel and retry, keeps the previous answer, labels answers untrusted with linked citations, and lists recorded activity. No streaming is simulated, because the service is synchronous and push streaming is deferred.
 - Observed on Node 24.7: `bun run test` passed 368. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 43 and skipped 1 opt-in case, including cancel, interruption with retry, and axe against the real workflow server.
+
+## 2026-12-08 / Claude / v1.1 frontend FE-04: change propagation experience
+
+- Added per-artifact impact previews with governance, value-free revision change lists against the kept earlier version, confirmed invalidation from service staleness, *cannot be assessed* from unresolved inputs and loops, a legend, and dependency highlighting on hover and focus. Nothing in this view writes.
+- Observed on Node 24.7: `bun run test` passed 371. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 44 and skipped 1 opt-in case, including a revision recorded through the gate and axe.

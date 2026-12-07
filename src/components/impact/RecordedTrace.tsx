@@ -3,6 +3,7 @@ import {
   actionLabel, connectorTo, executionLabels, freshnessLabels, integrationLabels, kindLabel, nodeDisplays, readinessLabels,
   reviewLabels, stepLabel, supportLabels, toneOf, traceSummary, type NodeDisplay,
 } from '@src/research/impact-view';
+import { confirmedInvalidation, propagationLegend, relatedSteps, relationOf } from '@src/research/impact-propagation';
 import type { ImpactTrace, TraceNode, TraceStep } from '@src/workflow/impact';
 import { Icon } from '../ui/Icon';
 
@@ -27,17 +28,28 @@ export interface RecordedTraceProps {
  */
 export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, commandHref, source }: RecordedTraceProps) {
   const displays = nodeDisplays(trace);
+  const [active, setActive] = useState<TraceStep | null>(null);
+  const related = active ? relatedSteps(trace, active) : null;
+  const invalidation = confirmedInvalidation(trace);
   return (
     <section className="recorded-trace" aria-labelledby="recorded-trace-heading">
       <div className="recorded-summary">
         <h2 id="recorded-trace-heading">Recorded trace</h2>
         <p>{traceSummary(trace)}</p>
+        {invalidation.message && <p className="recorded-invalidation">{invalidation.message}</p>}
         <p className="recorded-source">{source} · revision {trace.revision}</p>
+        <details className="recorded-legend">
+          <summary>How changes are shown</summary>
+          <dl>{propagationLegend.map((item) => <div key={item.kind}><dt>{item.label}</dt><dd>{item.text}</dd></div>)}</dl>
+          <p>Pointing at or focusing a step highlights the steps it builds on and the steps that build on it.</p>
+        </details>
       </div>
       <ol className="trace" aria-label="Recorded trace from intent to outcome">
         {trace.nodes.map((node, index) => (
           <RecordedNode key={node.step} trace={trace} node={node} display={displays.get(node.step) ?? 'compact'}
-            connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail} artifactHref={artifactHref} commandHref={commandHref} />
+            connector={connectorTo(trace, index + 1)} focused={focusStep === node.step} renderDetail={renderDetail}
+            artifactHref={artifactHref} commandHref={commandHref} relation={relationOf(related, node.step)}
+            current={active === node.step} onActivate={setActive} />
         ))}
       </ol>
     </section>
@@ -47,9 +59,13 @@ export function RecordedTrace({ trace, focusStep, renderDetail, artifactHref, co
 interface NodeProps {
   trace: ImpactTrace; node: TraceNode; display: NodeDisplay; connector: 'solid' | 'dashed'; focused: boolean;
   renderDetail?: (node: TraceNode) => ReactNode; artifactHref?: (id: string) => string; commandHref?: string;
+  relation?: 'upstream' | 'downstream' | 'both'; current: boolean; onActivate: (step: TraceStep | null) => void;
 }
 
-function RecordedNode({ trace, node, display, connector, focused, renderDetail, artifactHref, commandHref }: NodeProps) {
+function RecordedNode({
+  trace, node, display, connector, focused, renderDetail, artifactHref, commandHref, relation, current, onActivate,
+}: NodeProps) {
+  const feeds = trace.nodes.filter((item) => item.dependsOn.includes(node.step));
   const [expanded, setExpanded] = useState(focused);
   const heading = useRef<HTMLHeadingElement>(null);
   const tone = toneOf(node);
@@ -61,7 +77,11 @@ function RecordedNode({ trace, node, display, connector, focused, renderDetail, 
     heading.current?.focus();
   }, [focused]);
   return (
-    <li className="trace-link recorded-node" data-tone={tone.tone} data-display={display} data-connector={connector} id={'impact-step-' + node.step}>
+    <li className="trace-link recorded-node" data-tone={tone.tone} data-display={display} data-connector={connector} id={'impact-step-' + node.step}
+      data-related={relation} data-current={current || undefined}
+      onMouseEnter={() => onActivate(node.step)} onMouseLeave={() => onActivate(null)}
+      onFocus={() => onActivate(node.step)}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onActivate(null); }}>
       <span className="trace-mark" aria-hidden="true"><Icon name={tone.tone === 'done' ? 'done' : tone.tone === 'blocked' ? 'lock' : 'ring'} size={14} /></span>
       <div className="trace-body">
         <div className="trace-head">
@@ -90,6 +110,9 @@ function RecordedNode({ trace, node, display, connector, focused, renderDetail, 
           </dl>
           {node.dependsOn.length > 0 && (
             <p className="recorded-depends">Builds on {node.dependsOn.map((step) => stepLabel(trace, step)).join(', ')}.</p>
+          )}
+          {feeds.length > 0 && (
+            <p className="recorded-depends">Feeds {feeds.map((item) => item.label).join(', ')}.</p>
           )}
           {node.blockers.length > 0 && (
             <div className="recorded-blockers">

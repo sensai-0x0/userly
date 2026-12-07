@@ -50,6 +50,23 @@
 .step-answer ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; }
 .step-answer-kind { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-xs); font-size: var(--text-xs); font-weight: 600; }
 .step-answer-cites { color: var(--muted); font-size: var(--text-xs); }
+/* FE-04: change propagation. Highlights follow recorded dependencies only; nothing moves on its own. */
+.recorded-invalidation { padding: 8px 12px; border: 1px solid var(--hold-line); border-radius: var(--r-sm); color: var(--hold); background: var(--hold-soft); font-size: var(--text-sm); }
+.recorded-legend { font-size: var(--text-sm); }
+.recorded-legend summary { color: var(--accent); font-weight: 600; cursor: pointer; }
+.recorded-legend dl { display: grid; gap: 4px; margin: 6px 0; }
+.recorded-legend dt { font-weight: 600; }
+.recorded-legend dd { margin: 0 0 4px; color: var(--ink-2); }
+.recorded-node .trace-body { transition: border-color .16s var(--ease-out), box-shadow .16s var(--ease-out); }
+.recorded-node[data-current] .trace-body { border-color: var(--accent); }
+.recorded-node[data-related] .trace-body { border-color: var(--accent-tint); box-shadow: 0 0 0 2px var(--accent-soft); }
+.artifact-change { display: grid; gap: 6px; padding-top: 6px; font-size: var(--text-sm); }
+.artifact-change-actions { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.artifact-change-unsupported { color: var(--hold); }
+.artifact-change-preview, .artifact-change-diff { display: grid; gap: 4px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); animation: expand-in .18s var(--ease-out) both; }
+.artifact-change-preview ul, .artifact-change-diff ul { display: grid; gap: 3px; margin: 0; padding-left: 18px; }
+.artifact-change-kind { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.artifact-change-governance { color: var(--ink-2); }
 .impact-activity { display: grid; gap: 6px; }
 .impact-activity h3 { font-size: var(--text-lg); }
 .impact-activity ol { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: var(--text-sm); }

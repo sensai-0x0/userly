@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { impactStepResponse } from '../workflow/http-contracts.ts';
 import { impactTrace, type ImpactTrace, type TraceStep } from '../workflow/impact.ts';
 import { impactEventsResponse, type ImpactEventsResponse } from '../workflow/impact-events.ts';
+import { affectedResponse, changesResponse, relationshipsResponse } from '../workflow/impact-graph.ts';
 import { intelligenceResponse, type IntelligenceTask } from '../workflow/impact-intelligence.ts';
 import { projectPath, type RuntimeSession } from './runtime-client.ts';
 import { requestApi } from './stage-client.ts';
@@ -26,6 +27,23 @@ export const askImpact = (session: RuntimeSession, step: TraceStep, task: Intell
 /** Recorded activity: committed research commands mapped to steps, and recent documentation runs. */
 export const getImpactEvents = (session: RuntimeSession, signal?: AbortSignal): Promise<ImpactEventsResponse> =>
   requestApi(impactPath(session) + '/events?limit=10', impactEventsResponse, { token: session.token, signal });
+
+export type AffectedPreview = z.infer<typeof affectedResponse>;
+export type ArtifactChanges = z.infer<typeof changesResponse>;
+export type Relationships = z.infer<typeof relationshipsResponse>;
+
+const artifactPath = (session: RuntimeSession, id: string) => impactPath(session) + '/artifacts/' + encodeURIComponent(id);
+
+/** What a change to this artifact would affect, and the governance a revision needs. Never writes. */
+export const getAffected = (session: RuntimeSession, id: string, signal?: AbortSignal): Promise<AffectedPreview> =>
+  requestApi(artifactPath(session, id) + '/affected', affectedResponse, { token: session.token, signal });
+
+/** Field paths a revision changed relative to the artifact it replaced (values are never returned). */
+export const getChanges = (session: RuntimeSession, id: string, signal?: AbortSignal): Promise<ArtifactChanges> =>
+  requestApi(artifactPath(session, id) + '/changes', changesResponse, { token: session.token, signal });
+
+export const getRelationships = (session: RuntimeSession, signal?: AbortSignal): Promise<Relationships> =>
+  requestApi(impactPath(session) + '/relationships', relationshipsResponse, { token: session.token, signal });
 
 /**
  * Synthetic fixtures (src/workflow/fixtures/impact) for previewing the recorded trace without a
