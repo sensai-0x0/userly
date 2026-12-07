@@ -1,6 +1,6 @@
 # ADR 0011 — Advisory-only runtime Supervisor and bounded runtime capabilities
 
-**Status:** **Accepted** by the project owner on 2026-12-08. It records refactor decision RD-05. **Nothing is activated**: no Supervisor handler is registered, and activation still needs a handler with `authority: 'propose'` plus evaluation evidence. It supersedes only the "Not adopted: multiple runtime agents" clause of [ADR 0003](0003-execution-state-dimension.md). Follow-up still outstanding: revise `agents/metacogna/architecture/03-graphs.md` and `02-authority.md` to the advisory model.
+**Status:** **Accepted** by the project owner on 2026-12-08. It records refactor decision RD-05. **Nothing is activated**: no Supervisor handler is registered, and activation still needs a handler with `authority: 'propose'` plus evaluation evidence. It supersedes only the "Not adopted: multiple runtime agents" clause of [ADR 0003](0003-execution-state-dimension.md). `agents/metacogna/architecture/03-graphs.md` and `02-authority.md` have been revised to the advisory model.
 **Date:** 2026-12-08
 **Related:** [root SUPERVISOR.md](../../SUPERVISOR.md), [ADR 0008](0008-typescript-langgraph-orchestration.md), `agents/metacogna/architecture/ADR-004-reflective-self.md` (option B)
 

@@ -19,7 +19,7 @@ States: `BLOCKED`, `READY`, `ACTIVE`, `REVIEW`, `ACCEPTED`. A phase becomes ACCE
 | RF-07 | Processing capabilities | **ACCEPTED** on evidence (Supervisor deferred: RD-05) | `feat/langgraph-processing` | [phase-07-capabilities.md](phase-07-capabilities.md) | — |
 | RF-08 | Knowledge and contextual intelligence | **ACCEPTED** on evidence (contextual intelligence disabled by default) | `feat/product-intelligence-propagation`, `feat/contextual-intelligence` | [phase-08-knowledge.md](phase-08-knowledge.md) | — |
 | RF-09 | Metacognition and improvement | **ACCEPTED** on evidence (LLM judges deferred: RD-04) | `feat/governed-agent-improvement` | [phase-09-improvement.md](phase-09-improvement.md) | — |
-| RF-10 | Integrated verification and release | **ACCEPTED**: released to `main` by the owner (PR #17) | `release/userly-refactor-validation` | [phase-10-release.md](phase-10-release.md) | — |
+| RF-10 | Integrated verification and release | **ACCEPTED**: released to `main` by the owner (PRs #14, #17 and #24); `develop` protection and Bifrost/LangSmith smoke still open | `release/userly-refactor-validation` | [phase-10-release.md](phase-10-release.md) | — |
 
 ## Naming
 

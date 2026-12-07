@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| State | **ACCEPTED: released.** The owner merged release PR #17 (`develop` `77f1443` → `main` `4172d58`) after the verification below. No agent merged or pushed `main`. |
+| State | **ACCEPTED: released.** The owner merged release PRs #14, #17 and #24 to `main` after the verification below (see [the release record](#human-release-decision-recorded-evidence)). No agent merged `main`. |
 | Branch | `release/userly-refactor-validation` from `develop` `be122c5` |
 | Environment | Node 24.7.0, Bun 1.3.14, Python 3.11.6, Chrome (Playwright) |
 
@@ -52,22 +52,24 @@
 
 - **PR #17** (`develop → main`), merged by the repository owner: `main` `4172d58` contains `develop` `77f1443`. At that head, typecheck was clean and the root suite passed 354/354, including PR #18 (RF-00 re-verification) and the `feat/2.0-backend` merge.
 
-On 2026-12-08 the repository owner merged **PR #14 (`develop → main`)**, releasing RF-00 to RF-09 (`main` `101dd83` contains `develop` `be122c5`). RF-10's own additions (the restore rehearsal and this report) are on `develop` and go to `main` through the next owner-approved release PR.
+On 2026-12-08 the repository owner merged **PR #14 (`develop → main`)**, releasing RF-00 to RF-09 (`main` `101dd83` contains `develop` `be122c5`). RF-10's own additions (the restore rehearsal and this report) were then released by PR #17.
 
-## Required before promotion to `main` (human)
+- **PR #24** (`develop → main`), merged by the repository owner under `main`'s branch protection (`main` `56f06ac`): released PR #22 (ADRs 0008–0011 accepted, `main` protection and the direct-transport live smoke recorded) and PR #23 (RD-05 register row). Documentation only.
 
-1. **Release approval** for a `develop → main` PR. No agent merges it.
-2. **Branch protection** for `main` and `develop`. It is still not configured (RD-01, from Phase 00).
-3. **Open owner decisions** (each now has a Proposed ADR: 0008, 0009, 0010 and 0011; see [DECISIONS.md](DECISIONS.md)):
-   - RD-01: push and merge rules;
-   - RD-02: an ADR for TypeScript LangGraph (provisionally implemented);
-   - RD-03: an ADR 0006 amendment for the Bifrost transport (provisionally implemented, off);
-   - RD-04: LangSmith export approval (off);
-   - RD-05: supervisor and runtime-agent ADR (not activated).
-4. **Staging:** owner-approved live smoke for the provider, Bifrost and trace export.
-5. **Follow-ups (recorded, not blocking engineering acceptance):**
-   - consolidate the two Anthropic paths (D-2/D-3);
-   - migrate the research API off its direct SDK (ADR 0006 gap);
-   - DNS pinning before contextual intelligence goes live;
-   - durable storage for improvement history (with `packages/db`);
-   - human-reviewed LLM judges.
+## Release prerequisites: status
+
+| Prerequisite | Status |
+| --- | --- |
+| Release approval for `develop → main` | Done: PRs #14, #17 and #24, each merged by the owner. No agent merged `main`. |
+| Branch protection (RD-01) | **Partly done.** `main` requires one approving review (admins not enforced). `develop` is **not protected** (GitHub reports "Branch not protected", checked 2026-12-08). RD-01 itself is still PROPOSED. |
+| Owner decisions RD-02…RD-05 | Done: ADRs 0008–0011 accepted by the owner on 2026-12-08 ([DECISIONS.md](DECISIONS.md)). Bifrost stays off by default; trace export stays off until the deployment flag and a LangSmith project are set; no Supervisor is activated. |
+| Live smoke | **Partly done.** Direct transport passed (owner-approved, see the build log). Bifrost and LangSmith export smoke were not run: no Bifrost instance, LangSmith key or project is configured. |
+| Architecture docs to ADR 0011 | Done: `agents/metacogna/architecture/02-authority.md` and `03-graphs.md` revised to the advisory Supervisor. |
+
+**Follow-ups (recorded, not blocking engineering acceptance):**
+
+- consolidate the two Anthropic paths (D-2/D-3);
+- migrate the research API off its direct SDK (ADR 0006 gap);
+- DNS pinning before contextual intelligence goes live;
+- durable storage for improvement history (with `packages/db`);
+- human-reviewed LLM judges.

@@ -1,12 +1,14 @@
 # 02 · Authority, autonomy and governance
 
+> **Revised to [ADR 0011](../../../docs/adr/0011-advisory-runtime-supervisor.md) (accepted 2026-12-08).** The Supervisor recommends; deterministic policy authorises; capabilities execute. A Supervisor recommendation is validated data that re-enters policy evaluation. It never authorises work and never overrides the G01–G05 gate, consent or human approvals. No Supervisor is activated yet: until one is, ambiguity and conflicts go to an independent human decision. Earlier versions of this file gave the Supervisor scoped authority to authorise user work; that is superseded.
+
 ## Rights model (deny by default)
 Use authenticated principals, service identities, tenant/project scopes, operation allowlists, time-bounded authorisations, budget limits and versioned policies. Validate at dispatch AND at protected side-effect boundaries. Model outputs are untrusted proposals. Revalidate authorisation on resume and material scope changes.
 
-| Operation | Supervisor | Main graph | MEA | CIA | Independent governance |
+| Operation | Supervisor (advisory) | Main graph | MEA | CIA | Independent governance |
 |---|---|---|---|---|---|
-| Authorise user work | Scoped | No | No | No | Policy owner |
-| Execute authorised specialists | No | Yes | No | Sandbox only |
+| Authorise user work | No: recommends only | Deterministic policy authorises (`evaluate_policy`, G01–G05 gate) | No | No | Policy owner sets the policy |
+| Execute authorised specialists | No | Yes | No | Sandbox only | No |
 | Read production observations | Scoped | Own | Scoped/redacted | Fixtures only | Scoped |
 | Write provisional diagnoses / beliefs | No | No | Yes | Experiment evidence | Review |
 | Recommend new evaluation/calibration | Scoped | Emit trigger | Advisory only | Advisory | Yes |

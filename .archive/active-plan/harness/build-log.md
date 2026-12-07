@@ -534,3 +534,10 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Merged `feat/2.0-frontend` (`9a54905`) into `develop`, first at `4c3a7fd`, then again over PR #27 at `80094ef` (agent interview and light and dark themes). Conflicts kept both sides (GC-0013). Added a dark-theme axe test for the recorded trace.
 - Observed on Node 24.7: `bun run test` passed 451. `bun run typecheck` passed. Chrome Playwright on ports 4375/4376 passed 64 and skipped 1 opt-in case. `api/` passed 92, and `contract:check` matched 33 paths. The contract and OpenAPI exports passed, and `bun run build` passed.
+
+## 2026-12-08 / Claude / RF-10 close-out and ADR 0011 architecture docs
+
+- Revised `agents/metacogna/architecture/02-authority.md` and `03-graphs.md` to ADR 0011: deterministic policy authorises, the Supervisor only recommends, and its recommendation re-enters policy evaluation. Marked the follow-up done in ADR 0011 and `plans/refactor/DECISIONS.md`.
+- Updated `plans/refactor/phase-10-release.md` with release PR #24 (`main` `56f06ac`) and replaced the stale "required before promotion" list with a status table.
+- Observed on 2026-12-08 through the GitHub API: `main` requires one approving review (admins not enforced), and `develop` is not protected. Bifrost and LangSmith export smoke are still not run.
+- Documentation only. No code, contract or test changed, so no suite was re-run. The last observed run on `develop` is the entry above (451 root tests passed, typecheck passed).

@@ -1,12 +1,18 @@
 # 03 · StateGraph topology and interaction
 
+> **Revised to [ADR 0011](../../../docs/adr/0011-advisory-runtime-supervisor.md) (accepted 2026-12-08).** Deterministic policy authorises; the Supervisor only recommends, and its recommendation re-enters policy evaluation. Dashed edges are advisory. No Supervisor is activated yet, so ambiguity and conflicts currently go straight to an independent human decision. Earlier versions of this file routed authorisation through the Supervisor; that is superseded.
+
 ```mermaid
 flowchart TD
- U[Request] --> S[Supervisor]
- S -->|Authorisation| M[Deterministic Main Graph]
+ U[Request] --> A[Deterministic policy and G01–G05 gate]
+ A -->|ExecutionAuthorisation| M[Deterministic Main Graph]
+ A -->|Ambiguity or conflict| H[Independent human decision]
+ H -->|Decision, re-evaluated by policy| A
+ A -.->|Advisory request| S[Supervisor: advisory only]
+ S -.->|Recommendation as validated data| A
  M -->|Send scoped tasks| W[Selected specialists]
  W -->|Validated outcomes| M
- M -->|Exceptional intervention| S
+ M -->|Exceptional intervention| A
  M -->|Domain events| P[Product change propagation]
  P -->|Revision proposals| M
  M -->|Execution telemetry| T[Trace and event pipeline]
@@ -22,11 +28,14 @@ flowchart TD
  V -->|Calibration evidence| E
 ```
 
-## Supervisor
-Nodes: validate_request → load_policy → resolve_intent → optional advisory LLM → authorise or interrupt/reject → return contract. Exceptional entry: validate intervention → decide within policy or seek approval → return amended authorisation. No routine model calls. State: request reference, objective, scope, policy version, budget, outstanding intervention and approval references. Output: ExecutionAuthorisation or structured rejection/clarification.
+## Deterministic policy (authority)
+Nodes: validate_request → load_policy → resolve_intent → evaluate policy and the G01–G05 gate → authorise, hold, block, or interrupt for an independent human decision. In the implemented parent graph these are `validate_activation` → `evaluate_policy` → `dispatch` (capability assessment) → `route_result`. No model calls. State: request reference, objective, scope, policy version, budget, outstanding intervention and approval references. Output: ExecutionAuthorisation or structured rejection/clarification. A human decision or a Supervisor recommendation is re-evaluated here; it never stands in for authorisation.
+
+## Supervisor (advisory only, not activated)
+A registered capability with `authority: 'propose'`, invoked only when policy asks for advice on ambiguity or a conflict. Nodes: validate advisory request → load policy context → optional advisory LLM through the model gateway → return a SupervisorRecommendation. Output: a recommendation as validated data, never an ExecutionAuthorisation; it cannot approve, commit, mint authority or override the gate, consent or approvals, and its retries are bounded. Exceptional interventions from the main graph go to policy, which may ask the Supervisor for advice or seek human approval. Activation needs a registered handler and evaluation evidence (ADR 0011).
 
 ## Main graph
-Nodes: validate_authorisation → resolve registry → build bounded DAG → dispatch ready tasks → execute selected specialist → fan-in → validate and commit outcome/event → evaluate completion → dispatch next wave, recovery, supervisor gate or finish. State: execution id, pinned release manifest, plan, expected task ids, task outcome refs, budget reservations, termination status. No direct LLM control-flow calls. Recheck scope at worker and integration boundaries; reserve shared budget before parallel dispatch. Treat unknown prerequisites as blocked, not successful. Handle empty ready sets explicitly (completed, blocked, or no progress).
+Nodes: validate_authorisation → resolve registry → build bounded DAG → dispatch ready tasks → execute selected specialist → fan-in → validate and commit outcome/event → evaluate completion → dispatch next wave, recovery, policy gate (which may seek advice or a human decision) or finish. State: execution id, pinned release manifest, plan, expected task ids, task outcome refs, budget reservations, termination status. No direct LLM control-flow calls. Recheck scope at worker and integration boundaries; reserve shared budget before parallel dispatch. Treat unknown prerequisites as blocked, not successful. Handle empty ready sets explicitly (completed, blocked, or no progress).
 
 ## Specialist boundary
 Use typed input/output adapter invoking only the requested registered graph. Lazy expensive dependencies; graph registration is not execution. Private working state and model history remain local. Return outcomes and proposal refs, not sibling calls. Default per-invocation persistence with unique task/execution namespaces; test checkpoint/resume behavior against installed LangGraph version. Independently invoked workers use their own durable thread identity. Same-thread concurrent persistent subgraph invocation is prohibited unless explicitly supported and tested.
