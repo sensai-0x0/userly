@@ -27,3 +27,15 @@ Append-only. Each decision records its source, its status, and who decided. `OPE
 | RD-04 trace export | [ADR 0010](../../docs/adr/0010-trace-export-policy.md) | Implemented, export off until approved |
 | RD-05 Supervisor and runtime agents | [ADR 0011](../../docs/adr/0011-advisory-runtime-supervisor.md) | Not activated |
 | RD-01 push and merge rules | No ADR: a repository setting | Owner to configure branch protection |
+
+## Owner decisions recorded (2026-12-08)
+
+The owner, in this session, confirmed ADR 0011 and accepted ADRs 0008, 0009 and 0010.
+
+| Decision | Status |
+| --- | --- |
+| RD-02 runtime language | **ACCEPTED** (owner, 2026-12-08): [ADR 0008](../../docs/adr/0008-typescript-langgraph-orchestration.md) |
+| RD-03 Bifrost transport | **ACCEPTED** (owner, 2026-12-08): [ADR 0009](../../docs/adr/0009-bifrost-transport-behind-gateway.md); still off by default |
+| RD-04 trace export | **ACCEPTED** (owner, 2026-12-08): [ADR 0010](../../docs/adr/0010-trace-export-policy.md); export stays off until the deployment flag and a LangSmith project are set |
+| RD-05 Supervisor and runtime agents | **ACCEPTED** (owner, 2026-12-08): [ADR 0011](../../docs/adr/0011-advisory-runtime-supervisor.md); nothing activated; `03-graphs.md` and `02-authority.md` revisions outstanding |
+| RD-01 push and merge rules | Branch protection on `main` set at the owner's instruction (see the build log) |

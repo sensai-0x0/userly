@@ -1,6 +1,6 @@
 # ADR 0009 — Bifrost as a transport behind the model gateway (amends ADR 0006)
 
-**Status:** Proposed. It records refactor decision RD-03, which is implemented provisionally in RF-04, **off by default**. The owner accepts or rejects it.
+**Status:** **Accepted** by the project owner on 2026-12-08. It records refactor decision RD-03. Bifrost stays **off by default** until a deployment sets `LLM_TRANSPORT=bifrost`.
 **Date:** 2026-12-08
 **Related:** [ADR 0006](0006-model-gateway-boundary.md), [RF-04 record](../../plans/refactor/phase-04-gateway.md), `refactorv0.2/BIFROST-INTEGRATION.md`
 

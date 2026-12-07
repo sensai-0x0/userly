@@ -410,3 +410,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 ## 2026-12-08 / Claude Code / Refactor RF-10 released
 
 - The owner merged release PR #17 (`develop` `77f1443` → `main` `4172d58`). At that head, typecheck was clean and the root suite passed 354/354. No agent merged or pushed `main`. Still owner decisions: ADRs 0008–0011 (Proposed), branch protection, and the staging live smoke tests.
+
+## 2026-12-08 / Claude Code / Owner decisions, branch protection and live smoke
+
+- The owner confirmed ADR 0011 and accepted ADRs 0008, 0009 and 0010 (RD-02 to RD-05) in this session. ADR statuses and `plans/refactor/DECISIONS.md` updated. Nothing was activated: Bifrost and trace export remain off by default, and no Supervisor handler is registered.
+- On the owner's instruction, `main` is protected: pull request with one approving review and stale approvals dismissed, resolved conversations required, force pushes and deletion blocked. Admins are not enforced, so the owner can still merge releases. There are no required status checks, because `main` has no CI yet (the `codex/ci-gates` branch is unmerged).
+- Owner-approved live smoke (direct transport): one synthetic request through `createModelGateway` to Claude Haiku 5.5 validated structured output, streamed 2 deltas, and reported 256 input and 16 output tokens, billed US$0.000034, in 1.8 s. Bifrost and LangSmith export smoke were **not run**: no Bifrost instance or URL and no LangSmith key or project are configured.
