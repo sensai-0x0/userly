@@ -6,7 +6,7 @@ import type { RailItem } from '@src/research/interview';
  * updated glows until the update is reviewed; the very first time, it also says "updated" with a
  * small arrow. Once every update is resolved, a calm dot remains.
  */
-export function PhaseRail({ items }: { items: readonly RailItem[] }) {
+export function PhaseRail({ items, connecting = false }: { items: readonly RailItem[]; connecting?: boolean }) {
   return (
     <nav className="phase-rail" aria-label="Interview phases">
       <ol>
@@ -23,6 +23,12 @@ export function PhaseRail({ items }: { items: readonly RailItem[] }) {
             </a>
           </li>
         ))}
+        <li>
+          <a href="#studio/interview/connect" className="rail-connect" aria-current={connecting ? 'step' : undefined}>
+            <span className="rail-label">Connect tools</span>
+            <span className="rail-note">Last step</span>
+          </a>
+        </li>
       </ol>
     </nav>
   );

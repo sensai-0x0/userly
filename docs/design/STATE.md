@@ -25,6 +25,7 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | U8 Evaluate and release | Done | see git log | [release notes](userly-unified/release-notes.md) |
 | A3 Agent interview: conversation and canvas | Done | see git log | [agent interview](agent-interview/README.md) |
 | A4 Agent interview: voice | Done | see git log | [agent interview](agent-interview/README.md) |
+| A6 Agent interview: connect tools | Done (capture map, no live calls) | see git log | [agent interview](agent-interview/README.md) |
 
 ## Current state (after U8: release candidate)
 
@@ -97,3 +98,7 @@ The redesign plan is complete. Next work depends on capabilities outside the fro
 ## Agent interview voice (A4)
 
 A microphone button sits beside *Send*. With on-device speech, words appear in the answer box as they are heard. Pressing stop leaves them there to review, and sending records a `voice` turn marked *Spoken*. Without on-device speech, a recording is transcribed by the workflow service when Deepgram is configured. With neither, the button is not shown. Listening is shown by a filled, ringed button and a status line. Nothing pulses. Verified by 161 unit tests and 33 browser tests, which use a deterministic fake recognizer. No real microphone or Deepgram call was used.
+
+## Agent interview: connect tools (A6)
+
+*Connect tools* is the last stop on the phase rail. Its cards (GitHub, Linear, Notion, Figma, Typeform, Maze, Dovetail and Slack) say what connecting would bring in and what could be drafted, with an expandable preview built from the interview. Research tools carry the participant-data consent note, missing answers link to their phase, and everything reads *Not connected*. The cards use tokens only and the page is axe-clean, with no horizontal overflow at 390px. Verified by 165 unit tests and 35 browser tests. Inspected at 1360px.

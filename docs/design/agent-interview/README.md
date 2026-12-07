@@ -2,7 +2,7 @@
 id: USERLY-AGENT-INTERVIEW
 title: Conversational phase interview with backflow
 branch: feat/2.0-agent-interview (from feat/2.0-backend at 4c0b091)
-status: A1–A5 done; A6 awaiting scope
+status: A1–A6 done (A6 scoped to the picker and capture map, with no live calls)
 updated: 2026-12-08
 ---
 
@@ -93,7 +93,7 @@ useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
 | A3 Conversation and canvas ✅ | `InterviewView`, phase rail, chips, *Suggest for me*, live section fill, *New project* entry, and Studio *Conversation* mode | Playwright covers a typed-only flow and a chips-only flow to the end of Ideation, with no axe violations, at 390px and 1280px |
 | A4 Voice ✅ | `useSpeech` with Web Speech, the server transcription fallback, partial transcripts, and a microphone permission state | Unit tests cover the state machine, and an end-to-end test uses mocked speech |
 | A5 Backflow and indicators ✅ (built within A1 and A3; reduced motion added in A5) | Proposal detection in later phases, the diff to accept or dismiss, glow → arrow once → dot, and reduced motion | Reducer tests cover the indicator lifecycle, and an end-to-end test of a Usability answer that updates Ideation shows ↖ *updated* only the first time |
-| A6 Integrations | The picker and capture mapping, read connectors for GitHub, Notion and Linear, and an approval queue for writes (research tools stay at connect and capture) | Integration tests confirm that no write happens without an approval record |
+| A6 Integrations ✅ (picker and capture map only) | The picker and capture mapping, read connectors for GitHub, Notion and Linear, and an approval queue for writes (research tools stay at connect and capture) | Integration tests confirm that no write happens without an approval record |
 
 ## A2 notes
 
@@ -116,6 +116,13 @@ useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
 - The listening state is a filled, ringed microphone button that holds still, plus a status line. Nothing loops, per the motion policy. Errors (blocked microphone, no speech, no device) are plain language and suggest typing instead.
 - The microphone is hidden when neither path is available. The view's `transcription.available` field tells the browser whether the server can transcribe.
 - **Unverified:** a real Deepgram call (no key configured; the adapter is tested against a fake fetch) and real microphones (browser tests use a deterministic fake recognizer).
+
+## A6 notes (owner decision: picker and capture map, no live calls)
+
+- *Connect tools* is the last stop on the phase rail (`#studio/interview/connect`). It is also offered when the last phase has what it needs. It lists GitHub, Linear, Notion, Figma, Typeform, Maze, Dovetail and Slack. For each tool it shows what connecting would bring in, what it could write (only as a draft you approve), and a draft preview built from what the interview has settled. Tools with what they need come first. Missing answers link to the phase that asks for them.
+- Typeform, Maze and Dovetail touch participant data, so each says that consent, pseudonymous IDs, retention and withdrawal apply before anything is collected.
+- No tool is connected and nothing is sent. Every card says *Not connected*, every draft says so, and the browser test asserts that no external request is made. `src/research/integrations.ts` is pure.
+- Next, when authorised: read adapters for GitHub and Linear beside Notion in the `api/` provider registry (ADR 0004 places them there), connection status from `api/` integration health, and per-write approval records before any draft is sent.
 
 ## Risks and open items
 

@@ -48,7 +48,7 @@ export interface RailItem {
   readonly description: string;
 }
 
-export function railItems(view: InterviewView, selected: LifecycleStage): RailItem[] {
+export function railItems(view: InterviewView, selected: LifecycleStage | null): RailItem[] {
   return lifecycleStages.map((stage) => {
     const { confidence, complete } = coverageOf(view, stage);
     const pending = pendingFor(view, stage).length;

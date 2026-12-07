@@ -145,6 +145,7 @@ export function Conversation({ view, stage, sending, error, onSend, onOpen, voic
             <Icon name="spark" size={13} />Suggest for me</button></li>}
           {asks && <li><button type="button" className="suggestion-skip" disabled={busy} onClick={() => void submit('skip', '', 'chip')}>Skip</button></li>}
           {next && <li><a className="suggestion-next" href={'#studio/interview/' + next}>Continue to {stageLabel(next)}</a></li>}
+          {asks === null && !next && turns.length > 0 && <li><a className="suggestion-next" href="#studio/interview/connect">Connect your tools</a></li>}
         </ul>
         <form className="composer-form" onSubmit={onSubmit}>
           <label className="sr-only" htmlFor="interview-answer">Your answer</label>

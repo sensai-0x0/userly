@@ -33,6 +33,7 @@ export function PhaseCanvas({ view, stage, fresh, arrowIds, onResolve }: CanvasP
             {coverage.complete && <> · <strong>good enough to move on</strong></>}</p>
         </div>
         {coverage.complete && next && <a className="canvas-next" href={'#studio/interview/' + next}>Continue to {stageLabel(next)}</a>}
+        {coverage.complete && !next && <a className="canvas-next" href="#studio/interview/connect">Connect your tools</a>}
       </header>
       {proposals.length > 0 && (
         <ul className="canvas-proposals" aria-label="Updates from later phases">

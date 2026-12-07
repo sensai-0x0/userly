@@ -8,7 +8,7 @@
 .interview-start > p { color: var(--ink-2); }
 
 /* Phase rail */
-.phase-rail ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.phase-rail ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .phase-rail a {
   position: relative; display: grid; gap: 7px; min-height: 58px; padding: 10px 12px 11px; border: 1px solid var(--line);
   border-radius: var(--r-md); background: var(--surface); color: var(--ink); text-decoration: none;
@@ -36,6 +36,33 @@
 }
 .rail-arrow { display: inline-block; animation: arrow-nudge .6s var(--ease-out) .45s both; }
 .rail-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: dot-wake .3s var(--ease-out) both; }
+
+.rail-connect { border-style: dashed !important; background: none !important; }
+.rail-connect[aria-current="step"] { border-style: solid !important; border-color: var(--accent) !important; background: var(--accent-soft) !important; }
+.rail-note { color: var(--muted); font-size: var(--text-xs); }
+
+/* Connect your tools */
+.connect-tools { padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.connect-heading h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 500; }
+.connect-heading p { max-width: 52rem; margin: 0; color: var(--ink-2); }
+.connect-group { margin: 22px 0 10px; color: var(--muted); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tool-card { display: grid; align-content: start; gap: 8px; padding: 14px 15px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.tool-card[data-ready] { border-color: var(--accent-tint); }
+.tool-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tool-card h3 { margin: 0 auto 0 0; font-size: var(--text-lg); }
+.tool-category, .tool-status { padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-xs); color: var(--muted); font-size: var(--text-xs); font-weight: 500; }
+.tool-status { border-style: dashed; }
+.tool-summary { margin: 0; color: var(--ink-2); }
+.tool-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tool-columns h4 { margin: 0 0 3px; color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.tool-columns ul { margin: 0; padding-left: 17px; font-size: var(--text-sm); }
+.tool-consent { margin: 0; padding: 6px 9px; border-radius: var(--r-sm); background: var(--hold-soft); color: var(--hold); font-size: var(--text-xs); font-weight: 500; }
+.tool-missing { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.tool-draft summary { color: var(--accent); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.tool-draft pre { margin: 8px 0 4px; padding: 10px 12px; overflow-x: auto; border-radius: var(--r-sm); background: var(--surface-sunk); font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; }
+.tool-draft p { margin: 0; color: var(--muted); font-size: var(--text-xs); }
+.connect-foot { margin: 18px 0 0; color: var(--muted); font-size: var(--text-sm); }
 
 /* Layout */
 .interview-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
@@ -148,9 +175,10 @@
 @media (max-width: 900px) {
   .interview-grid { grid-template-columns: 1fr; }
   .phase-canvas { position: static; }
-  .phase-rail ol { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+  .phase-rail ol { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 14px; }
 }
 @media (max-width: 560px) {
+  .tool-columns { grid-template-columns: 1fr; }
   .phase-rail ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .turn { max-width: 100%; }
   .transcript { max-height: 26rem; padding: 14px; }

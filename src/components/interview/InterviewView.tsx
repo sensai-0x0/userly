@@ -9,6 +9,7 @@ import type { InputMode, InterviewIntent, InterviewProposal, InterviewView as Vi
 import { lifecycleStage, type LifecycleStage } from '@src/workflow/lifecycle';
 import { Icon } from '../ui/Icon';
 import { StudioConnect } from '../workspace/StudioConnect';
+import { ConnectTools } from './ConnectTools';
 import { Conversation } from './Conversation';
 import { PhaseCanvas } from './PhaseCanvas';
 import { PhaseRail } from './PhaseRail';
@@ -42,6 +43,7 @@ function ConnectedInterview({ session, section, onDisconnect }: { session: Runti
   const [ui, dispatch] = useReducer(interviewUiReducer, initialInterviewUi);
   const [loadError, setLoadError] = useState('');
   const stage = selectedStage(section, ui.view);
+  const connecting = section === 'connect';
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -73,10 +75,10 @@ function ConnectedInterview({ session, section, onDisconnect }: { session: Runti
   // A phase with no turns opens with the interviewer's first question, once per visit.
   const opened = useRef(new Set<LifecycleStage>());
   useEffect(() => {
-    if (!ui.view || ui.sending || !needsOpening(ui.view, stage) || opened.current.has(stage)) return;
+    if (connecting || !ui.view || ui.sending || !needsOpening(ui.view, stage) || opened.current.has(stage)) return;
     opened.current.add(stage);
     void send('open', '', 'typed');
-  }, [ui.view, ui.sending, stage, send]);
+  }, [connecting, ui.view, ui.sending, stage, send]);
 
   const voice = useVoice(session, ui.view?.transcription.available ?? false);
   const onProposal = useCallback((proposal: InterviewProposal) => dispatch({ type: 'proposal', proposal }), []);
@@ -105,12 +107,14 @@ function ConnectedInterview({ session, section, onDisconnect }: { session: Runti
         <button type="button" className="studio-link" onClick={onDisconnect}>Disconnect</button>
       </div>
       {loadError && <p className="work-note" role="status">Showing the last loaded state. {loadError}</p>}
-      <PhaseRail items={railItems(ui.view, stage)} />
+      <PhaseRail items={railItems(ui.view, connecting ? null : stage)} connecting={connecting} />
+      {connecting ? <ConnectTools view={ui.view} /> : (
       <div className="interview-grid">
         <Conversation view={ui.view} stage={stage} sending={ui.sending} error={ui.error} onSend={send}
           onOpen={needsOpening(ui.view, stage) && !ui.sending ? () => void send('open', '', 'typed') : undefined} voice={voice} />
         <PhaseCanvas view={ui.view} stage={stage} fresh={ui.fresh} arrowIds={arrowIds} onResolve={resolve} />
       </div>
+      )}
     </div>
   );
 }

@@ -157,3 +157,29 @@ test('interview: with reduced motion the update indicator is a still ring with i
   expect(style.duration).toBeLessThan(0.01);
   expect(style.shadow).not.toBe('none');
 });
+
+test('interview: the last step shows what each tool would capture, as drafts, with nothing connected', async ({ page }) => {
+  const external: string[] = [];
+  page.on('request', (request) => { if (!request.url().startsWith('http://127.0.0.1')) external.push(request.url()); });
+  await startProject(page, 'interview-connect');
+  await expect(page.getByRole('log', { name: 'Ideation conversation' })).toContainText('What problem does it solve');
+  await page.getByRole('navigation', { name: 'Interview phases' }).getByRole('link', { name: /^Connect tools/ }).click();
+  await expect(page).toHaveURL(/#studio\/interview\/connect$/);
+  const tools = page.getByRole('region', { name: 'Connect your tools' });
+  await expect(tools.getByRole('heading', { name: 'Ready to draft from your interview' })).toBeVisible();
+
+  const notion = tools.getByRole('listitem', { name: 'Notion' });
+  await notion.getByText('Preview draft: One page per phase brief').click();
+  await expect(notion).toContainText('Ideation brief: 1 of 11 settled');
+  await expect(notion).toContainText('Draft only. Nothing is sent from this build.');
+
+  const typeform = tools.getByRole('listitem', { name: 'Typeform' });
+  await expect(typeform).toContainText('consent, pseudonymous IDs, retention and withdrawal');
+  await expect(typeform.getByRole('link', { name: /Research questions/ })).toHaveAttribute('href', '#studio/interview/discovery');
+  await expect(tools.getByText('Not connected', { exact: true })).toHaveCount(8);
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(external).toEqual([]);
+});

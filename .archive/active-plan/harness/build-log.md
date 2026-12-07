@@ -229,3 +229,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Most of the scope was delivered within A1 (deterministic, server-side proposals; append-only accept, dismiss and seen; the indicator lifecycle in the domain tests) and A3 (the rail, proposal cards and the browser journey). A5 adds a reduced-motion browser check: the indicator becomes a still amber ring with its *updated* label intact (animation ≤ 0.01 s).
 - Observed: `tests/browser/interview.spec.ts` passed 5 in Chrome.
+
+## 2026-12-08 / Claude / Agent interview A6: connect tools (capture map)
+
+- Owner decision: a picker and capture map with no live calls. No `api/` adapters, external requests or writes were added. The scope is a pure catalogue and draft builder (`src/research/integrations.ts`), the `ConnectTools` step, and a *Connect tools* rail stop.
+- Observed results on Node 24.7: `bun run test` passed 165. Playwright (Chrome, ports 4385/4386) passed 35 and skipped 1, including the connect journey, which asserts that no external request is made. The strict backend typecheck passed.
