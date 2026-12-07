@@ -15,3 +15,13 @@ Append-only. Each decision records its source, its status, and who decided. `OPE
 | RD-07 | **Active-plan pointer.** Root `AGENTS.md` names `.archive/active-plan/` as the active plan, and `CLAUDE.md` names the master prompt. Resolution: `.archive/active-plan/` remains the research-product specification, and `plans/refactor/` is the engineering-transition register. `AGENTS.md` now says so. | ADOPTED (coordinator; no authority change) | Coordinator | — |
 | RD-08 | **Contract source of truth for RF-02.** TypeScript and Zod in `src/workflow/` are authoritative for workflow, stage and LLM transport (ADR 0004/0005). `api/` must derive from these schemas instead of hand-copying them. The external OpenAPI file stays authoritative for `api/`. | ACCEPTED (amended): `api/` keeps tolerant readers, and a consumer contract test enforces compatibility with `src/workflow` producers | Coordinator | — |
 | RD-09 | **Proceed through all phases.** The owner instructed on 2026-12-07 to continue until every phase is complete with tests passing, test-first. RF-01 is accepted. Open owner decisions RD-01…RD-05 are taken provisionally in the ADR-conforming direction (TypeScript; Bifrost as an adapter behind `server/model-gateway.ts`; LangSmith export off by default; advisory-only Supervisor; `main` untouched), and each choice stays reversible. | ACCEPTED | Owner instruction; coordinator applies | — |
+
+## Proposed ADRs for the open owner decisions (2026-12-08)
+
+| Decision | ADR (Proposed) | Current state |
+| --- | --- | --- |
+| RD-02 runtime language | [ADR 0008](../../docs/adr/0008-typescript-langgraph-orchestration.md) (storage side: owner's [ADR 0007](../../docs/adr/0007-postgresql-drizzle-storage-and-etl.md)) | Implemented provisionally (RF-06) |
+| RD-03 Bifrost | [ADR 0009](../../docs/adr/0009-bifrost-transport-behind-gateway.md) | Implemented, off by default (RF-04) |
+| RD-04 trace export | [ADR 0010](../../docs/adr/0010-trace-export-policy.md) | Implemented, export off until approved |
+| RD-05 Supervisor and runtime agents | [ADR 0011](../../docs/adr/0011-advisory-runtime-supervisor.md) | Not activated |
+| RD-01 push and merge rules | No ADR: a repository setting | Owner to configure branch protection |
