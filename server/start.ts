@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { principalsConfig } from './auth.ts';
 import { localProvider } from './assistance.ts';
 import { createWorkflowServer } from './http.ts';
+import { InterviewService } from './interview-service.ts';
 import { WorkflowRunner } from './runner.ts';
 import { providerFromEnvironment } from './model-provider.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
@@ -34,7 +35,9 @@ const provider = providerFromEnvironment(process.env);
 const stages = new StageService({ store: stageStore, projects: store, provider });
 const interrupted = await stages.executor.recoverInterrupted();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
-const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages);
+// The interviewer runs scripted until a model interviewer is registered (agent interview A2).
+const interview = new InterviewService({ stages, primary: null });
+const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages, interview);
 
 server.listen(4176, '127.0.0.1', () => {
   console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + ')');

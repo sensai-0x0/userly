@@ -1,0 +1,103 @@
+---
+id: USERLY-AGENT-INTERVIEW
+title: Conversational phase interview with backflow
+branch: feat/2.0-agent-interview (from feat/2.0-backend at 4c0b091)
+status: A1 done
+updated: 2026-12-08
+---
+
+# Conversational phase interview with backflow
+
+When a project starts, the user talks to a research agent by typing or by voice. The agent interviews them about what they have settled on in each lifecycle phase (Ideation, Discovery, PoC, Usability, PMF and Deployment). Each phase has its own system prompt. As the user's answers come in, the phase document fills in live on a canvas beside the conversation. When a later phase changes what an earlier phase settled, the agent proposes an update to that phase. The earlier phase glows, and the first time it happens a small ↖ *updated* tag appears. At the end, the user connects integrations to bring in more context and, with approval, to write out.
+
+The design goal is that **the process gets easier however much or little the user writes**. A user who writes nothing can still finish by choosing suggestions, and a user who writes a lot has many questions answered at once.
+
+## Decisions (owner interview, 2026-12-07)
+
+| Topic | Decision |
+| --- | --- |
+| Agent brain | Live Claude through `server/model-provider.ts` (approve `@anthropic-ai/sdk`). A deterministic scripted interviewer runs when no key is configured, so tests and offline use work. Every turn records which one ran. |
+| Model | `claude-sonnet-5-5` by default, configurable with `USERLY_INTERVIEW_MODEL`. |
+| Voice | Web Speech API on the device, with live partial transcripts. A server transcription endpoint covers browsers without it, such as Firefox. Typing is always available. |
+| Layout | Conversation plus a living canvas. The interview is on the left, the phase document fills in on the right, and a phase rail across the top carries the indicators. |
+| Persona | One voice throughout: a warm senior researcher who is curious and concise, reflects the user's words back, and gently challenges ("What would make you wrong about that?"). Each phase prompt changes the focus but not the voice. |
+| Adaptivity | All four: smart suggestion chips with *Suggest for me*, brain-dump extraction into several sections, a per-phase confidence meter that ends the phase when it is good enough, and carry-forward assumptions from earlier phases. |
+| Flow | Guided but free. The agent suggests the next phase, but any phase can be opened from the rail. Skipped sections carry the agent's stated assumptions, marked *Assumed*. |
+| Backflow | The agent proposes and the user accepts. A later phase drafts a change to an earlier section as a new pending version. The user can accept it (as an appended version) or dismiss it (recorded). Nothing the user settled is rewritten silently. |
+| Indicator | Glow, then the arrow once, then a calm dot. The first proposal for a phase shows a soft glow plus ↖ *updated*, which settles once seen. Later proposals show the glow only. Resolved proposals leave a quiet dot in the history. With reduced motion, a static ring and the text label replace the glow. |
+| Canvas model | The existing stage sections in `src/workflow/stages/*.ts`. The interview writes stage context keys and section drafts, so the existing executor, staleness and propagation build on the same state. There is one source of truth. |
+| Entry point | *New project* opens the interview full screen at Ideation. Afterwards it is a *Conversation* mode in the Studio next to the brief. |
+| Persistence | The workflow server (SQLite) holds append-only versioned records. The browser is a cache. |
+| Integrations | GitHub, Notion, Linear, and research tools (Typeform, Dovetail, Maze, Figma, Slack). Connecting reads context in. Every write out is a previewed draft that needs an explicit approval for each write. |
+
+## Reconciliation with the codebase and Design 2.0
+
+Before A1, the plan was checked against `plans/design-v2.0-update.md` (*extend before adding*, *LLM through the existing gateway*) and ADR 0004 (single ownership). The following changed:
+
+| Plan item | Change | Why |
+| --- | --- | --- |
+| Separate section patches and versions | **Reuse** the existing versioned context items. Interview answers are `user_fact`, and *Suggest for me* answers are `generated_assumption`, which is the *Assumed* state. | Stage sections already declare their `contextKeys`, and staleness and propagation build on context. This keeps one source of truth. |
+| Backflow detection by the model | **Server-side, deterministic.** Each key is owned by the first stage that documents it. A patch to a key owned by an earlier stage that already holds a different value becomes a proposal. | Later answers can never rewrite a settled earlier decision, whatever the model outputs. |
+| Model-reported confidence | **Server-computed coverage.** Required keys count double, assumptions count half, and a phase is complete at 0.75 with every required key covered. | A model cannot claim progress. |
+| Storage | **Extend** `StageStore` (`turns`, `proposals` in the same atomic `apply`) with additive migration 2. | The workflow server owns projects and documents (ADR 0004). |
+| Claude client | A2 adds a Claude `Interviewer` in `server/` that follows the `api/src/providers/claude.ts` adapter (structured output, refusal and error mapping). | `api/` already depends on `@anthropic-ai/sdk`. Interview state belongs to the workflow server. |
+| Integrations | A6 uses the `api/` provider registry (Notion exists). GitHub and Linear become new adapters there. | `api/` owns integration health and provider records (ADR 0004). |
+
+## Architecture
+
+```
+Browser                                    Workflow server
+─────────────────────────────────────      ──────────────────────────────────────
+InterviewView                              POST /interview/:project/turns
+ ├ PhaseRail  (glow / ↖ updated / dot)       └ interview-service
+ ├ Conversation (chips, voice, typing)          ├ phase prompt (per stage)
+ └ PhaseCanvas (stage sections live)            ├ provider: Claude | scripted
+                                                ├ extract → section patches
+interview-machine (pure reducer)               ├ confidence + next question
+ ├ turns, pending patches, proposals            └ backflow detect → proposals
+ └ indicator lifecycle                       interview-store (sqlite, append-only)
+                                             POST /interview/:project/proposals/:id
+useSpeech (Web Speech → server STT)          POST /transcribe (fallback STT)
+                                             /integrations/* (read; write on approve)
+```
+
+### Contracts (`src/workflow/interview.ts`, zod, versioned)
+
+- `InterviewTurn`: `{ id, projectId, phase, role: 'agent'|'user', text, inputMode: 'typed'|'voice'|'chip', provider: 'claude'|'scripted', createdAt }`
+- `SectionPatch`: `{ phase, sectionId, value, status: 'settled'|'assumed', sourceTurnId }`. Applying a patch appends a section version and never overwrites one.
+- `AgentReply`: `{ text, suggestions: string[≤4], patches: SectionPatch[], confidence: 0–1 per phase, phaseComplete: boolean, proposals: BackflowProposal[] }`. Model output is validated against this schema, and an invalid reply falls back to the scripted interviewer for that turn.
+- `BackflowProposal`: `{ id, fromPhase, toPhase, sectionId, before, after, reason, sourceTurnId, status: 'pending'|'accepted'|'dismissed', seenAt? }`
+- `IndicatorState` per phase is derived and not stored. It is `none`, `glow-first` (glow plus the arrow, because no earlier proposal for this phase has been seen), `glow`, or `resolved-dot`.
+
+### Server
+
+- `server/interview-prompts/` holds one system prompt per phase (persona, phase focus, the section list with guidance, the carry-forward context and the output schema). Prompts are versioned, and each turn records the prompt version.
+- `server/interview-service.ts` handles a turn: it loads the state, builds the prompt, calls the provider, validates the reply, applies patches, records proposals and returns the reply.
+- `server/interview-provider-claude.ts` uses `@anthropic-ai/sdk` with structured tool output and streams to the browser. It enforces timeouts and retries, and it never logs participant or source text.
+- `server/interview-provider-scripted.ts` is deterministic. It works through each phase's sections in order, generates chips from the earlier phases, and runs keyword extraction for brain dumps.
+- `server/interview-store.ts` adds SQLite tables for turns, section versions and proposals, all append-only.
+- The server enforces rate limits, input size limits and an authenticated session on every route.
+
+### Browser
+
+- `src/interview/machine.ts` is a pure reducer for the optimistic state, streaming, pending patches and the indicator lifecycle, and it is unit-tested.
+- `src/interview/InterviewView.tsx`, `PhaseRail.tsx`, `Conversation.tsx`, `PhaseCanvas.tsx`, `ProposalDiff.tsx` and `useSpeech.ts`: section fills animate in, and only a real change triggers motion.
+- `src/interview/integrations/` holds the end-of-flow picker, a "what we will capture" mapping for each integration, connection status and an approval queue for writes.
+
+## Phases (one commit each; tests first; STATE updated each time)
+
+| Phase | Scope | Done when |
+| --- | --- | --- |
+| A1 Contracts and store ✅ | Interview zod contracts, the SQLite store and the HTTP routes with the scripted provider | Unit and integration tests cover append-only versions, proposal resolution and validation failures |
+| A2 Agent and prompts | Six phase prompts, the Claude provider, the extraction, confidence and carry-forward logic, and fallback on invalid output | Tests run against the scripted provider and a mocked SDK, and the turn records the provider and prompt version |
+| A3 Conversation and canvas | `InterviewView`, phase rail, chips, *Suggest for me*, live section fill, *New project* entry, and Studio *Conversation* mode | Playwright covers a typed-only flow and a chips-only flow to the end of Ideation, with no axe violations, at 390px and 1280px |
+| A4 Voice | `useSpeech` with Web Speech, the server transcription fallback, partial transcripts, and a microphone permission state | Unit tests cover the state machine, and an end-to-end test uses mocked speech |
+| A5 Backflow and indicators | Proposal detection in later phases, the diff to accept or dismiss, glow → arrow once → dot, and reduced motion | Reducer tests cover the indicator lifecycle, and an end-to-end test of a Usability answer that updates Ideation shows ↖ *updated* only the first time |
+| A6 Integrations | The picker and capture mapping, read connectors for GitHub, Notion and Linear, and an approval queue for writes (research tools stay at connect and capture) | Integration tests confirm that no write happens without an approval record |
+
+## Risks and open items
+
+- **Dependency approval.** This plan approves `@anthropic-ai/sdk`, and `plans/STATE.md` will record that approval.
+- **Transcription provider.** The fallback speech-to-text service is still to be chosen. It should keep audio in memory only and never store it.
+- **Participant data.** The interview captures the *team's* intent, not participant data. Integrations that bring in research responses must apply the consent, pseudonymous ID and retention controls before the content reaches a prompt.
+- **Backflow quality.** Detection is precise but may miss changes. It proposes an update only when a later answer contradicts or refines a settled section, and it cites the turn that caused it.

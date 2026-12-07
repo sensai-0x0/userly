@@ -10,6 +10,8 @@ import {
   inspectLineage, inspectPhase, inspectRevisionTarget, journalRecord, queryArtifacts, summarize,
 } from './read-model.ts';
 import { WorkflowRunner } from './runner.ts';
+import type { InterviewService } from './interview-service.ts';
+import { routeInterview } from './interview-http.ts';
 import { routeStages } from './stage-http.ts';
 import type { StageService } from './stage-service.ts';
 
@@ -55,6 +57,7 @@ function send(response: ServerResponse, status: number, body: unknown) {
 
 export function createWorkflowServer(
   runner: WorkflowRunner, principals: readonly Principal[], assistance: AssistanceProvider | null = null, stages: StageService | null = null,
+  interview: InterviewService | null = null,
 ) {
   return createServer({ requestTimeout: 15_000 }, async (request, response) => {
     try {
@@ -94,6 +97,7 @@ export function createWorkflowServer(
       const id = parse(identifier, parts[0]);
       const [, resource, subresource] = parts;
       if (stages && method && await routeStages(stages, { method, parts, principal, request, response }, send, readJson)) return;
+      if (interview && method && await routeInterview(interview, { method, parts, principal, request, response }, send, readJson)) return;
       if (parts.length > 3) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
 
       if (method === 'GET' && (resource === 'journal' || resource === 'audit') && subresource === undefined) {

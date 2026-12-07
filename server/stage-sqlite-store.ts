@@ -7,6 +7,7 @@ import type { ZodType } from 'zod';
 import { contextItem } from '../src/workflow/context.ts';
 import { documentRevision } from '../src/workflow/documents.ts';
 import { executionRecord, stageExecution } from '../src/workflow/execution.ts';
+import { interviewProposal, interviewTurn } from '../src/workflow/interview.ts';
 import type { LifecycleStage } from '../src/workflow/lifecycle.ts';
 import { runRecord } from '../src/workflow/runs.ts';
 import { hold } from './errors.ts';
@@ -37,6 +38,14 @@ export const migrations: readonly string[] = [
    CREATE TABLE stage_commands (
      project_id TEXT NOT NULL, key TEXT NOT NULL, actor TEXT NOT NULL, digest TEXT NOT NULL, response TEXT NOT NULL,
      PRIMARY KEY (project_id, key));`,
+  // 2 · Agent interview (docs/design/agent-interview): append-only turns and proposal versions.
+  `CREATE TABLE interview_turns (
+     project_id TEXT NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL,
+     PRIMARY KEY (project_id, seq));
+   CREATE TABLE interview_proposals (
+     seq INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, body TEXT NOT NULL,
+     UNIQUE (project_id, id, version));
+   CREATE INDEX interview_proposals_project ON interview_proposals(project_id, seq);`,
 ];
 
 export function migrate(db: DatabaseSync): number {
@@ -127,6 +136,15 @@ export class SqliteStageStore implements StageStore {
     return row ? { projectId, key, actor: row.actor, digest: row.digest, response: JSON.parse(row.response) as unknown } : null;
   }
 
+  async listTurns(projectId: string, limit: number) {
+    return this.#all('SELECT body FROM interview_turns WHERE project_id = ? ORDER BY seq DESC LIMIT ?', projectId, limit)
+      .map((row) => read(interviewTurn, row.body)).reverse();
+  }
+
+  async listProposals(projectId: string) {
+    return this.#all('SELECT body FROM interview_proposals WHERE project_id = ? ORDER BY seq', projectId).map((row) => read(interviewProposal, row.body));
+  }
+
   async apply(projectId: string, batch: StageBatch) {
     this.#db.exec('BEGIN IMMEDIATE');
     try {
@@ -171,6 +189,13 @@ export class SqliteStageStore implements StageStore {
         .get(projectId, stage) as { revision: number } | undefined;
       if (latest?.revision !== revision) stageConflict();
       this.#db.prepare('INSERT INTO stage_approvals (project_id, stage, revision, actor, at) VALUES (?, ?, ?, ?, ?)').run(projectId, stage, revision, actor, at);
+    }
+    for (const turn of batch.turns ?? []) {
+      this.#db.prepare('INSERT INTO interview_turns (project_id, seq, body) VALUES (?, ?, ?)').run(projectId, turn.seq, JSON.stringify(turn));
+    }
+    for (const proposal of batch.proposals ?? []) {
+      this.#db.prepare('INSERT INTO interview_proposals (project_id, id, version, body) VALUES (?, ?, ?, ?)')
+        .run(projectId, proposal.id, proposal.version, JSON.stringify(proposal));
     }
     if (batch.command) {
       const { key, actor, digest, response } = batch.command;
