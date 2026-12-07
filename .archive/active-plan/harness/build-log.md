@@ -205,3 +205,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: on `feat/2.0-agent-interview`, built from `feat/2.0-backend` at `4c0b091`. Plan: [agent interview](../../../docs/design/agent-interview/README.md). This phase adds the interview contracts (`src/workflow/interview.ts`), append-only turns and proposal versions in `StageStore` (memory, and SQLite migration 2), the scripted interviewer, `InterviewService` and the routes. Answers reuse the versioned context items. Assumptions are `generated_assumption`. Backflow is decided on the server: a change to a key an earlier stage owns becomes a proposal, and nothing is overwritten.
 - Observed results on Node 24.7: `bun run test` passed 140 (27 new). Coverage of the new modules was 94–100% of lines. The strict backend typecheck (`server/**` plus the interview and stage tests, with `@types/node`), `bun run typecheck` and `bun run build` passed. Playwright was not run, because A1 changes no UI.
 - Not done: no model interviewer (A2), no UI (A3), and the interview schemas are not yet in the `/contracts` export.
+
+## 2026-12-08 / Claude / Agent interview A2: agent and prompts
+
+- Scope: six phase system prompts derived from the stage registry, a Claude interviewer (`@anthropic-ai/sdk` 1.17.0, approved by the owner; `beta.messages.parse` with structured output, `fallbacks: "default"` and typed errors), and environment selection (`ANTHROPIC_API_KEY`, `USERLY_INTERVIEW_PROVIDER`, `USERLY_INTERVIEW_MODEL` default `claude-sonnet-5-5`, `USERLY_INTERVIEW_EFFORT`).
+- Observed results on Node 24.7: `bun run test` passed 146. The strict backend typecheck (42 server and test files, `@types/node`), `bun run typecheck` and `bun run build` passed.
+- Unverified: no live Claude call was made, because no credentials were configured. Streaming is deferred (see the plan's A2 notes).

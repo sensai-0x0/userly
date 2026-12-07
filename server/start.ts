@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { principalsConfig } from './auth.ts';
 import { localProvider } from './assistance.ts';
 import { createWorkflowServer } from './http.ts';
+import { interviewerFromEnvironment } from './interview-provider.ts';
 import { InterviewService } from './interview-service.ts';
 import { WorkflowRunner } from './runner.ts';
 import { providerFromEnvironment } from './model-provider.ts';
@@ -35,12 +36,12 @@ const provider = providerFromEnvironment(process.env);
 const stages = new StageService({ store: stageStore, projects: store, provider });
 const interrupted = await stages.executor.recoverInterrupted();
 if (interrupted) console.error('Marked ' + interrupted + ' interrupted documentation run(s) for recovery.');
-// The interviewer runs scripted until a model interviewer is registered (agent interview A2).
-const interview = new InterviewService({ stages, primary: null });
+// Claude interviews when credentials are configured; the scripted interviewer covers every failure.
+const interview = new InterviewService({ stages, primary: interviewerFromEnvironment(process.env) });
 const server = createWorkflowServer(new WorkflowRunner(store), configuration, assistance, stages, interview);
 
 server.listen(4176, '127.0.0.1', () => {
-  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + ')');
+  console.log('Userly workflow API listening at http://127.0.0.1:4176/api/v1 (documentation: ' + stages.generation.provider + '; interview: ' + interview.provider.name + ')');
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => {

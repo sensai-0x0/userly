@@ -19,6 +19,7 @@
     "api": "node server/start.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "cytoscape": "^3.35.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

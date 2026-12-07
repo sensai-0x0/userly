@@ -182,12 +182,18 @@ export class InterviewService {
         }
         this.#log('interviewer_reply_invalid', { provider: this.#primary.name, stage: input.stage });
       } catch (error) {
-        this.#log('interviewer_failed', { provider: this.#primary.name, stage: input.stage, error: error instanceof Error ? error.name : 'unknown' });
+        this.#log('interviewer_failed', { provider: this.#primary.name, stage: input.stage, error: errorCode(error) });
       }
     }
     const reply = agentReply.parse(await scriptedInterviewer.reply(input, AbortSignal.timeout(this.#timeoutMs)));
     return { reply, provider: this.#primary ? fallbackName : scriptedInterviewer.name, promptVersion: scriptedInterviewer.promptVersion };
   }
+}
+
+/** A diagnostic code that never carries user text or model output. */
+function errorCode(error: unknown): string {
+  if (error instanceof Error && 'code' in error && typeof error.code === 'string') return error.code;
+  return error instanceof Error ? error.name : 'unknown';
 }
 
 function asksWithinStage(reply: AgentReply, stage: LifecycleStage): boolean {
