@@ -36,7 +36,7 @@ function liveFixture(dailyUsdMicros = 100_000) {
     pricing: { inputUsdMicrosPerMillion: 1_000_000, outputUsdMicrosPerMillion: 5_000_000 },
   });
   return {
-    ...mockConfig, mode: 'anthropic' as const, apiKey: 'synthetic-provider-key',
+    ...mockConfig, mode: 'anthropic' as const, apiKey: 'synthetic-provider-key', transport: undefined,
     limits: { dailyUsdMicros, maxConcurrentRequests: 2 },
     profiles: { fast: profile('fast'), balanced: profile('balanced'), reasoning: profile('reasoning') },
   };
@@ -303,6 +303,7 @@ test('Phase 10: an unavailable trace observer leaves a consistent gateway result
     assert.deepEqual(observerSamples, [{
       runId: result.runId, taskId: result.taskId, attemptId: result.attemptId, traceId: result.traceId,
       durationMs: 0, status: 'succeeded', usageStatus: 'not_incurred', failure: null,
+      route: { provider: 'mock', model: result.model, profileId: 'reasoning', transport: 'mock' },
     }]);
     const [attempt] = store.listAttempts(scope, result.taskId);
     assert.equal(attempt.traceId, result.traceId);

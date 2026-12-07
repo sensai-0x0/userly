@@ -10,11 +10,11 @@ States: `BLOCKED`, `READY`, `ACTIVE`, `REVIEW`, `ACCEPTED`. A phase becomes ACCE
 | --- | --- | --- | --- | --- | --- |
 | RF-00 | Preserve and baseline | **ACCEPTED** (two exceptions) | `chore/refactor-baseline` → PR #1 | [phase-00-baseline.md](phase-00-baseline.md) | Exceptions: branch protection, other worktrees' dirty state |
 | — | Repair: LLM backend wiring | **ACCEPTED** on evidence | `fix/restore-llm-backend-wiring` → PR #2 | [STATE.md verification](../STATE.md#verification), ledger GC-0011 | — |
-| RF-01 | Reconcile architecture and instruction ownership | **REVIEW** | `docs/architecture-reconciliation` | [phase-01-reconciliation.md](phase-01-reconciliation.md) | Owner decisions RD-01…RD-06 do not block RF-02 |
-| RF-02 | Integrated data model and contracts | READY after RF-01 acceptance | `feat/integrated-contracts` (proposed) | — | RF-01 |
-| RF-03 | Backend ownership and ports | BLOCKED | `refactor/backend-boundaries` | — | RF-02 |
-| RF-04 | Model gateway (Bifrost) | BLOCKED | — | — | RF-02 (sandbox); RF-03 and RD-03 (integration) |
-| RF-05 | Frontend and site refactor | BLOCKED | — | — | RF-02 (fixture clients); RF-03 (API integration) |
+| RF-01 | Reconcile architecture and instruction ownership | **ACCEPTED** (owner instruction to proceed, 2026-12-07) | `docs/architecture-reconciliation` → PR #3 | [phase-01-reconciliation.md](phase-01-reconciliation.md) | — |
+| RF-02 | Integrated data model and contracts | **ACCEPTED** on evidence | `feat/integrated-contracts` | [phase-02-contracts.md](phase-02-contracts.md) | — |
+| RF-03 | Backend ownership and ports | **ACCEPTED** on evidence | `refactor/backend-boundaries` | [phase-03-ports.md](phase-03-ports.md) | — |
+| RF-04 | Model gateway (Bifrost) | **ACCEPTED** on evidence (live smoke deferred to staging) | `feat/model-gateway-bifrost` | [phase-04-gateway.md](phase-04-gateway.md) | — |
+| RF-05 | Frontend contract alignment | **ACCEPTED** on evidence | `refactor/frontend-contracts` | [phase-05-frontend.md](phase-05-frontend.md) | — |
 | RF-06 | Deterministic LangGraph | BLOCKED | — | — | RF-02 (spike); RF-03 and RD-02 (integration) |
 | RF-07 | Processing capabilities | BLOCKED | — | — | RF-06, RF-04, RD-05 |
 | RF-08 | Knowledge and contextual intelligence | BLOCKED | — | — | RF-07 |

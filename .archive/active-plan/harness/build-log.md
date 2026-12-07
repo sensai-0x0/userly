@@ -282,3 +282,23 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Documentation only. Added the refactor register (`plans/refactor/README.md`: RF-00…RF-10, naming, plan catalogue), the decision log (`DECISIONS.md`: RD-00…RD-08), the RF-01 handoff record (ownership matrix, 13-item conflict register, recovered G01–G05, PASS/HOLD/BLOCK and option B definitions), and a draft root `SUPERVISOR.md` limited to runtime advisory authority with no runtime effect. `AGENTS.md` now separates the research-product specification from the engineering-transition register (RD-07).
 - No files were moved or deleted, and no code or contracts changed. Relative links in all changed Markdown resolve. Owner decisions RD-01…RD-05 are recorded as explicit blockers for RF-04, RF-06, RF-07, RF-09 and RF-10. None blocks RF-02.
+
+## 2026-12-08 / Claude Code / Refactor RF-02 integrated contracts
+
+- Test-first: added the versioned `capability-1` contracts (`src/workflow/capability-contracts.ts`), field-level accounting (`field-mapping.ts`), a reader/producer compatibility checker (`contract-compat.ts`), an `api/` consumer contract test, and documentation drift guards for the CONTRACTS route table and the STATE lifecycle table. The catalogue export now includes `capability`.
+- Node 24.7: root unit 204 of 204, typecheck and build pass. `api/`: 92 tests, typecheck and the 33-path contract check pass. No persistence or UI change.
+
+## 2026-12-08 / Claude Code / Refactor RF-03 backend ports and shared processing
+
+- Test-first: added the shared deterministic processing capability (`server/processing/`), the committed-event outbox port (memory and SQLite, additive versioned `domain_outbox` table in the existing workflow database), the vendor-independent intelligence port, the orchestration port with the legacy stage executor behind it, and import-boundary guards for ADRs 0001/0004/0005/0006 (mutation-checked).
+- Node 24.7: root unit 234 of 234, typecheck (browser and strict server) and build pass. `api/` 92 of 92. Chrome 37 passed with 1 opt-in skip. The first browser attempt aborted because the new strict build typecheck caught a typing error in the orchestration adapter; it was fixed before this result.
+
+## 2026-12-08 / Claude Code / Refactor RF-04 model gateway transport and tracing
+
+- Test-first: Bifrost transport adapter behind the existing gateway (provisional RD-03; off by default, host allowlist in config and adapter, no provider key read under Bifrost, no adapter retries, streaming fallback); `route` (provider, model, profile, transport) on every observed attempt; metadata-only trace exporter wired in `createModelGateway`, created only with `USERLY_TRACE_EXPORT_APPROVED=true` (provisional RD-04).
+- Node 24.7: root unit 247 of 247 (13 new; one existing observer assertion extended for the additive `route`), typecheck and build pass, boundaries 6 of 6. `api/` 92 of 92. Chrome 37 passed with 1 opt-in skip. No live Bifrost or LangSmith call was made; live smoke is deferred to staging with owner approval.
+
+## 2026-12-08 / Claude Code / Refactor RF-05 frontend contract alignment
+
+- The Studio now sends the Settings model choice with start and regenerate (omitted = default, null = deterministic, pair = model). Client unit tests were written first and failed before the change; a browser spec verifies both the default and the deterministic choice. The Studio clients now use relative imports so they are testable under Node. A boundary guard proves the UI needs no graph SDK and references no provider, trace or principal credential.
+- Node 24.7: root unit 251 of 251, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed (2 new) with 1 opt-in skip.
