@@ -1,6 +1,7 @@
 import { lanes, type ProjectProgress, type Stage } from '@src/research/progress';
 import { dependenciesOf, impactOf, type Understanding } from '@src/research/intelligence';
 import { Icon } from './ui/Icon';
+import { Panel } from './ui/Panel';
 import { StatusGlyph, statusLabels } from './ui/StatusGlyph';
 
 /** What the focused step needs, and what would need review if it changed. */
@@ -57,19 +58,16 @@ export function UnderstandingRail({ understanding }: { understanding: Understand
   const { gaps, contradictions, changes, assumptions, evidence } = understanding;
   return (
     <div className="understanding">
-      <section aria-labelledby="gaps-heading">
-        <h2 id="gaps-heading">Gaps <span className="understanding-count">{gaps.length}</span></h2>
+      <Panel headingId="gaps-heading" title={<>Gaps <span className="understanding-count">{gaps.length}</span></>}>
         {gaps.length ? <ul>{gaps.slice(0, 4).map((item) => <li key={item.id}><a href={item.href}>{item.title}</a><span>{item.detail}</span></li>)}</ul>
           : <p>No unknown holds up a step.</p>}
         {gaps.length > 4 && <p className="area-note">{gaps.length - 4} more in the <a href="#studio">Studio brief</a>.</p>}
-      </section>
-      <section aria-labelledby="contradictions-heading">
-        <h2 id="contradictions-heading">Contradictions <span className="understanding-count">{contradictions.length}</span></h2>
+      </Panel>
+      <Panel headingId="contradictions-heading" title={<>Contradictions <span className="understanding-count">{contradictions.length}</span></>}>
         {contradictions.length ? <ul>{contradictions.map((item) => <li key={item.id} data-tone="hold"><a href={item.href}>{item.title}</a><span>{item.detail}</span></li>)}</ul>
           : <p>Saved work agrees with the brief and the pinned code.</p>}
-      </section>
-      <section aria-labelledby="beliefs-heading">
-        <h2 id="beliefs-heading">Assumptions and evidence</h2>
+      </Panel>
+      <Panel headingId="beliefs-heading" title="Assumptions and evidence">
         <div className="belief-columns">
           <div><h3>Assumptions <span className="assumption-tag">Untested</span></h3>
             {assumptions.length ? <ul>{assumptions.map((item) => <li key={item}>{item}</li>)}</ul> : <p>None recorded. <a href="#studio">Add them in the brief</a>.</p>}</div>
@@ -77,9 +75,8 @@ export function UnderstandingRail({ understanding }: { understanding: Understand
             {evidence.length ? <ul>{evidence.map((item) => <li key={item}>{item}</li>)}</ul>
               : <p>None registered. Evidence arrives through research activities, which are not connected yet.</p>}</div>
         </div>
-      </section>
-      <section aria-labelledby="changes-heading">
-        <h2 id="changes-heading">What changed</h2>
+      </Panel>
+      <Panel headingId="changes-heading" title="What changed">
         {changes.length ? (
           <ol className="change-list">
             {changes.slice(0, 5).map((change) => (
@@ -88,7 +85,7 @@ export function UnderstandingRail({ understanding }: { understanding: Understand
           </ol>
         ) : <p>Nothing saved yet. Pinned code and drafts appear here as they are saved.</p>}
         <a className="map-graph-link" href="#knowledge/evidence"><Icon name="graph" size={16} />Trace goal to evidence in the graph</a>
-      </section>
+      </Panel>
     </div>
   );
 }

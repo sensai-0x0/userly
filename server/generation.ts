@@ -1,17 +1,22 @@
 // Generation provider boundary (ADR 0003, D-6). One model interface; the deterministic template
 // path needs no provider at all. Providers receive composed instructions and return untrusted
 // JSON that the executor validates before anything is stored.
+import type { studioTaskFor } from './llm-task-registry.ts';
 import { ResearchException, type ExceptionCode } from '../src/workflow/exceptions.ts';
 
 export interface GenerationRequest {
   readonly system: string;
   readonly user: string;
   readonly maxOutputTokens: number;
+  readonly task: ReturnType<typeof studioTaskFor>;
+  readonly sectionIds: readonly string[];
+  readonly includedCorrections: number;
 }
 
 export interface GenerationProvider {
   readonly name: string;
   readonly source: 'model';
+  readonly ownsRetries?: boolean;
   generate(request: GenerationRequest, signal: AbortSignal): Promise<unknown>;
 }
 

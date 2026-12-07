@@ -1,8 +1,93 @@
+import { useState } from 'react';
 import type { z } from 'zod';
 import type { contextResponse, DocumentResponse, StageView } from '@src/workflow/stage-http-contracts';
+import { documentFor } from '@src/workflow/behaviour-registry';
+import { labelOf } from '@src/workflow/context-keys';
+import { lifecycleStages, stageDefinitions, type LifecycleStage } from '@src/workflow/lifecycle';
 import { readinessNotes } from './view-model';
 
 type Context = z.output<typeof contextResponse>;
+type Revision = DocumentResponse['document'];
+type LoadSource = (stage: LifecycleStage, revision: number) => Promise<DocumentResponse>;
+const documentsByKind = new Map(lifecycleStages.map((stage) => [documentFor(stage).kind, { stage, title: documentFor(stage).title }]));
+
+function ReferencedDocument({ kind, revision, projectId, loadSource }: {
+  kind: string; revision: number; projectId: string; loadSource?: LoadSource;
+}) {
+  const reference = documentsByKind.get(kind);
+  const [result, setResult] = useState<Revision | 'loading' | 'unavailable' | null>(null);
+
+  async function inspect() {
+    if (!reference || !loadSource) return;
+    setResult('loading');
+    try {
+      const { document } = await loadSource(reference.stage, revision);
+      setResult(document.projectId === projectId && document.stage === reference.stage &&
+        document.kind === kind && document.revision === revision ? document : 'unavailable');
+    } catch {
+      setResult('unavailable');
+    }
+  }
+
+  return (
+    <li>
+      {reference?.title ?? labelOf(kind)} · revision {revision}
+      {reference && loadSource ? (
+        <details className="work-details" onToggle={(event) => {
+          if (event.currentTarget.open && result === null) void inspect();
+        }}>
+          <summary>Inspect source</summary>
+          {result === 'loading' && <p role="status">Loading source revision…</p>}
+          {result === 'unavailable' && <>
+            <p className="studio-muted" role="status">Source revision unavailable.</p>
+            <button type="button" className="studio-link" onClick={() => void inspect()}>Retry source</button>
+          </>}
+          {result && result !== 'loading' && result !== 'unavailable' && (
+            <>
+              <p className="studio-muted" role="status">
+                Saved by {result.author} on <time dateTime={result.createdAt}>{new Date(result.createdAt).toLocaleDateString()}</time>.
+              </p>
+              <a href={'#studio/' + reference.stage}>Open {stageDefinitions[reference.stage].label} stage</a>
+            </>
+          )}
+        </details>
+      ) : <p className="studio-muted">Source revision unavailable.</p>}
+    </li>
+  );
+}
+
+function SectionInputs({ document, context, loadSource }: {
+  document: Revision | undefined; context: Context | null; loadSource?: LoadSource;
+}) {
+  const inputs = new Map(context?.items.map((item) => [item.key, item]));
+  const sections = document?.sections.filter((section) => Object.keys(section.inputRevisions).length > 0) ?? [];
+  return (
+    <details className="work-details">
+      <summary>Section sources ({sections.length})</summary>
+      {document && sections.length ? sections.map((section) => (
+        <div key={section.id}>
+          <h3 className="studio-subhead">{section.title}</h3>
+          <ul className="studio-list">
+            {Object.entries(section.inputRevisions).map(([reference, revision]) => {
+              const key = reference.slice(4);
+              if (reference.startsWith('doc:')) {
+                return <ReferencedDocument key={reference + '/' + revision} kind={key} revision={revision}
+                  projectId={document.projectId} loadSource={loadSource} />;
+              }
+              const current = inputs.get(key);
+              return <li key={reference}>
+                {labelOf(key)}{' · '}
+                {revision === 0 ? (current ? 'Unknown when drafted; now supplied' : 'Unknown when drafted')
+                  : <>version {revision} · {current?.version === revision ? current.source
+                    : current ? 'Historical value unavailable; current version ' + current.version : 'Source unavailable'}</>}
+              </li>;
+            })}
+          </ul>
+        </div>
+      )) : <p className="studio-muted">No section inputs recorded.</p>}
+    </details>
+  );
+}
 
 const classificationLabel = {
   user_fact: 'Your fact', observed_evidence: 'Observed evidence', generated_assumption: 'Generated assumption',
@@ -10,10 +95,10 @@ const classificationLabel = {
 } as const;
 
 /** Context, assumptions, evidence and history, available on demand without crowding the document. */
-export function Inspector({ view, document, context }: {
-  view: StageView; document: DocumentResponse | null; context: Context | null;
+export function Inspector({ view, document, context, loadSourceRevision }: {
+  view: StageView; document: DocumentResponse | null; context: Context | null; loadSourceRevision?: LoadSource;
 }) {
-  const current = document?.document;
+  const current = document?.document.stage === view.stage ? document.document : undefined;
   const findings = current?.validation.findings ?? [];
   return (
     <section className="work-card studio-inspector" aria-labelledby="studio-inspector-heading">
@@ -36,8 +121,10 @@ export function Inspector({ view, document, context }: {
                 </div>
               ))}
             </dl>
-          ) : <p className="studio-muted">No context recorded yet.</p>}
+          ) : <p className="studio-muted">{context ? 'No context recorded yet.' : 'Project context unavailable.'}</p>}
         </details>
+        <SectionInputs key={current ? current.projectId + '/' + current.stage : view.stage}
+          document={current} context={context} loadSource={loadSourceRevision} />
         <details className="work-details">
           <summary>Assumptions and unknowns ({(current?.assumptions.length ?? 0) + (current?.unknowns.length ?? 0)})</summary>
           {current?.assumptions.length ? <><h3 className="studio-subhead">Assumptions</h3>
@@ -56,9 +143,14 @@ export function Inspector({ view, document, context }: {
         </details>
         <details className="work-details">
           <summary>Evidence references ({current?.evidenceRefs.length ?? 0})</summary>
+          {view.readiness.evidenceValidity === 'invalidated' && (
+            <p className="work-note">Linked research evidence needs revalidation.</p>
+          )}
           {current?.evidenceRefs.length
-            ? <ul className="studio-list">{current.evidenceRefs.map((ref) => <li key={ref}><code>{ref}</code></li>)}</ul>
-            : <p className="studio-muted">No observed evidence is linked. Generated content is not evidence.</p>}
+            ? <ul className="studio-list">{[...new Set(current.evidenceRefs)].map((ref) => (
+              <li key={ref}><code>{ref}</code> · Evidence source unavailable in this workspace</li>
+            ))}</ul>
+            : <p className="studio-muted">No observed evidence is linked to this document.</p>}
         </details>
         <details className="work-details">
           <summary>Revision history ({document?.history.length ?? 0})</summary>

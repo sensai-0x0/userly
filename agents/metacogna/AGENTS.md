@@ -1,0 +1,5 @@
+# Coding-agent entry instructions
+
+Read README.md, CONTINUATION.md and handoff/DECISIONS.md before work. Treat architecture/ADR-004-reflective-self.md as normative for MEA authority. Do not interpret proposed defaults or example configs as approved permissions. Read only relevant architecture files plus required dependencies; use implementation/11-delivery-plan.md and 17-agent-delivery-prompts.md for phase gates. Implementation/18–20 expand the execution, product feedback and CIA boundaries.
+
+Start with P0 repository inventory if no verified inventory exists. Keep existing functionality. Do not re-ask accepted decisions, do not initiate unapproved experiments, do not enable autonomous production promotion. Trace every controlled LLM invocation through LangSmith. Maintain separate product and metacognitive memory. Add tests, report actual results and update handoff/PROGRESS.md and CONTINUATION.md when stopping. Never claim background work, deployment or successful tests without evidence.

@@ -11,7 +11,10 @@ import type { RunRecord } from '../src/workflow/runs.ts';
 import { hold } from './errors.ts';
 
 export interface ExecutionWrite { expectedRevision: number; next: StageExecution; record: ExecutionRecord }
-export interface Approval { projectId: string; stage: LifecycleStage; revision: number; actor: string; at: string }
+export interface Approval {
+  projectId: string; stage: LifecycleStage; revision: number; actor: string; at: string;
+  expectedExecutionRevision?: number;
+}
 export interface StoredCommand { projectId: string; key: string; actor: string; digest: string; response: unknown }
 
 export interface StageBatch {
@@ -25,6 +28,8 @@ export interface StageBatch {
   turns?: readonly InterviewTurn[];
   /** Interview proposal versions: append-only, unique by (id, version). */
   proposals?: readonly InterviewProposal[];
+  modelTaskId?: string;
+  checkpoint?: { contextVersion: number; upstream: ReadonlyMap<LifecycleStage, number> };
 }
 
 export interface StageStore {
@@ -115,6 +120,14 @@ export class MemoryStageStore implements StageStore {
   }
 
   async apply(projectId: string, batch: StageBatch) {
+    if (batch.modelTaskId) throw new Error('Model runs require the shared SQLite store.');
+    if (batch.checkpoint) {
+      if (this.#context.filter((item) => item.projectId === projectId).length !== batch.checkpoint.contextVersion) stageConflict();
+      for (const [stage, revision] of batch.checkpoint.upstream) {
+        const current = this.#documents.filter((item) => item.projectId === projectId && item.stage === stage && item.reason !== 'conflict_copy').at(-1);
+        if (current?.revision !== revision) stageConflict();
+      }
+    }
     const revisions = new Map<string, number>();
     for (const write of batch.executions ?? []) {
       const key = projectId + '/' + write.next.stage;
@@ -131,9 +144,13 @@ export class MemoryStageStore implements StageStore {
       if (this.#context.some((other) => other.projectId === projectId && other.key === item.key && other.version === item.version)) stageConflict();
     }
     if (batch.approval) {
-      const { stage, revision } = batch.approval;
+      const { stage, revision, expectedExecutionRevision } = batch.approval;
       const latest = this.#documents.filter((item) => item.projectId === projectId && item.stage === stage && item.reason !== 'conflict_copy').at(-1);
       if (latest?.revision !== revision) stageConflict();
+      const execution = this.#executions.get(projectId + '/' + stage);
+      if (expectedExecutionRevision !== undefined && (execution?.revision !== expectedExecutionRevision || execution.state !== 'FINISHED')) {
+        hold('APPROVAL_TARGET_CHANGED', 'The finished stage changed before approval. Reload the current revision.');
+      }
     }
     for (const turn of batch.turns ?? []) {
       if (this.#turns.some((other) => other.projectId === projectId && other.seq === turn.seq)) stageConflict();

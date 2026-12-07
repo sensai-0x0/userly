@@ -1,0 +1,21 @@
+# Provider catalogue. This file and models.yaml are the only source of truth for
+# selectable language models; no model list is duplicated in TypeScript.
+#
+# `adapter` selects a server implementation. `environment` names the variable that
+# holds the credential. A provider without its credential is listed as unavailable
+# and explicit runs against it fail with MODEL_UNAVAILABLE.
+version: 1
+retrieved_at: "2026-12-07"
+providers:
+  - id: anthropic
+    label: Anthropic
+    adapter: anthropic
+    environment: ANTHROPIC_API_KEY
+    default_model: claude-sonnet-5-5
+    documentation: https://docs.anthropic.com/en/docs/about-claude/models/overview
+  - id: openai
+    label: OpenAI
+    adapter: openai
+    environment: OPENAI_API_KEY
+    default_model: gpt-6.2-sol
+    documentation: https://platform.openai.com/docs/models

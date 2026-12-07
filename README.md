@@ -1,6 +1,8 @@
-# Userly
+# Userly. 
 
-Userly is an automated UI/UX research platform. The initial backend baseline brings the deterministic Sensai research engine into the Product Researcher workbench and preserves the application's project workflow and specifications. The first milestone is a local end-to-end research workflow for one pinned repository and one web journey.
+Userly is building not juet an Automated UI/UX Researcher - it will become a Product Intelligence Platforo "ProductOps". The capabiliries of a well harnessed model has shifted the time/capital expensive development phase. More than ever the insights gathered across your organisation are going to lsnd with Product Managers/Enginwers We envision that as the system develops it will be improving communication beteen teams, and give the executives some insight quickly as to where the blockers are. Userly learns across your experimente, feature requests and through to se
+
+defexts where the deliverables for a given goal can be elicited through continuous updates. initial backend baseline brings the deterministic Sensai research engine into the Product Researcher workbench and preserves the application's project workflow and specifications. The first milestone is a local end-to-end research workflow for one pinned repository and one web journey.
 
 | Start here | Contents |
 | --- | --- |
@@ -36,11 +38,31 @@ The default database is `~/.local/share/userly/workflow.sqlite`. Set `USERLY_DB`
 
 The **Research studio** view (`#studio`) is a state-aware documentation workspace on top of the same API. It covers six stages: Ideation, Discovery, PMF, POC, Usability and Deployment. In each stage, a collaborator with a stage-specific role drafts a versioned research document that you can edit section by section. Each stage is `INACTIVE`, `ACTIVE`, `FINISHED` or `ERROR`. Opening a stage never starts work.
 
-Drafts come from deterministic templates by default. No model provider is bundled; `USERLY_MODEL_PROVIDER` is reserved for one. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+Drafts come from deterministic templates by default. Set `LLM_MODE=mock` to run fixture Studio generation through the local gateway. Set `USERLY_ASSISTANCE=local` to enable optional guidance. Live credentials alone do not activate external Studio inference. The [LLM configuration phase](plans/.archive/backend/userly-llm-phases/phase-04.md) and [environment template](.env.example) document model settings and readiness. The workflow process reads its environment directly. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
 
-**Agent interview.** New projects start with a conversational interview about each phase, at `/api/v1/projects/:id/interview` (see the [plan](docs/design/agent-interview/README.md)). The server loads `.env` with dotenv before reading configuration. Existing variables win, and `USERLY_ENV_FILE` points at another file, for example the main checkout's `.env` from a worktree. External assistance is opt-in (AGENTS.md): set `USERLY_INTERVIEW_PROVIDER=claude` with `ANTHROPIC_API_KEY` to have Claude conduct it. The model is `USERLY_INTERVIEW_MODEL` (default `claude-sonnet-5-5`) and effort is `USERLY_INTERVIEW_EFFORT` (`low`, `medium` or `high`, default `medium`). A key alone never routes interview content out. Without the opt-in, or when a model reply fails or doesn't validate, the deterministic scripted interviewer answers, and each turn records which interviewer produced it. Voice uses the browser's on-device speech recognition. For browsers without it, set `USERLY_TRANSCRIPTION_PROVIDER=deepgram` and `DEEPGRAM_API_KEY` (model `USERLY_TRANSCRIPTION_MODEL`, default `nova-3`). Audio is held in memory for one request and never stored.
+The fixture event API supports resumable streams and scoped queued instructions. See [Fixture LLM transport](docs/CONTRACTS.md#fixture-llm-transport). To exercise all six stages, start the workflow service with `LLM_MODE=mock`, set `USERLY_FIXTURE_TOKEN` to a scoped author token, and pass a fresh project ID in that token's scope.
+
+```sh
+node scripts/llm-fixture-journey.ts http://127.0.0.1:4176 llm-cli-fixture
+```
+
+The workflow service uses port 4176 by default. Set `USERLY_API_PORT` and pass the matching origin if that port is busy.
+
+**Agent interview.** New projects start with a conversational interview about each phase, at `/api/v1/projects/:id/interview` (see the [plan](docs/design/agent-interview/README.md)). The server loads `.env` with dotenv before reading configuration. Existing variables win, and `USERLY_ENV_FILE` points at another file. Claude conducts the interview only through the single model gateway (ADR 0006), as the `interview_turn` task on the `balanced` profile. That needs `LLM_MODE=anthropic` with configured profiles, and `USERLY_INTERVIEW_TRANSFER_APPROVED=true`. It applies only to synthetic fixture projects. Gateway budgets, Bifrost routing and metadata-only LangSmith export (ADR 0010) all apply. Otherwise, and whenever a model reply fails or doesn't validate, the deterministic scripted interviewer answers, and each turn records which one produced it. Voice uses the browser's on-device speech recognition. For browsers without it, set `USERLY_TRANSCRIPTION_PROVIDER=deepgram` and `DEEPGRAM_API_KEY` (`USERLY_TRANSCRIPTION_MODEL`, default `nova-3`). Audio is held in memory for one request and never stored.
 
 The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores. If 4175 or 4176 is busy, for example because another checkout is running its tests, set different ports with `PLAYWRIGHT_PORT=4275 USERLY_API_PORT=4276 bun run test:browser`.
+
+To inspect the synthetic intelligence journeys manually, start the test API with Node 24 and opt the Vite development server into fixtures. Use a separate terminal for each process.
+
+```sh
+USERLY_API_PORT=4176 node tests/browser/support/e2e-api.ts
+```
+
+```sh
+VITE_USERLY_LLM_FIXTURES=true bun run dev --host 127.0.0.1
+```
+
+Open `#studio/ideation` and connect to `llm-fixture-success`, `llm-fixture-reconnect`, `llm-fixture-failure`, `llm-fixture-cancel` or `llm-fixture-approval`. The fixture author and reviewer credentials are defined in [the loopback test service](tests/browser/support/llm-fixture-api.ts). Each fixture has its own in-memory stage store and is reset when the test API restarts. Studio identifies the synthetic connection on screen. The standard production build disables this fixture mode.
 
 Export the structural contract catalog from the workspace root.
 

@@ -172,27 +172,240 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: release journeys for founder, researcher, engineer and phone width (`tests/browser/journeys.spec.ts`); transform-only route and panel motion; `resolve.dedupe` for zod, React and React DOM in Vite; lazy loading for the Studio and Product impact views; removal of dead welcome-lane and sidebar-hint styles; release notes in `docs/design/userly-unified/release-notes.md`.
 - Observed results (Node 24.7): `bun run test` passed 107. Typecheck and `bun run build` passed; the main chunk is 372.71 kB (114.64 kB gzip) against the 353 kB (109 kB gzip) baseline. Playwright passed 29 with 1 skipped, and the journeys passed 16 of 16 when repeated four times.
 
-## 2026-12-07 / Claude Code / Single ownership between the workflow server and `api/` (ADR 0004)
+## 2026-12-07 / Codex / LLM-00 architecture reconciliation
 
-- Scope: removed the duplicated project, phase, finding, review and credential models from `api/`. The workflow server is now the only owner. It gained `GET /api/v1/session`, `GET /api/v1/projects/:id/findings` and the `operator` service role, which can read scoped projects but cannot run gate commands. `api/` reads and writes those records through a workflow gateway with the caller's token. Phase changes and reviews go through `submit_workflow_command`. Synthesis output is stored as untrusted drafts. Publication requires a `ux_report` approved at its current digest with usable inputs, and the job checks again before running.
-- Persistence: both services stay on SQLite. `api/` services depend on asynchronous repository ports and a `transaction` unit of work. The `bun:sqlite` adapter serialises access and refuses re-entrant use of the outer store. A shared conformance suite defines the behaviour any future adapter must match. Migration version 2 rebuilds the tables `api/` still owns without foreign keys to `projects`. It keeps the old projects, findings and evaluations as read-only `legacy_*_v1` history and fails pending jobs.
-- Independent review: six findings, all fixed with regression tests:
-  - orphaned v1 records could still run jobs and could not be erased
-  - findings were approved after an upstream consent had expired
-  - an idempotency key could stay stuck after a crash
-  - invalid tokens bypassed the rate limit
-  - the ADR's evidence path disagreed with the gate
-  - HOLD prerequisites were dropped
+- Adopted the backend LLM phase PRD and audited FR-01–14 at `77f6f5e`. The project owner approved one model gateway in the workflow service, with Studio in-process and the research API as a scoped consumer. ADR 0005 records ownership and data boundaries.
+- Root Node 24.7 tests passed 95 cases. The build and 22 Chrome browser cases passed, with one opt-in audit case skipped. Contract JSON parsed. Engine typecheck and 260 tests passed. Archive validations covered 289 manifest entries, 888 links, 55 eval contracts and 14 runner tests.
+- API typecheck, tests and contract check failed at baseline on missing database and repository modules deleted in `7656d84`. The owner approved integrating the ADR 0004 refactor snapshot in this phase. On the candidate with the refactor applied, root tests passed 98, Chrome passed 22 with one audit skip, and API typecheck, 85 tests and the 33-path contract check passed. It preserves the separate workflow and API data owners. No live providers or participant data were used. The dual-process boot smoke was blocked by an occupied workflow port. BE-01 is dependency-ready.
 
-  The service credential is now checked at boot.
-- Observed results: root `bun run test` passed 71 tests under Node 24.7. The strict backend typecheck passed. `bun run build` passed, and Playwright passed 18 cases on ports 4375/4376. In `api/`, `bun run typecheck` passed, `bun test` passed 85 tests against the real workflow server in-process (97.62% lines, 93.51% functions for `api/` code), and `contract:check` matched 33 paths. A live two-process boot smoke test was not run. No live providers, real participants or research promotion were involved.
-- Roles: the owner delegated the policy decision, and least privilege was applied. In `api/`, only authors create participant records. Operators keep job operations, webhook replay, integrations, metrics, audit and erasure.
-- Final `api/` result: 86 tests passed.
-- After merging into `develop` with the redesign: root `bun run test` passed 110 under Node 24.7. The strict backend typecheck and `bun run build` passed. Playwright on ports 4375/4376 passed 29 cases, and the opt-in capture spec was skipped. `api/` passed 86 tests and `contract:check` matched 33 paths. The merge also restores `api/`, which was broken on `develop`: commit `7656d84` had removed its old repository modules without adding their replacements.
-- Open: participant consent is not bound to workflow protocol consent, and evidence segments are not linked to readouts (`GAPS.md`).
+## 2026-12-07 / Codex / LLM-01 domain model
 
-## 2026-12-07 / Codex / Research engine and runtime ownership
+- Added `server/llm-domain.ts` with scoped invocation task, attempt and instruction identities, context digests, versioned prompt/configuration references, artifact and evidence pointers, and budget/usage records. Reused owner IDs, review authority and the existing four-state reducer.
+- Five focused tests, a strict domain TypeScript check and all 103 root tests passed. No fixture progressed through a research gate. BE-02 can publish the corresponding schemas and fixture contracts.
 
+## 2026-12-07 / Codex / LLM-02 contracts and fixtures
+
+- Published `llm-provider-1`, `llm-event-1`, scoped HTTP route contracts and credential-free fixtures. Reused existing stage command and status routes. Configured the API conformance check to enforce the canonical OpenAPI and its root mirror.
+- Four contract cases, strict TypeScript, 107 root tests, API typecheck, the 33-path contract check and JSON schema export passed. Fixtures model replay and provisional output. Live stream handling remains in BE-08.
+
+## 2026-12-07 / Codex / LLM-03 persistence and migrations
+
+- Added the forward-only invocation migration and SQLite task, context, attempt, artifact pointer, event, instruction and reservation store. Existing stage and workflow tables retain their ownership.
+- Six storage tests and strict TypeScript passed. The root suite passed 113 tests. Checks included backup/restore, competing worker reservations, restart recovery, replay, tenant isolation and retention. No real data was used. BE-04 is dependency-ready.
+
+## 2026-12-07 / Codex / LLM-04 configuration and secrets
+
+- Added typed environment configuration, model profiles and metadata-only readiness to the workflow process. Disabled mode needs no credentials, test defaults to mock, and production rejects mock. The environment template documents server-only injection.
+- Strict backend TypeScript, four configuration tests, all 117 root tests and the app build passed. Two synthetic credentials were absent from the built client files. Live invocation and deployment approval remain separate.
+
+## 2026-12-07 / Codex / LLM-05 local gateway verification
+
+- Added the workflow gateway and the Anthropic and deterministic adapters. Exact profile selection, policy denial, receipt validation, bounded retry and cancellation use the durable attempt and budget store. Removed direct Claude client creation from API startup composition.
+- Six focused gateway cases and strict TypeScript passed. Root tests passed 123, API tests passed 86 and the API's 33-path check and contract exports passed. No external inference or telemetry export ran.
+- BE-05 remains on HOLD. The owner limited this run to local verification. The live Anthropic smoke required by BE-05.03 remains open, so dependent phases have not started.
+- Renumbered the model gateway decision from ADR 0005 to 0006 because the research engine ownership work also uses ADR 0005. The approved gateway boundary is unchanged.
+
+- Follow-up: one approved synthetic `claude-haiku-5-5` request used the Git-ignored development credential, reserved within the US$0.01 ceiling and returned HTTP 400. There were zero automatic retries. A subsequent local change added redacted rejection categories.
+
+- The redacted diagnostic regression passed, bringing the workspace suite to 124 tests. The owner approved one further synthetic request under the original ceiling. Anthropic returned HTTP 400 and a billing-related rejection with no usage receipt. BE-05.03 remains on HOLD.
+
+## 2026-12-07 / Codex / LLM-05 live provider verification
+
+- Following restored API credit, the owner-authorised Claude Haiku 4.5 synthetic gateway smoke returned the expected structured output, four text deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 at the configured rates. BE-05 is verified.
+
+- Independent retest of the development credential. The first 30-second attempt timed out. The follow-up passed for `claude-haiku-5-5` at the original US$0.01 total ceiling, with two deltas, 256 input tokens, 16 output tokens and US$0.000034 in reported usage. No automatic retries.
+
+## 2026-12-07 / Codex / LLM-06 stage-aware research intelligence
+
+- Consolidated task-to-profile routing, versioned stage prompt and output contracts, bounded fenced context and included-source provenance. Rejects duplicate or unfinished model sections and unbound evidence references. Targeted refinement preserves unrelated content. Existing execution and approval checks stay authoritative.
+- Root Node 24.7 suite passed 129 cases. Strict backend TypeScript, build, contract export and archive validations passed. API TypeScript and 86 tests passed, with all 33 OpenAPI paths matching. Chrome passed 22 tests including the WORKSPACE suite, with one opt-in capture skipped. BE-07 orchestration is dependency-ready.
+- Independently reran all 129 root tests, the strict backend TypeScript check, and the Studio schema export.
+
+## 2026-12-07 / Codex / LLM-07 execution orchestration
+
+- Confirmed BE-00 through BE-06 on the consolidated baseline `1289f9a`. All 144 current root tests passed before implementation. Reconciled the parallel Phase 07 work into one workflow-model path on `codex/llm-backend-continuation`. The separate worktrees retain their local changes.
+- Routed authorised fixture Studio generation and assistance through the shared SQLite-backed gateway. Model output cannot promote a project. The stage transaction records the validated document, invocation link, run status and execution transition. Reservations assign queued corrections at generation or repair boundaries. Cancelled and interrupted runs preserve their checkpoint.
+- Node 24.7 root suite passed 150 tests, including six new orchestration cases. Strict backend TypeScript, production build, JSON schema export and static archive validators passed. The research API passed 87 tests and matched 33 OpenAPI paths. Chrome passed 29 tests, including all ten WORKSPACE cases. The opt-in audit capture was skipped. No external model call or real research data was used. BE-08 is dependency-ready.
+
+## 2026-12-07 / Codex / LLM-08 API and event streaming
+
+- Published the authenticated fixture event stream and instruction, capability, usage and operator diagnostic routes in the workflow contract. Validated document and terminal events share the commit transaction. SSE resumes from durable IDs and delivers provisional text only to connected clients. Existing stage command contracts remain in place.
+- Node 24.7 root suite passed 153 tests. Strict backend TypeScript, production build, the five-route contract export, archived validators and 14 evaluation runner tests passed. The research API passed 87 tests and matched 33 OpenAPI paths. The real workflow process ran on port 4376 and served all six stages to the fixture client. Chrome had 28 passes and the opt-in capture skip. WORKSPACE-06 timed out in the full run and passed on its isolated rerun.
+- BE-09 is dependency-ready. The API worker's originating-job grant and real provider transfer permission are open. No external provider call or real research data was used.
+
+## 2026-12-07 / Codex / LLM-09 security and governance
+
+- Reviewed model permissions, project and tenant scope, consent and deployment boundaries. Added the backend threat model. Stage approval now compares the finished execution revision as well as the canonical document. Studio rejects live gateway composition. Error responses use catalogue messages.
+- The additive invocation migration preserves applied task links. Terminal and expired runs scrub raw instruction bodies while retaining exact replay receipts. Tests exercised concurrent reopen, cross-project canaries, credential rotation, scoped events and retention.
+- Node 24.7 passed 156 root tests. API typecheck, 87 tests and 33 OpenAPI paths passed. Strict backend TypeScript, production build, schema export and archive validations passed. Release approval and real provider transfers remain separately gated.
+
+## 2026-12-07 / Codex / LLM-10 observability and operations
+
+- Added durable task-to-attempt trace correlation and local, project-scoped operator metrics. Optional observer errors occur after settlement and leave the outcome intact. The operator runbook covers readiness, budget and recovery.
+- Node 24.7 passed 157 root tests. Strict backend TypeScript and the seven-route contract export passed. Existing multi-worker budget denials and unknown-usage recovery passed. No external telemetry ran.
+
+## 2026-12-07 / Codex / LLM-11 testing and intelligence evaluations
+
+- Extended the lifecycle catalog through EV-SM-25 and added a versioned three-case intelligence rubric. Node 24.7 passed 160 root tests. The research engine passed 260 tests. The research API passed 87 tests and matched 33 OpenAPI paths. Chrome passed 29 with the opt-in audit case skipped. Strict backend TypeScript, schema export and archive checks passed.
+- The 25-request loopback bursts measured p95 of 31.3 ms for starting and 16.9 ms for cancelling. Each burst performed one mutation. Restart and replay verified intact data and rotated bearer scope.
+- The owner independently approved each live synthetic batch. The initial provider schema was rejected before inference, and the next run with the compatible schema missed one rubric dimension in each case. Prompt 2 and output schema 2 passed all three revised-prompt evaluations on the fixed rubric, with zero critical findings, no retries and US$0.000418 reported usage. Total reported cost for both inferencing batches was US$0.000824. The owner accepted the Phase 11 evidence. Hosted P0 readiness remains a release gate.
+
+## 2026-12-07 / Codex / LLM-12 local release rehearsal
+
+- Published the local integration pack with contract, event, fixture, authorization and recovery references. Its file links resolved.
+- A disposable Node 24.7 workflow database finished six synthetic stages. The independent final-stage approval and the validated document persisted after mock disablement, a local staging- and production-mode restart, and a rollback to `7da7b91`. Waiting input, interrupted-run recovery and durable event replay behaved as expected.
+- Separate Node 24.7 and Bun 1.4.5 processes passed local readiness with injected synthetic credentials. A scoped API caller resolved a workflow project, anonymous access returned 401, and the API served all 33 OpenAPI paths.
+- The owner approved the local handover and selected `develop` for fast-forward promotion. Hosted secret injection and live smoke remain deferred. No hosted resource was modified.
+
+## 2026-12-07 / Codex / Frontend LLM contracts and Studio
+
+- Imported the byte-identical BE-02 transport schema and event fixtures from `b46b65f`. Kept the existing workflow and research engine authorities. Implemented scoped Studio state, versioned SSE and conditional input, artifact revision conflict recovery and exact source inspection, and capability-aware settings on its existing route.
+- Node 24.7 root tests passed 110. Typecheck and the Vite build passed. Chrome Playwright passed 37 with one opt-in audit capture skipped. An independent baseline passed 30 including that capture, and independent artifact validation passed both focused cases. Archive checks passed for 289 entries, 888 links, 55 contracts and 14 runner tests.
+- The Anthropic model lookup returned HTTP 200. The isolated backend smoke passed authentication and reached generation, which returned HTTP 400 categorized as billing or API credits. No live Studio handover or release approval. See the frontend implementation ledger for phase-specific dependencies.
+
+## 2026-12-07 / Codex / Live Anthropic gateway smoke
+
+- Repeated the owner-authorized synthetic request after API credits became available. Claude Haiku 4.5 returned the expected structured marker, four streamed deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 using the configured rates. This verifies the provider gateway. Live Studio integration still requires backend handover.
+
+## 2026-12-07 / Claude Code / Refactor Phase 00 baseline
+
+- Baseline `develop` `539d8db` on `chore/refactor-baseline`. Node 24.7: typecheck, build and contract export passed. Root unit tests passed 157 of 176. The 19 failures are in `llm-orchestration`, `stage-http`, `llm-http` and `llm-config` and were introduced by the `codex/llm-userly-front` merge; `6fd3b4c` alone passes 110 of 110. Chrome Playwright passed 32, failed 5 in `llm-stream.spec.ts` and skipped the opt-in audit. The research engine passed 260 tests. `api/` passed 87 tests and matched 33 OpenAPI paths. Archive checks passed for 289 entries, 888 links, 55 contracts and the runner tests.
+- No test was disabled. A restore-tested snapshot of the primary checkout's untracked work was written outside Git. See [the Phase 00 record](../../../plans/refactor/phase-00-baseline.md).
+
+## 2026-12-07 / Claude Code / LLM backend wiring restored
+
+- The `87c9ffa` collapse kept only the A2/A3 catalogue side of the server composition, which left the BE-00–BE-12 routes, readiness, invocation store, streams, fixture model and retention timer unreachable. Rebuilt `server/{http,start,stage-service,stage-executor}.ts` as BE plus A2/A3 hunks. A fixture-model run records no catalogue model, and other runs resolve through the catalogue.
+- An independent review found no merge losses. Its policy finding was fixed test-first: research projects stay deterministic (`EXTERNAL_TRANSFER_NOT_APPROVED` for an explicit model; executor guard), and fixture projects on the mock model hold explicit selections (`MODEL_SELECTION_UNSUPPORTED`). See `tests/stage-model-policy.test.ts`.
+- Node 24.7: unit 181 of 181 (from 157). Chrome 37 passed with 1 opt-in skip (from 32 and 5 failed). `bun run typecheck` now includes the strict server config and passes, and build and contracts pass. A real `server/start.ts` boot with `LLM_MODE=mock` and `USERLY_API_PORT=4377` served `/health/ready`, `/models` and `/contracts` with `llm`, completed the six-stage fixture journey, and shut down cleanly on SIGTERM.
+
+## 2026-12-07 / Claude Code / Refactor RF-01 architecture reconciliation
+
+- Documentation only. Added the refactor register (`plans/refactor/README.md`: RF-00…RF-10, naming, plan catalogue), the decision log (`DECISIONS.md`: RD-00…RD-08), the RF-01 handoff record (ownership matrix, 13-item conflict register, recovered G01–G05, PASS/HOLD/BLOCK and option B definitions), and a draft root `SUPERVISOR.md` limited to runtime advisory authority with no runtime effect. `AGENTS.md` now separates the research-product specification from the engineering-transition register (RD-07).
+- No files were moved or deleted, and no code or contracts changed. Relative links in all changed Markdown resolve. Owner decisions RD-01…RD-05 are recorded as explicit blockers for RF-04, RF-06, RF-07, RF-09 and RF-10. None blocks RF-02.
+
+## 2026-12-08 / Claude Code / Refactor RF-02 integrated contracts
+
+- Test-first: added the versioned `capability-1` contracts (`src/workflow/capability-contracts.ts`), field-level accounting (`field-mapping.ts`), a reader/producer compatibility checker (`contract-compat.ts`), an `api/` consumer contract test, and documentation drift guards for the CONTRACTS route table and the STATE lifecycle table. The catalogue export now includes `capability`.
+- Node 24.7: root unit 204 of 204, typecheck and build pass. `api/`: 92 tests, typecheck and the 33-path contract check pass. No persistence or UI change.
+
+## 2026-12-08 / Claude Code / Refactor RF-03 backend ports and shared processing
+
+- Test-first: added the shared deterministic processing capability (`server/processing/`), the committed-event outbox port (memory and SQLite, additive versioned `domain_outbox` table in the existing workflow database), the vendor-independent intelligence port, the orchestration port with the legacy stage executor behind it, and import-boundary guards for ADRs 0001/0004/0005/0006 (mutation-checked).
+- Node 24.7: root unit 234 of 234, typecheck (browser and strict server) and build pass. `api/` 92 of 92. Chrome 37 passed with 1 opt-in skip. The first browser attempt aborted because the new strict build typecheck caught a typing error in the orchestration adapter; it was fixed before this result.
+
+## 2026-12-08 / Claude Code / Refactor RF-04 model gateway transport and tracing
+
+- Test-first: Bifrost transport adapter behind the existing gateway (provisional RD-03; off by default, host allowlist in config and adapter, no provider key read under Bifrost, no adapter retries, streaming fallback); `route` (provider, model, profile, transport) on every observed attempt; metadata-only trace exporter wired in `createModelGateway`, created only with `USERLY_TRACE_EXPORT_APPROVED=true` (provisional RD-04).
+- Node 24.7: root unit 247 of 247 (13 new; one existing observer assertion extended for the additive `route`), typecheck and build pass, boundaries 6 of 6. `api/` 92 of 92. Chrome 37 passed with 1 opt-in skip. No live Bifrost or LangSmith call was made; live smoke is deferred to staging with owner approval.
+
+## 2026-12-08 / Claude Code / Refactor RF-05 frontend contract alignment
+
+- The Studio now sends the Settings model choice with start and regenerate (omitted = default, null = deterministic, pair = model). Client unit tests were written first and failed before the change; a browser spec verifies both the default and the deterministic choice. The Studio clients now use relative imports so they are testable under Node. A boundary guard proves the UI needs no graph SDK and references no provider, trace or principal credential.
+- Node 24.7: root unit 251 of 251, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed (2 new) with 1 opt-in skip.
+
+## 2026-12-08 / Claude Code / Refactor RF-06 deterministic parent graph
+
+- Test-first: LangGraph.js parent graph behind the orchestration port (pinned `@langchain/langgraph` 1.7.7, `@langchain/core` 1.5.2). The runner and G01–G05 gate stay the only authority; non-human finalisation pauses for an independent human and is re-gated as the reviewer; SQLite checkpoints (additive versioned `graph_checkpoints`) recover paused runs; per-run routing with legacy fallback and no shadow writes. A concurrent session (refactor-bd) made uncommitted edits during an overlap and handed back; its env-mutating tracing guard was replaced with a silent per-call tracer that leaves `process.env` untouched.
+- Node 24.7: root unit 269 of 269 (21 new graph and routing tests), typecheck and build pass, boundaries pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip. The zero-outbound tracing test must stay required for LangChain dependency bumps.
+
+## 2026-12-08 / Claude Code / Refactor RF-07 processing capabilities
+
+- Test-first: capability registry validated against the capability contract; parent graph generalised onto registered handlers (`workflow.command`, `shared.processing` with no model, `synthesis.draft` through the intelligence port with a deterministic template alternative); quarantine under reviewer-only access; idempotent version-checked change sets; a graph-only capability is refused while the graph is off. Vertical journey intent -> evidence -> synthesis -> agent proposal -> human governance -> revision passes deterministically. The runtime Supervisor stays deferred (RD-05, ADR 0003).
+- Node 24.7: root unit 278 of 278, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip.
+
+## 2026-12-08 / Claude Code / Refactor RF-08 part 1 knowledge propagation
+
+- Test-first: a knowledge dependency store separate from the execution graph, with append-only versions; bounded, cycle-safe, scope-bound downstream staleness; upstream backfill proposals from explicitly stated facts only; version-checked application; edges between artifact kinds refused unless the artifact model declares them; an outbox consumer with exactly-once effect under at-least-once delivery.
+- Node 24.7: root unit 287 of 287, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip.
+
+## 2026-12-08 / Claude Code / Refactor RF-08 part 2 optional contextual intelligence
+
+- Test-first, disabled by default: consent before any collection; declared preferences outrank tentative, evidenced, consent-referenced inferences limited to allow-listed dimensions; SSRF-guarded https-only allowlisted retrieval with no redirects, size and time limits; hostile page content cannot trigger calls or sensitive inference; revocation removes inferred profiles. No live collection; a privacy review and DNS pinning are required first.
+- Node 24.7: root unit 295 of 295, typecheck and build pass.
+
+## 2026-12-08 / Claude Code / Graph review findings (from session refactor-bd)
+
+- Test-first fixes for an independent read-only review of RF-06/RF-07: synthesis proposals capture their base version at assessment, so a later approval holds (`VERSION_CONFLICT`) instead of overwriting a newer reviewed draft; assessment errors no longer strand a run in `dispatch` (a workflow denial is a gate outcome, anything else is `ASSESS_FAILED` and recoverable, and retry re-enters at the failed step); BLOCK and HOLD are refused before any human decision, with the workflow handler reporting a permissible human-approval proposal as PASS plus needsHuman.
+- Node 24.7: root unit 299 of 299, typecheck pass. `api/` 92 of 92.
+
+## 2026-12-08 / Claude Code / Refactor RF-09 governed improvement
+
+- Test-first: deterministic quality and safety evaluators over a versioned dataset; bounded proposals compared with the baseline and rejected on regression; findings recorded as provisional observations through the owner's metacognitive-memory port (ADR-004 option B); independent human review; human-only apply as a new version; reversible rollback; trace records readable only by human operators and reviewers, metadata only.
+- Node 24.7: root unit 306 of 306, typecheck and build pass. `api/` 92 of 92.
+
+## 2026-12-08 / Claude Code / Refactor RF-10 integrated verification
+
+- Full matrix on `release/userly-refactor-validation`: clean install; typecheck and build; root unit 307 of 307 (including a new backup and restore rehearsal over all versioned components); `api/` 92 of 92 with the 33-path contract check; research engine 260 of 260; metacognitive memory 21 of 21; db typecheck; contract and OpenAPI exports; Chrome 39 passed with 1 opt-in skip; specification and evaluation validators; secret scan.
+- Restart and fault: the real server ran the six-stage journey, was killed with SIGKILL, restarted on the same database with readiness 200 and identical stage states, then shut down cleanly on SIGTERM. Live provider, Bifrost and LangSmith smoke were not run (staging with owner approval). Promotion to `main` awaits a human release decision.
+
+## 2026-12-07 / Claude / v1.1 backend phase 0: baseline
+
+- Scope at `4c0b091` on `feat/2.0-backend`: BE-H01 from `plans/design-v2.0-update.md`. The classification is in `plans/design-2.0/backend/BASELINE.md`, and the phase plan is in `plans/design-2.0/backend/README.md`.
+- Observed on Node 24.7 after frozen installs at the root and in `api/`: root `bun run test` passed 113, `bun run typecheck` passed, and `api/` passed its typecheck and 86 tests. The machine's default Node v23.4 cannot run the suite because it is outside `engines` and lacks type stripping.
+- No code changed.
+
+## 2026-12-08 / Claude / v1.1 backend phase 1: impact-1 contracts and fixtures
+
+- Scope: BE-H02, H03, H04 and H10. Added `src/workflow/impact.ts` (the contract), `src/workflow/impact-derive.ts` (pure derivation), `server/impact-fixtures.ts` (real-gate scenarios), and the generated fixtures in `src/workflow/fixtures/impact/`. `/contracts` and `bun run contracts` now export `impact`. `workflow-3` is unchanged.
+- Observed on Node 24.7: `bun run test` passed 124. The app typecheck passed. A strict check of `server/`, `src/workflow/` and the impact tests passed with `noUnusedLocals`. `api/` passed 86. The fixture drift test passed against files generated by Bun.
+- Found and fixed while checking fixture states: kinds with no workflow review (`design_brief`, `development_handoff`) kept Engineering change ACTIVE for ever. Their review is now `null`, and they settle once recorded.
+- Synthetic data only. No route serves the trace yet.
+
+## 2026-12-08 / Claude / v1.1 backend phase 2: versioned workflow persistence and isolation
+
+- Scope: BE-H05 and H06. The workflow `projects`, `journal` and `audit` tables now use forward-only migrations under the `workflow` component of `schema_version`, through the shared `server/sqlite-migrations.ts` that the documents store also uses. This closes the GAPS H note on unversioned research tables.
+- Observed on Node 24.7: `bun run test` passed 130. A v1.0 file was adopted with byte-identical project bodies. A newer schema was refused. Both components were versioned independently in one file. Cross-project reads were denied with `SCOPE_DENIED`, and foreign artifact inputs never resolved in the trace. The strict backend check passed, and `api/` passed 86.
+- The real local database at `~/.local/share/userly` was not opened. Adoption was verified on a reproduced v1.0 schema.
+
+## 2026-12-08 / Claude / v1.1 backend phase 3: trace service and HTTP routes
+
+- Scope: BE-H07, H08, H09 and H11. Added `GET /api/v1/projects/:id/impact` and `/impact/:step` (with step lineage through `inspectLineage`), plus `impact` and `impactStep` response schemas in `/contracts`. Existing routes and schemas are unchanged.
+- Observed on Node 24.7: `bun run test` passed 132. The strict backend and app typechecks and the contract export passed. `PLAYWRIGHT_CHANNEL=chrome` on ports 4375/4376 passed 29 and skipped the opt-in audit capture. `api/` passed 86, and `contract:check` matched 33 paths.
+- The backend HIGH priority gate is met. Synthetic fixtures only.
+
+## 2026-12-08 / Claude / v1.1 backend phase 4: contextual intelligence foundations
+
+- Scope: BE-M03 to M06. Added bounded step context, grounded `explain`, `challenge` and `next_step` tasks through the existing `GenerationProvider` (deterministic by default), schema and citation checks, and `GET /impact/events`. Added `POST /impact/:step/intelligence`, which allows no operators and fixture projects only.
+- Observed on Node 24.7: `bun run test` passed 140. The strict and app typechecks passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86, and `contract:check` matched 33 paths.
+- Fake providers only. Live-model behaviour is unverified, and no provider SDK was added.
+
+## 2026-12-08 / Claude / v1.1 backend phase 5: relationships, evidence, propagation and delivery
+
+- Scope: BE-M01, M02 and M07 to M10. Added deterministic evidence assessment, including a real-gate contradiction scenario, typed relationships with cycle and dangling-input reporting, instance-level propagation with a governance preview, value-free change detection, and delivery records. All are read-only routes under `/impact`.
+- Observed on Node 24.7: `bun run test` passed 148. The strict and app typechecks and the contract export passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86.
+- One test failed first because its bearer token was shorter than the 16-character minimum. The test was fixed, and the product was unchanged.
+
+## 2026-12-08 / Claude / v1.1 backend phase 6: outcomes and intelligence evaluation
+
+- Scope: BE-M11 and M12. Added outcome measurements (`outcome-1`) in their own SQLite component, with association-only claims unless a reviewed controlled comparison is named, routes for fixture authors to record and scoped principals to read, and trace integration. Added the EV-PI-01…08 eval catalog, tied to exact test titles.
+- Observed on Node 24.7: `bun run test` passed 156. The strict and app typechecks and the contract export passed. Chrome Playwright on ports 4375/4376 passed 29 and skipped the opt-in capture. `api/` passed 86, and `contract:check` matched 33 paths. A scratch run of the `start.ts` wiring on a random port recorded and read an outcome with all three stores in one file. The real `start.ts` was not booted, because port 4176 was held by another process, which was left running.
+- One test failed first because it compared an in-memory project containing `stale: undefined` keys with its JSON round trip. The comparison now uses the normalised project. Stored bodies were unchanged.
+
+## 2026-12-08 / Claude / v1.1 backend independent review fixes
+
+- A read-only reviewer covered `4c0b091..HEAD`. It found no CRITICAL or HIGH issues, and reported 4 MEDIUM issues, each reproduced with a script:
+  - M1: the trace enabled reviews and finished steps that the gate's `usable` check would hold.
+  - M2: grounding gaps let fabricated observations, IDs in text and disabled actions through.
+  - M3: a causal outcome claim survived an invalidated comparison, and readouts record no control.
+  - M4: delivery and outcome payload values reached operators and research projects.
+- All four were fixed, along with L2 and L3. Each has a regression test, and the M1 test checks the trace against `assessGate`. Open: L1 and L4.
+- A regression from the fix was caught by `api/`. Importing `requirePayloadAccess` loaded `node:sqlite` into the Bun-hosted in-process workflow server, and 33 `api/` tests failed. The SQLite outcome adapter now lives in `server/outcome-sqlite-store.ts`, and `api/` is back to 86.
+- Observed on Node 24.7: `bun run test` passed 159. The strict and app typechecks passed. Chrome Playwright passed 29 with the opt-in capture skipped. `api/` passed 86, and `contract:check` matched 33 paths. The scratch run of the start wiring recorded and read an outcome.
+
+## 2026-12-08 / Claude / Merge v1.1 backend into `develop`
+
+- Merged `feat/2.0-backend` (`4e10a48`) into `develop` (`e0e0cd5`). The conflict resolutions are in `plans/git-cleanup.interactions.md` GC-0012.
+- Integration changes:
+  - Impact intelligence uses its own narrow provider interface and runs deterministically on the server. Routing through the model gateway (ADR 0006) is a follow-up.
+  - The RF-10 restore rehearsal now covers the `workflow` and `outcomes` components.
+- Observed on Node 24.7: `bun run test` passed 353. `bun run typecheck` passed (app and strict server). `api/` passed 92, and `contract:check` matched 33 paths. The contract and OpenAPI exports passed. Chrome Playwright on ports 4375/4376 passed 39 and skipped 1 opt-in case.
+
+## 2026-12-08 / Claude / RF-00 re-verification
+
+- Re-ran the Phase 00 baseline against `origin/develop` after RF-08 to RF-10 and the v1.1 backend merge. Preserved the 7 remaining local-only commits as `cleanup/*-20261208` tags and an off-Git bundle. Recorded the commits that bypassed PR review. See `plans/refactor/phase-00-baseline.md` §Re-verification.
+- Fixed `packages/db`: the live PostgreSQL suite ignored its `RUN_PG_TESTS` opt-in under `bun test`. Regression test `packages/db/tests/live-gating.test.ts` (RD-11).
+- Added the guard "one causality authority" to `tests/boundaries.test.ts` for RF-08 knowledge propagation and the Product Impact trace (RD-10).
+- Observed on Node 24.7 / Bun 1.3.14, on `5d7477f` plus this change: `bun run test` passed 354. Typecheck and build passed. The contracts export passed. The engine passed 260, and `api/` passed 92 with `contract:check` matching 33 paths. `packages/metacognitive-memory` passed 21. `packages/db` passed 7 and skipped 5 (opt-in live). `validate_spec.py` passed. Chrome Playwright on ports 4285/4286 passed 39 and skipped 1 opt-in case.
 - Scope at `f4519a9`: `RESEARCH_SCHEMA`, `ARTIFACT_SCHEMA`, `APPROVAL_SCHEMA`, `GATES`, `RUNNER` and `GRAPH`. [ADR 0005](../../../docs/adr/0005-research-engine-runtime-ownership.md) records the application approval policy, durable intake, fixture evidence resolution and inherited engine file formats.
 - Verified on Node 24.7 with synthetic fixtures. Root and engine frozen installs passed. `bun run test` passed 110, including invalid and agent approvals, SQLite restart, revised Studio intake facts, scoped HTTP evidence lookup, and E-ID report lineage and consent invalidation. Strict TypeScript passed for the server, workflow and affected test files. The production build and structural contract export passed.
 - The Chrome Playwright suite passed 29, including the 10 archived WORKSPACE cases, and skipped the opt-in audit capture. The engine's `bun run verify` passed 260 tests with 99.55% line coverage and 100% function coverage.
@@ -240,3 +453,9 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - An independent review found 10 issues, and all were confirmed and fixed with regression tests: long-answer 500, client timeout shorter than the server budget plus key reuse on retry, late speech refilling the composer, the microphone left on after the permission prompt, per-phase turn windows, duplicate proposals, the seen/accept race, provider name length, explicit opt-in for external assistance and transcription, and in-place mutation. See the plan's *Review fixes* section.
 - `.env` is now loaded with dotenv (`server/env.ts`, imported first; no override; quiet; `USERLY_ENV_FILE`).
 - Observed results on Node 24.7: `bun run test` passed 166. Playwright (Chrome, ports 4385/4386) passed 36 and skipped 1. The strict backend typecheck passed. A live smoke test of two `claude-sonnet-5-5` turns returned valid structured replies in about 3 s each. The key came from `.env` and was never printed.
+
+## 2026-12-08 / Claude / Agent interview: merge develop, interview through the model gateway, LangSmith export
+
+- Scope: merged `develop` (`f313279`) into `feat/2.0-agent-interview` on the owner's instruction. The interviewer now runs through the ADR 0006 gateway (`server/interview-gateway.ts`, the `interview_turn` task, owner `interview`, `balanced` profile), for fixture projects only and behind `USERLY_INTERVIEW_TRANSFER_APPROVED`. The direct-SDK `interview-claude.ts` and `interview-provider.ts` were removed. The LangSmith exporter now posts each attempt as a finished root run in the SDK's shape: `id`, `trace_id` and `dotted_order` from the attempt, start and end times, an error code on failure, and a `userly.<task kind>` name with tags. Previously retries collided on the task-wide trace ID and runs had no timing.
+- Observed results on Node 24.7: `bun run typecheck` (browser plus strict `tsconfig.server.json`) passed. `bun run test` passed 409. Playwright (Chrome, ports 4385/4386) passed 46 and skipped 1. A live gateway check ran two `claude-sonnet-5-5` interview turns, with `LLM_MODE=anthropic`, a scratch profile config outside the repo, and the key from `.env` via dotenv; both validated, and the PMF answer that changed the market came back as a flagged patch with a reason.
+- Not run: the `api/` suites (unchanged by this branch) and live LangSmith export (no `LANGSMITH_API_KEY` configured).

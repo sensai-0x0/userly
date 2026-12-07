@@ -15,3 +15,8 @@ declare module 'virtual:research-plan-files' {
   export const projectFiles: Array<{ path: string; group: Group; inherited: boolean }>;
   export const loadGroup: Record<Group, () => Promise<{ default: Record<string, string> }>>;
 }
+
+declare module 'virtual:llm-catalog' {
+  const catalog: import('./llm/catalog.ts').PublicLlmCatalog;
+  export default catalog;
+}

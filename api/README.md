@@ -23,7 +23,7 @@ Callers use their workflow bearer tokens. There is no separate token minting.
 | --- | --- |
 | `bun run typecheck` | Strict TypeScript check. |
 | `bun test` / `bun run test:coverage` | Unit and integration tests. They use in-memory SQLite, fake providers and the real workflow server in-process on a loopback port. They make no external network calls. |
-| `bun run contract:check` | Compares the runtime OpenAPI document with `external_openapi.yaml` and fails on drift. |
+| `bun run contract:check` | Checks Hono against canonical `api/openapi/external_openapi.yaml` and checks the root mirror. Pass `--sync` after editing the canonical file. |
 | `docker build -t research-api .` | Production image. Persist `/data`. |
 
 ## Design
@@ -78,10 +78,10 @@ Participant email addresses and names are encrypted at rest with AES-256-GCM and
 | tl;dv | fetch, behind `FEATURE_TLDV_ALPHA` | `GET /v1alpha1/meetings/{id}` and its `/transcript`. Speakers are pseudonymised. | Shared `?token=` (tl;dv does not sign) |
 | Google Meet | `googleapis` (`meet_v2`) | `spaces.create`, using a service account with domain-wide delegation | none |
 | Notion | `@notionhq/client` (`Notion-Version: 2026-12-01`) | `pages.create` under a `data_source_id`, with block batches of 100 | `X-Notion-Signature`: `sha256=` hex HMAC |
-| Claude | `@anthropic-ai/sdk` | `beta.messages.parse` with Zod structured output, `claude-opus-5-5` and `fallbacks: "default"` | none |
+| Claude | Workflow model gateway | Direct API configuration is disabled. The gateway-backed synthesis and evaluation jobs are tracked in BE-07. | none |
 | PostHog | fetch (posthog-node only captures events) | `POST /api/projects/{id}/surveys/` | Standard Webhooks |
 
-The Claude adapter passes evidence as escaped, delimited data and tells the model to treat it as participant content, not instructions. Each finding's citations are filtered to the evidence actually supplied, and findings left without a valid citation are dropped.
+The injected Claude compatibility adapter still tests escaped evidence and citation validation. The workflow process owns the Anthropic credential and provider policy.
 
 ## Deviations from the specification
 

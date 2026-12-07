@@ -9,9 +9,10 @@ import { gatesOf, lifecycleStages, stageDefinitions, upstreamOf, type LifecycleS
 import { derivedFacts, questionsFor } from '../src/workflow/questions.ts';
 import { computeReadiness } from '../src/workflow/readiness.ts';
 import type { StageView } from '../src/workflow/stage-http-contracts.ts';
+import type { ModelRef } from '../src/llm/ref.ts';
 import { latestContext, type StageStore } from './stage-store.ts';
 
-export interface GenerationInfo { readonly provider: string; readonly source: 'deterministic' | 'model' }
+export interface GenerationInfo { readonly provider: string; readonly source: 'deterministic' | 'model'; readonly model: ModelRef | null }
 
 export interface StageSnapshot {
   readonly project: Project;

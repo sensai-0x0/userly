@@ -2,13 +2,16 @@
 // `model` sections, with bounded transient retries and one targeted repair (base.md §9, §13).
 import type { BehaviourProfile } from '../src/workflow/behaviour.ts';
 import type { ContextItem } from '../src/workflow/context.ts';
-import { renderSection, type StageTemplate } from '../src/workflow/document-render.ts';
+import { pendingMarker, renderSection, type StageTemplate } from '../src/workflow/document-render.ts';
 import type { DocumentRevision, DocumentSection } from '../src/workflow/documents.ts';
 import { backoffMs, exceptionCatalogue, mayRetry, ResearchException } from '../src/workflow/exceptions.ts';
 import { composeInstructions, modelDocumentOutput, type ModelDocumentOutput, type Operation } from '../src/workflow/instructions.ts';
 import { classifyFailure, type GenerationProvider } from './generation.ts';
+import { studioTaskFor, studioTaskKind } from './llm-task-registry.ts';
+import type { TaskKind } from './llm-domain.ts';
 
 export interface SectionPlan {
+  readonly projectId: string;
   readonly definition: StageTemplate;
   readonly profile: BehaviourProfile;
   readonly targets: readonly string[];
@@ -32,6 +35,8 @@ export interface ModelRuntime {
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly random: () => number;
   readonly onRetry: (attempt: number) => void;
+  readonly corrections?: () => readonly string[];
+  readonly limits?: (kind: TaskKind, sectionIds: readonly string[]) => { maxPromptBytes: number; maxOutputTokens: number };
 }
 
 function render(plan: SectionPlan) {
@@ -49,7 +54,9 @@ async function callWithRetry(runtime: ModelRuntime, plan: SectionPlan, request: 
       const code = classifyFailure(error, signal);
       const budget = Math.min(plan.profile.recoveryPolicy.maxTransientRetries + 1, 3);
       const transient = exceptionCatalogue[code].kind === 'transient';
-      if (!transient || !mayRetry(code, attempt) || attempt >= budget) throw error instanceof ResearchException ? error : new ResearchException(code);
+      if (runtime.provider?.ownsRetries || !transient || !mayRetry(code, attempt) || attempt >= budget) {
+        throw error instanceof ResearchException ? error : new ResearchException(code);
+      }
       runtime.onRetry(attempt);
       await runtime.sleep(backoffMs(attempt, runtime.random), signal);
     }
@@ -63,7 +70,9 @@ function checkOutput(raw: unknown, ids: readonly string[]): { output?: ModelDocu
   const findings = [
     ...ids.filter((id) => !returned.has(id)).map((id) => 'Section ' + id + ' is missing.'),
     ...[...returned].filter((id) => !ids.includes(id)).map((id) => 'Section ' + id + ' was not requested.'),
+    ...parsed.data.sections.filter(({ body }) => body.includes(pendingMarker)).map(({ id }) => 'Section ' + id + ' contains pending text.'),
   ];
+  if (returned.size !== parsed.data.sections.length) findings.push('A section was repeated.');
   return findings.length ? { findings } : { output: parsed.data, findings };
 }
 
@@ -73,21 +82,31 @@ async function synthesise(runtime: ModelRuntime, plan: SectionPlan, ids: string[
   let findings: string[] = [];
   for (let repair = 0; repair <= plan.profile.recoveryPolicy.maxRepairAttempts; repair += 1) {
     if (calls >= budget) break;
+    const operation = repair ? 'repair' : plan.operation;
+    const limits = runtime.limits?.(studioTaskKind(operation), ids);
+    const profile = limits ? { ...plan.profile, modelCallBudget: { ...plan.profile.modelCallBudget,
+      maxContextChars: Math.min(plan.profile.modelCallBudget.maxContextChars, limits.maxPromptBytes),
+    } } : plan.profile;
     const instructions = composeInstructions({
-      profile: plan.profile, document: plan.definition, operation: repair ? 'repair' : plan.operation, sectionIds: ids,
-      context: [...plan.context.values()], upstream: [...plan.upstream.values()], existing: plan.existing, corrections: [], findings,
+      projectId: plan.projectId, profile, document: plan.definition, operation, sectionIds: ids,
+      context: [...plan.context.values()], upstream: [...plan.upstream.values()], existing: plan.existing,
+      corrections: runtime.corrections?.() ?? [], findings,
     });
     calls += 1;
     let raw: unknown;
     try {
-      raw = await callWithRetry(runtime, plan, { system: instructions.system, user: instructions.user, maxOutputTokens: 4_000 }, signal);
+      raw = await callWithRetry(runtime, plan, {
+        system: instructions.system, user: instructions.user, maxOutputTokens: Math.min(4_000, limits?.maxOutputTokens ?? 4_000),
+        task: studioTaskFor(operation, instructions),
+        sectionIds: ids, includedCorrections: instructions.includedCorrections,
+      }, signal);
     } catch (error) {
       if (!(error instanceof ResearchException) || error.code !== 'INVALID_MODEL_OUTPUT') throw error;
       findings = [error.message];
       continue;
     }
     const checked = checkOutput(raw, ids);
-    if (checked.output) return { output: checked.output, calls, repaired: repair > 0 };
+    if (checked.output) return { output: checked.output, calls, repaired: repair > 0, inputRevisions: instructions.inputRevisions };
     findings = checked.findings;
   }
   throw new ResearchException('INVALID_MODEL_OUTPUT', 'The generated draft did not match the document structure after repair.');
@@ -106,13 +125,18 @@ export async function produceSections(plan: SectionPlan, runtime: ModelRuntime, 
     const kept = previous.get(definition.id);
     if (!targets.has(definition.id) && kept) return kept;
     const body = generated.get(definition.id);
-    return body ? { ...section, body, origin: 'model' as const } : section;
+    if (!body || !synthesis) return section;
+    const missing = Object.fromEntries(Object.entries(section.inputRevisions).filter(([, revision]) => revision === 0));
+    return { ...section, body, origin: 'model' as const, inputRevisions: { ...missing, ...synthesis.inputRevisions } };
   });
   const unknowns = rendered.filter(({ definition }) => targets.has(definition.id)).flatMap(({ unknowns }) => unknowns);
+  const refining = plan.operation === 'regenerate_section';
+  const previousUnknowns = refining ? plan.existing?.unknowns ?? [] : [];
+  const previousAssumptions = refining || !synthesis ? plan.existing?.assumptions ?? [] : [];
   return {
     sections, modelCalls: synthesis?.calls ?? 0, repaired: synthesis?.repaired ?? false,
-    unknowns: [...new Set([...unknowns, ...(synthesis?.output.unknowns ?? [])])],
-    assumptions: synthesis?.output.assumptions ?? plan.existing?.assumptions ?? [],
+    unknowns: [...new Set([...previousUnknowns, ...unknowns, ...(synthesis?.output.unknowns ?? [])])].slice(0, 40),
+    assumptions: [...new Set([...previousAssumptions, ...(synthesis?.output.assumptions ?? [])])].slice(0, 40),
     source: synthesis ? 'model' : 'deterministic',
   };
 }

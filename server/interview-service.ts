@@ -106,7 +106,7 @@ export class InterviewService {
     const pending = latestProposals(await this.#stages.store.listProposals(id)).filter(({ status }) => status === 'pending');
     const answered = await this.#answer({
       stage: input.stage, intent: input.intent, text: input.text, inputMode: input.inputMode, asked, known, skipped,
-      history: stageTurns.slice(-stageHistoryLimit),
+      history: stageTurns.slice(-stageHistoryLimit), invocation: { project: snapshot.project, principal },
     });
 
     const at = this.#now();

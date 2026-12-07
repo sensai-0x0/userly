@@ -10,17 +10,22 @@ import type { ExecutionEventType } from '../src/workflow/execution.ts';
 import { entersError, exceptionCatalogue, ResearchException } from '../src/workflow/exceptions.ts';
 import { derivedFacts } from '../src/workflow/questions.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
+import type { ModelRef } from '../src/llm/ref.ts';
 import { WorkflowError } from './errors.ts';
 import { classifyFailure, type GenerationProvider } from './generation.ts';
+import type { StageModel } from './stage-model.ts';
 import { produceSections } from './stage-sections.ts';
 import { canonical, loadSnapshot, nextRevision, stageContext, stageQuestions, upstreamDocuments, type StageSnapshot } from './stage-state.ts';
-import { latestContext, type StageStore } from './stage-store.ts';
+import { latestContext, type StageBatch, type StageStore } from './stage-store.ts';
 import { invalidationWrites, transitionWrite } from './stage-transitions.ts';
 
 export interface ExecutorDeps {
   readonly store: StageStore;
   readonly loadProject: (id: string) => Promise<Project | null>;
-  readonly provider: GenerationProvider | null;
+  /** Resolve the exact provider for a run's recorded model; null means deterministic. */
+  readonly resolveProvider: (ref: ModelRef | null) => GenerationProvider | null;
+  /** Local fixture model. For fixture projects its per-run runtime takes precedence over the catalogue. */
+  readonly model?: StageModel;
   readonly now: () => string;
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly random?: () => number;
@@ -42,12 +47,17 @@ export class StageExecutor {
   }
 
   launch(projectId: string, runId: string): void {
+    if (this.#inflight.has(runId)) return;
     const controller = new AbortController();
     const entry = { controller, done: Promise.resolve() };
     entry.done = this.#drive(projectId, runId, controller.signal)
       .catch(() => undefined)
       .finally(() => { if (this.#inflight.get(runId) === entry) this.#inflight.delete(runId); });
     this.#inflight.set(runId, entry);
+  }
+
+  resume(projectId: string, runId: string): void {
+    void this.settle(runId).then(() => this.launch(projectId, runId));
   }
 
   cancel(runId: string): void {
@@ -107,10 +117,10 @@ export class StageExecutor {
 
   async #drive(projectId: string, runId: string, signal: AbortSignal): Promise<void> {
     const project = await this.#deps.loadProject(projectId);
-    let run = await this.#deps.store.getRun(projectId, runId);
-    if (!project || !run) return;
+    const run = await this.#deps.store.getRun(projectId, runId);
+    if (!project || run?.status !== 'running') return;
     try {
-      run = await this.#generate(project, run, signal);
+      await this.#generate(project, run, signal);
     } catch (error) {
       await this.#fail(project, run, error, signal);
     }
@@ -119,7 +129,7 @@ export class StageExecutor {
   async #generate(project: Project, initial: RunRecord, signal: AbortSignal): Promise<RunRecord> {
     let run = initial;
     let started = Date.now();
-    let snapshot = await this.#materialiseDerived(project, await this.#snapshot(project));
+    const snapshot = await this.#materialiseDerived(project, await this.#snapshot(project));
     run = this.#stamp(run, 'checkpoint', 'complete', started);
     if (run.operation === 'generate_document' && stageQuestions(snapshot, run.stage).length) {
       run = { ...this.#stamp(run, 'gather_context', 'skipped', started), status: 'waiting' };
@@ -131,15 +141,20 @@ export class StageExecutor {
     started = Date.now();
     const definition = documentFor(run.stage);
     const profile = profileFor(run.stage);
+    const model = project.mode === 'fixture' ? this.#deps.model : undefined;
+    const runtime = model?.forRun(project, run);
+    const upstream = upstreamDocuments(snapshot, run.stage);
     const documents = snapshot.documents.get(run.stage) ?? [];
     const existing = canonical(documents);
     const targets = run.operation === 'regenerate_section' && run.sectionId ? [run.sectionId]
       : definition.sections.filter(({ id }) => existing?.sections.find((section) => section.id === id)?.origin !== 'user').map(({ id }) => id);
     const outcome = await produceSections({
-      definition, profile, targets, existing, operation: run.operation === 'regenerate_section' ? 'regenerate_section' : 'generate_document',
-      context: stageContext(snapshot), upstream: upstreamDocuments(snapshot, run.stage),
+      projectId: project.id, definition, profile, targets, existing, operation: run.operation === 'regenerate_section' ? 'regenerate_section' : 'generate_document',
+      context: stageContext(snapshot), upstream,
     }, {
-      provider: this.#deps.provider, random: this.#deps.random ?? Math.random, sleep: this.#deps.sleep ?? abortableSleep,
+      // Research projects have no external-transfer approval: only fixture projects may resolve a model provider.
+      provider: runtime?.provider ?? (project.mode === 'fixture' ? this.#deps.resolveProvider(run.model) : null), corrections: runtime?.corrections, limits: runtime?.limits,
+      random: this.#deps.random ?? Math.random, sleep: this.#deps.sleep ?? abortableSleep,
       onRetry: () => { run = this.#stamp(run, 'retry_wait', 'complete', Date.now()); },
     }, signal);
     if (signal.aborted) throw new Superseded();
@@ -153,11 +168,15 @@ export class StageExecutor {
     if (validation.status === 'failed') {
       throw new ResearchException('SCHEMA_VALIDATION_FAILED', validation.findings.map(({ message }) => message).join(' ').slice(0, 480));
     }
-    return this.#persist(project, run, draft, validation, existing);
+    const checkpoint = { contextVersion: snapshot.context.length,
+      upstream: new Map([...upstream.values()].map(({ stage, revision }) => [stage, revision])),
+    };
+    return this.#persist(project, run, draft, validation, existing, checkpoint, runtime?.taskId());
   }
 
   async #persist(project: Project, run: RunRecord, draft: Pick<DocumentRevision, 'sections' | 'assumptions' | 'unknowns'>,
-    validation: DocumentRevision['validation'], existing: DocumentRevision | null): Promise<RunRecord> {
+    validation: DocumentRevision['validation'], existing: DocumentRevision | null, checkpoint: StageBatch['checkpoint'],
+    taskId?: string): Promise<RunRecord> {
     const snapshot = await this.#snapshot(project);
     const documents = snapshot.documents.get(run.stage) ?? [];
     if (canonical(documents)?.revision !== existing?.revision) throw new ResearchException('REVISION_CONFLICT');
@@ -180,12 +199,16 @@ export class StageExecutor {
     const inputRevisions = Object.assign({}, ...document.sections.map((section) => section.inputRevisions));
     const finished: RunRecord = { ...this.#stamp(run, 'persist', 'complete', Date.now()), status: 'succeeded', finishedAt: at, inputRevisions };
     const stale = invalidationWrites(snapshot, at, { executions: new Map([[run.stage, complete.next]]), documents: [document] });
-    await this.#deps.store.apply(project.id, { executions: [complete, ...stale], documents: [document], runs: [this.#stamp(finished, 'complete', 'complete', Date.now())] });
+    await this.#deps.store.apply(project.id, {
+      executions: [complete, ...stale], documents: [document], runs: [this.#stamp(finished, 'complete', 'complete', Date.now())],
+      checkpoint, modelTaskId: taskId,
+    });
     return finished;
   }
 
   async #fail(project: Project, run: RunRecord, error: unknown, signal: AbortSignal): Promise<void> {
     const latest = (await this.#deps.store.getRun(project.id, run.runId)) ?? run;
+    run = latest;
     const at = this.#deps.now();
     if (error instanceof Superseded || signal.aborted) {
       if (latest.status === 'running' || latest.status === 'waiting') {
@@ -202,7 +225,7 @@ export class StageExecutor {
       await this.#stop(project, superseded, 'CANCEL', { code });
       return;
     }
-    const message = error instanceof ResearchException ? error.message : exceptionCatalogue[code].userMessage;
+    const message = exceptionCatalogue[code].userMessage;
     const failed: RunRecord = { ...run, status: 'failed', finishedAt: at, error: { code, message: message.slice(0, 500) } };
     await this.#stop(project, failed, 'FAIL', { code, message });
   }

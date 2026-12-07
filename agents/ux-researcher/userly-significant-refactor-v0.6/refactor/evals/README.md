@@ -1,0 +1,3 @@
+# Refactor evaluation delta
+
+Discover by task ID, phase, keywords or related specification. Twenty-four required engineering contracts plus a separate manual review and optional real-model smoke. These are test designs, not runtime test bodies. Adapt to the actual test stack, bind executable node IDs in the canonical catalog and run through the existing runner; missing or skipped is not PASS. The manual accessibility review is needed for UX sign-off but is not an automated software gate. Real provider verification is only possible with authorised configured credentials and is reported separately. Retain all v0.4 cases and reconcile overlapping v0.5 cases. Use existing three-repair/five-slice budget, resume from actual evidence.

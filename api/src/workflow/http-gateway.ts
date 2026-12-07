@@ -56,6 +56,15 @@ const ErrorBody = z.object({
   missing: z.array(z.string().max(200)).max(50).optional(),
 });
 
+/** Tolerant readers for workflow-server responses; checked against the server's schemas in tests. */
+export const workflowReaders = {
+  session: SessionBody,
+  projectSummary: ProjectSummaryBody,
+  command: CommandBody,
+  findings: FindingsBody,
+  error: ErrorBody,
+} as const;
+
 const toProject = ({ project, phases }: z.infer<typeof ProjectSummaryBody>): WorkflowProject => ({
   ...project,
   phases: phases.map(({ phase, label, state, status, stale }) => ({ phase, label, state, status, stale })),

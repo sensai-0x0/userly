@@ -1,9 +1,5 @@
-// Claude via the official Anthropic SDK. Structured outputs (zod) constrain responses to the
-// finding schema; every cited evidence id is then checked against the supplied evidence so the
-// model cannot fabricate citations. Evidence text is untrusted participant content and is
-// passed as delimited data, never as instructions.
-// Defaults: claude-opus-5-5, adaptive thinking (always on for this model), effort from env, and
-// server-side refusal fallbacks (`fallbacks: "default"`).
+// Legacy output and citation rules for an explicitly injected test client.
+// Production API workers have no direct Anthropic client. Model calls belong to the workflow gateway.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
@@ -51,8 +47,8 @@ const evidenceBlock = (items: readonly { id: string; content: string }[]) =>
   items.map((item) => `<evidence id="${escape(item.id)}">\n${escape(item.content)}\n</evidence>`).join('\n');
 
 export function createClaudeAdapter(context: ProviderContext, client?: Anthropic): ClaudeAdapter {
-  const { ANTHROPIC_API_KEY: apiKey, CLAUDE_MODEL: model, CLAUDE_EFFORT: effort } = context.env;
-  const anthropic = client ?? (apiKey ? new Anthropic({ apiKey, maxRetries: 0, timeout: Math.max(context.timeoutMs, 600_000) }) : null);
+  const { CLAUDE_MODEL: model, CLAUDE_EFFORT: effort } = context.env;
+  const anthropic = client ?? null;
 
   async function parse<T extends z.ZodType>(schema: T, system: string, content: string, signal?: AbortSignal): Promise<z.infer<T>> {
     if (!anthropic) throw disabledError('claude');

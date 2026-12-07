@@ -34,7 +34,7 @@ async function harness(t: TestContext, options: Options = {}) {
     stages, primary: options.primary ?? null, turnsPerMinute: options.turnsPerMinute, transcriber: options.transcriber ?? null,
   });
   const principals = [author.principal, reviewer.principal, outsider.principal];
-  const server = createWorkflowServer(new WorkflowRunner(store), principals, null, stages, interview);
+  const server = createWorkflowServer(new WorkflowRunner(store), principals, null, stages, undefined, null, null, {}, interview);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => {

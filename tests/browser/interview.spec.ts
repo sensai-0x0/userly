@@ -195,6 +195,7 @@ test('interview: the last step shows what each tool would capture, as drafts, wi
   expect(await seriousViolations(page)).toEqual([]);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // The shell animates into its phone layout after a resize; judge the settled layout.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(external).toEqual([]);
 });

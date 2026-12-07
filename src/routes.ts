@@ -27,7 +27,7 @@ export const areaViews = {
   knowledge: ['map', 'evidence', 'checks', 'activities'],
   impact: ['trace', 'propagate'],
   library: ['index', 'guide', 'methodology'],
-  settings: ['index', 'workflow', 'integrations', 'plan', 'evaluations', 'engine'],
+  settings: ['index', 'workflow', 'models', 'integrations', 'plan', 'evaluations', 'engine'],
 } as const satisfies Record<Exclude<Area, 'not-found'>, readonly string[]>;
 
 type KnownArea = keyof typeof areaViews;
@@ -56,6 +56,7 @@ export const viewLabels: Record<string, string> = {
   'impact/propagate': 'Change propagation',
   'library/guide': 'Research phase guide',
   'settings/workflow': 'Workflow service',
+  'settings/models': 'Models',
   'settings/integrations': 'Research integrations',
   'settings/plan': 'Engineering plan',
   'settings/evaluations': 'Evaluations',

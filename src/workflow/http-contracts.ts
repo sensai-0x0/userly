@@ -4,7 +4,15 @@ import {
   phaseId, phases, phaseStatuses, projectInput, projectSchema, stages, workflowVersion, gateIds,
   assistanceResponse, suggestionInput, phaseStatus, workflow, registeredEvidence,
 } from './contracts.ts';
+import { modelAvailability } from '../llm/catalog.ts';
+import { impactTrace, traceNode } from './impact.ts';
+import { deliveryResponse } from './impact-delivery.ts';
+import { impactEventsResponse } from './impact-events.ts';
+import { affectedResponse, changesResponse, relationshipsResponse } from './impact-graph.ts';
+import { intelligenceRequest, intelligenceResponse } from './impact-intelligence.ts';
+import { measurementInput, outcomeMeasurement, outcomesResponse } from './outcomes.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
+import { readinessResponse } from './llm-http-contracts.ts';
 
 export const apiPrefix = '/api/v1';
 
@@ -21,6 +29,8 @@ export const artifactQuery = z.strictObject({
 
 export const apiError = z.strictObject({ code: z.string(), message: z.string(), missing: z.array(z.string()) });
 export const healthResponse = z.strictObject({ status: z.literal('ok'), policyVersion: z.literal(workflowVersion) });
+export { readinessResponse };
+export type ReadinessResponse = z.infer<typeof readinessResponse>;
 export const fixtureProjectInput = projectInput.extend({ mode: z.literal('fixture') });
 
 const projectRecord = projectInput.extend({ revision });
@@ -79,6 +89,16 @@ export const findingItem = reportFinding.safeExtend({
 export const findingsResponse = z.strictObject({ revision, items: z.array(findingItem) });
 export const commandResponse = z.strictObject({ summary: projectSummary, entry: journalItem, replayed: z.boolean() });
 
+/** One trace step with the lineage of each active artifact on it (impact-1, BE-H08). */
+export const impactStepResponse = z.strictObject({
+  contractVersion: impactTrace.shape.contractVersion, projectId: identifier, revision,
+  evaluatedAt: z.iso.datetime(), role: z.enum(principalRoles), node: traceNode,
+  lineage: z.array(z.strictObject({
+    artifactId: identifier, href: z.string().startsWith(apiPrefix + '/projects/'),
+    inputs: z.array(artifactRef), dependents: z.array(artifactRef), unresolvedInputs: z.array(identifier),
+  })),
+});
+
 export function httpContract() {
   return {
     prefix: apiPrefix,
@@ -88,9 +108,11 @@ export function httpContract() {
       assistance: z.toJSONSchema(suggestionInput),
       pageQuery: z.toJSONSchema(pageQuery, { io: 'input' }),
       artifactQuery: z.toJSONSchema(artifactQuery, { io: 'input' }),
+      impactIntelligence: z.toJSONSchema(intelligenceRequest),
+      impactOutcome: z.toJSONSchema(measurementInput, { io: 'input' }),
     },
     responses: {
-      health: z.toJSONSchema(healthResponse), project: z.toJSONSchema(projectSummary),
+      health: z.toJSONSchema(healthResponse), readiness: z.toJSONSchema(readinessResponse), project: z.toJSONSchema(projectSummary),
       phase: z.toJSONSchema(phaseDetail), artifacts: z.toJSONSchema(artifactPage), lineage: z.toJSONSchema(lineageResponse),
       journal: z.toJSONSchema(journalPage), audit: z.toJSONSchema(auditPage), gate: z.toJSONSchema(gateResultSchema),
       command: z.toJSONSchema(commandResponse), error: z.toJSONSchema(apiError),
@@ -98,6 +120,12 @@ export function httpContract() {
       revisionTarget: z.toJSONSchema(revisionTarget),
       session: z.toJSONSchema(sessionResponse), findings: z.toJSONSchema(findingsResponse),
       evidence: z.toJSONSchema(registeredEvidence),
+      models: z.toJSONSchema(modelAvailability),
+      impact: z.toJSONSchema(impactTrace), impactStep: z.toJSONSchema(impactStepResponse),
+      impactIntelligence: z.toJSONSchema(intelligenceResponse), impactEvents: z.toJSONSchema(impactEventsResponse),
+      impactRelationships: z.toJSONSchema(relationshipsResponse), impactAffected: z.toJSONSchema(affectedResponse),
+      impactChanges: z.toJSONSchema(changesResponse), impactDelivery: z.toJSONSchema(deliveryResponse),
+      impactOutcomes: z.toJSONSchema(outcomesResponse), impactOutcomeRecord: z.toJSONSchema(outcomeMeasurement),
     },
     stages: stageHttpContract(),
   };

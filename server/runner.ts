@@ -7,6 +7,9 @@ import {
 import { requireHumanApprover, requireProjectScope, toActor, type Principal } from './auth.ts';
 import { block, notFound, parse, WorkflowError } from './errors.ts';
 import { assessGate, commandDigest, createProject, evaluateGate } from './gate.ts';
+import type { ImpactTrace } from '../src/workflow/impact.ts';
+import { deriveTrace } from '../src/workflow/impact-derive.ts';
+import type { OutcomeMeasurement } from '../src/workflow/outcomes.ts';
 import { listFindings } from './read-model.ts';
 import { keyConflict, revisionConflict, type AuditRecord, type PageQuery, type WorkflowStore } from './store.ts';
 
@@ -51,6 +54,14 @@ export class WorkflowRunner {
 
   async getProject(principal: Principal, id: string): Promise<ProjectView> {
     return viewOf(await this.#load(principal, id));
+  }
+
+  /** The Product Impact trace (impact-1), derived at the runner's clock for the caller's role. Read-only. */
+  async impact(principal: Principal, id: string, loadMeasurements?: (projectId: string) => Promise<readonly OutcomeMeasurement[]>):
+    Promise<{ project: Project; trace: ImpactTrace }> {
+    const project = await this.#load(principal, id);
+    const measurements = loadMeasurements ? await loadMeasurements(id) : [];
+    return { project, trace: deriveTrace(project, { now: this.#now(), role: principal.role, measurements }) };
   }
 
   /** Findings of active ux_report artifacts, with approval evaluated at the runner's clock. */

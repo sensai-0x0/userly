@@ -1,0 +1,131 @@
+{
+  "activation": {
+    "contractVersion": "capability-1",
+    "activationId": "act-001",
+    "source": "user",
+    "tenantId": "tenant-local",
+    "actor": { "id": "author", "kind": "human" },
+    "projectId": "fixture",
+    "purpose": "Synthesise discovery evidence into a decision proposal",
+    "commandId": "cmd-001",
+    "eventId": null,
+    "causationId": "cmd-001",
+    "correlationId": "corr-001",
+    "policyVersion": "workflow-policy-1",
+    "requestedAt": "2026-12-08T00:00:00.000Z"
+  },
+  "capability": {
+    "capabilityId": "shared-processing",
+    "version": "1.0.0",
+    "purpose": "Validate, normalise and reconcile authorised inputs into a typed change set",
+    "inputSchema": "processingRequest",
+    "outputSchema": "processingResult",
+    "preconditions": ["scope.validated", "source.authorised"],
+    "dependencies": [],
+    "authority": "propose",
+    "effects": ["proposal"],
+    "failureModes": ["SCHEMA_INVALID", "UNMAPPED_FIELDS", "CONFLICT", "PROHIBITED_FIELD"],
+    "budget": { "maxModelCalls": 0, "deadlineMs": 5000, "maxRetries": 0 },
+    "evaluation": ["EV-PROC-01"],
+    "usesModel": false
+  },
+  "processingRequest": {
+    "contractVersion": "capability-1",
+    "requestId": "req-001",
+    "capabilityId": "shared-processing",
+    "capabilityVersion": "1.0.0",
+    "scope": { "tenantId": "tenant-local", "projectId": "fixture", "actorId": "author" },
+    "inputs": [{ "ref": "fixture:intake/brief.json", "kind": "research_intent" }],
+    "schemaVersion": "intake-1",
+    "mappingVersion": "mapping-1",
+    "expectedResult": "change_set",
+    "deadline": "2026-12-08T00:00:05.000Z",
+    "idempotencyKey": "req-001"
+  },
+  "processingResult": {
+    "contractVersion": "capability-1",
+    "requestId": "req-001",
+    "outcome": "partial",
+    "reasonCodes": ["UNMAPPED_FIELDS"],
+    "evidenceRefs": ["E1"],
+    "changeSet": {
+      "changeSetId": "cs-001",
+      "targets": [{ "entity": "artifact", "id": "intent-1", "expectedVersion": 0 }],
+      "operations": [{ "op": "create", "targetId": "intent-1", "fields": { "title": "Checkout trust", "audience": ["Returning buyers"] } }],
+      "fieldMappings": [
+        { "source": "title", "target": "title", "transformation": "trim", "disposition": "transformed", "rawRef": null, "owner": "src/workflow" },
+        { "source": "audience", "target": "audience", "transformation": "split-lines", "disposition": "transformed", "rawRef": null, "owner": "src/workflow" },
+        { "source": "legacy_tag", "target": null, "transformation": "none", "disposition": "quarantined", "rawRef": "quarantine:req-001/legacy_tag", "owner": "src/workflow" }
+      ],
+      "evidenceRefs": ["E1"],
+      "reason": "Initial intake",
+      "approvalRequired": false,
+      "idempotencyKey": "cs-001"
+    },
+    "unmappedFields": ["legacy_tag"],
+    "conflicts": [],
+    "uncertainty": "low",
+    "errors": [],
+    "traceRefs": []
+  },
+  "executionState": {
+    "contractVersion": "capability-1",
+    "runId": "run-001",
+    "threadId": "thread-001",
+    "graphVersion": "parent-graph-1",
+    "policyVersion": "workflow-policy-1",
+    "status": "awaiting_approval",
+    "currentStep": "governance",
+    "inputRefs": ["req-001"],
+    "attempts": 1,
+    "checkpointId": "ckpt-003",
+    "recovery": "none",
+    "outcomes": ["processing:partial"],
+    "errors": []
+  },
+  "intelligenceRequest": {
+    "contractVersion": "capability-1",
+    "requestId": "int-001",
+    "capabilityProfile": "documentation.synthesis",
+    "purpose": "Draft a synthesis section from validated evidence",
+    "scope": { "tenantId": "tenant-local", "projectId": "fixture", "actorId": "author" },
+    "allowedContext": ["E1"],
+    "outputSchema": "synthesisSection",
+    "constraints": { "maxOutputTokens": 800, "deadlineMs": 20000 }
+  },
+  "intelligenceResult": {
+    "contractVersion": "capability-1",
+    "requestId": "int-001",
+    "status": "validated",
+    "result": { "body": "Returning buyers hesitate at payment." },
+    "uncertainty": "medium",
+    "trace": { "traceId": "trace-001", "provider": "mock", "model": "fixture-model" }
+  },
+  "preference": {
+    "contractVersion": "capability-1",
+    "subjectId": "author",
+    "tenantId": "tenant-local",
+    "origin": "declared",
+    "purpose": "Studio communication style",
+    "value": { "detail": "concise", "format": "bullets" },
+    "sourceRefs": ["settings:style"],
+    "evidenceRefs": [],
+    "freshness": { "observedAt": "2026-12-08T00:00:00.000Z", "expiresAt": null },
+    "reviewState": "confirmed",
+    "revision": 1,
+    "consentRef": null
+  },
+  "event": {
+    "contractVersion": "capability-1",
+    "eventId": "evt-001",
+    "scope": { "tenantId": "tenant-local", "projectId": "fixture", "actorId": "author" },
+    "type": "artifact.committed",
+    "typeVersion": 1,
+    "changeRef": { "entity": "artifact", "id": "intent-1", "revision": 1 },
+    "causationId": "cmd-001",
+    "correlationId": "corr-001",
+    "committedAt": "2026-12-08T00:00:01.000Z",
+    "delivery": "at_least_once",
+    "dedupeKey": "artifact.committed:intent-1:1"
+  }
+}

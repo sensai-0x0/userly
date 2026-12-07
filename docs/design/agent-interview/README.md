@@ -141,6 +141,20 @@ An independent review of the branch found ten issues. All ten were confirmed and
 
 **Live check.** With the key loaded from `.env` through dotenv, two real turns ran on `claude-sonnet-5-5`. Both replies validated, in about 3.6 s and 3.0 s. The opening turn asked for the problem with four tailored suggestions. A three-topic brain dump was split into Problem, Audience and Objectives, and the reply ended with a gentle challenge. A prompt-tuning note: the model sometimes re-asks a just-settled key to probe deeper. Deepgram remains unverified.
 
+## Merged with `develop`; interview through the model gateway (2026-12-08)
+
+The owner chose to merge `develop` and route the interviewer through its gateway, to put LangSmith tracing on one path.
+
+- **Gateway, not SDK.** `server/interview-gateway.ts` replaces the direct-SDK `interview-claude.ts` and `interview-provider.ts`. An interview turn is a registered gateway task (`interview_turn`, owner `interview`, `balanced` profile) with JSON-schema output. Admission, the daily budget, usage accounting, Bifrost routing and trace export all apply. No vendor SDK is imported outside the registered adapters (the ADR 0006 guard test passes).
+- **Data policy.** Only synthetic fixture projects are sent (`dataClass: synthetic`, matching the profiles' `synthetic_only` policy). A research-mode project stays on the scripted interviewer. An Anthropic gateway also needs `USERLY_INTERVIEW_TRANSFER_APPROVED=true`, a separate approval in the style of `USERLY_TRACE_EXPORT_APPROVED`, because `develop` records no external-transfer approval for free text. Mock and disabled modes use the scripted interviewer.
+- **LangSmith.** Interview attempts are exported by the gateway's metadata-only exporter. The exporter was updated to the shape the LangSmith SDK sends:
+  - each attempt is its own finished root run (`id`, `trace_id` and `dotted_order` from the attempt, `start_time` and `end_time`, and `error` when it failed);
+  - each run is named `userly.<task kind>` and tagged with task kind, profile and transport.
+
+  Before this, every attempt reused the gateway's task-wide trace ID as its run ID, so retries collided, and runs had no timing or error. Prompts, inputs, outputs and credentials are still never exported.
+- **Merge.** `develop` (82 commits) was merged. Ten conflicts were resolved by hand, none by taking one side wholesale. The interview tables remain `documents` migration 2, because `develop` has only one, and the restore rehearsal now expects `documents: 2`.
+- **Live check through the gateway.** With `LLM_MODE=anthropic`, a scratch profile config and the transfer approval, two turns ran on `claude-sonnet-5-5` and both validated. In PMF, "actually our first market is design agencies" came back as an Alternatives fact plus a Market patch with a reason, and the reply said it would flag the change for the earlier phase. LangSmith export was not exercised live, because no `LANGSMITH_API_KEY` is configured.
+
 ## Risks and open items
 
 - **Dependency approval.** This plan approves `@anthropic-ai/sdk`, and `plans/STATE.md` will record that approval.

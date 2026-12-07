@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "metacognitive-eval-catalog-1",
+  "package": "@metacogna/metacognitive-memory",
+  "evals": [
+    {
+      "id": "EV-MC-01",
+      "title": "Critical threat escalates and surfaces rollback alternative",
+      "testFile": "tests/core.test.ts"
+    },
+    {
+      "id": "EV-MC-02",
+      "title": "High sunk-cost risk with concerning signal triggers pivot",
+      "testFile": "tests/core.test.ts"
+    },
+    {
+      "id": "EV-MC-03",
+      "title": "State machine rejects illegal transitions and stale revisions",
+      "testFile": "tests/core.test.ts"
+    },
+    {
+      "id": "EV-MC-04",
+      "title": "Idempotency keys replay without mutating revision or counters",
+      "testFile": "tests/core.test.ts"
+    },
+    {
+      "id": "EV-MC-05",
+      "title": "Pathway invoker returns HOLD when human approval is required and missing",
+      "testFile": "tests/invoker-and-edge-cases.test.ts"
+    },
+    {
+      "id": "EV-MC-06",
+      "title": "Storage port conformance passes identically on InMemory and SQLite adapters",
+      "testFile": "tests/conformance.test.ts"
+    },
+    {
+      "id": "EV-MC-07",
+      "title": "Outer loop rejects direct validated appends (epistemic boundary)",
+      "testFile": "tests/conformance.test.ts"
+    },
+    {
+      "id": "EV-MC-08",
+      "title": "Stats engine reports unknown below sample threshold and detects cross-loop patterns",
+      "testFile": "tests/loops-and-analytics.test.ts"
+    },
+    {
+      "id": "EV-MC-09",
+      "title": "Prompt fencing strips secret-like tokens and marks memory untrusted",
+      "testFile": "tests/loops-and-analytics.test.ts"
+    },
+    {
+      "id": "EV-MC-10",
+      "title": "Epoch analytics extracts reproducible PII-free ML features and CSV",
+      "testFile": "tests/invoker-and-edge-cases.test.ts"
+    }
+  ]
+}

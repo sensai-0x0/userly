@@ -1,0 +1,90 @@
+{
+  "version": "0.6-proposed",
+  "notes": "Reference taxonomy. Reconcile to existing application exception model. HOLD and CANCEL are not technical failures. Retry only idempotent, current, authorised operations with remaining budget. Never retry unknown external effects automatically.",
+  "exceptions": [
+    {
+      "code": "MISSING_CONTEXT",
+      "classification": "hold",
+      "retryable": false,
+      "recovery": "request only decision-critical missing input"
+    },
+    {
+      "code": "APPROVAL_REQUIRED",
+      "classification": "hold",
+      "retryable": false,
+      "recovery": "await scoped authorised human decision"
+    },
+    {
+      "code": "MODEL_UNCONFIGURED",
+      "classification": "hold",
+      "retryable": false,
+      "recovery": "offer deterministic template mode or explicit configuration"
+    },
+    {
+      "code": "MODEL_TIMEOUT",
+      "classification": "error",
+      "retryable": true,
+      "recovery": "preserve last valid checkpoint and retry if current"
+    },
+    {
+      "code": "RATE_LIMITED",
+      "classification": "error",
+      "retryable": true,
+      "recovery": "bounded backoff with provider retry-after"
+    },
+    {
+      "code": "MODEL_UNAVAILABLE",
+      "classification": "error",
+      "retryable": true,
+      "recovery": "bounded retry only for transient service failure"
+    },
+    {
+      "code": "INVALID_MODEL_OUTPUT",
+      "classification": "error",
+      "retryable": true,
+      "recovery": "targeted structured-output repair within budget"
+    },
+    {
+      "code": "SCHEMA_VALIDATION_FAILED",
+      "classification": "error",
+      "retryable": false,
+      "recovery": "correct invalid data before retry; retain safe draft"
+    },
+    {
+      "code": "TOOL_UNAVAILABLE",
+      "classification": "hold",
+      "retryable": false,
+      "recovery": "offer authorised local fallback before execution"
+    },
+    {
+      "code": "AUTHORIZATION_DENIED",
+      "classification": "block",
+      "retryable": false,
+      "recovery": "deny before effect; terminate in-flight work and preserve redacted diagnostic"
+    },
+    {
+      "code": "REVISION_CONFLICT",
+      "classification": "hold",
+      "retryable": false,
+      "recovery": "reject stale promotion; preserve draft and refresh/merge"
+    },
+    {
+      "code": "PERSISTENCE_FAILURE",
+      "classification": "error",
+      "retryable": true,
+      "recovery": "reconcile outcome before retry; never duplicate promotion"
+    },
+    {
+      "code": "CANCELLED",
+      "classification": "cancel",
+      "retryable": false,
+      "recovery": "invalidate run and preserve committed revision"
+    },
+    {
+      "code": "UNEXPECTED_ERROR",
+      "classification": "error",
+      "retryable": false,
+      "recovery": "show safe message and diagnostic ID; investigate"
+    }
+  ]
+}

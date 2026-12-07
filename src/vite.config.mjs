@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { parse } from 'yaml';
+import { loadLlmCatalog, publicLlmCatalog } from './llm/catalog.ts';
 
 const workspace = new URL('../', import.meta.url);
 const planRoot = new URL('.archive/active-plan/', workspace);
@@ -100,10 +102,32 @@ const workflowProxy = {
   '/api/v1': { target: process.env.USERLY_API_ORIGIN || 'http://127.0.0.1:4176', changeOrigin: true },
 };
 
+/** Parse the LLM catalogue during the build and ship JSON, never the YAML parser. */
+function llmCatalog() {
+  const sourceId = 'virtual:llm-catalog';
+  const moduleId = '\0' + sourceId;
+  return {
+    name: 'llm-catalog',
+    resolveId(id) {
+      if (id === sourceId) return moduleId;
+    },
+    load(id) {
+      if (id !== moduleId) return;
+      const read = (name) => {
+        const path = fileURLToPath(new URL('../config/llm/' + name, import.meta.url));
+        this.addWatchFile(path);
+        return parse(readFileSync(path, 'utf8'));
+      };
+      const catalog = loadLlmCatalog(read('providers.yaml'), read('models.yaml'));
+      return `export default ${JSON.stringify(publicLlmCatalog(catalog))};`;
+    },
+  };
+}
+
 export default defineConfig({
   root: fileURLToPath(new URL('./', import.meta.url)),
   appType: 'mpa',
-  plugins: [archivedPlan()],
+  plugins: [archivedPlan(), llmCatalog()],
   resolve: {
     alias: {
       '@src': fileURLToPath(new URL('./', import.meta.url)),

@@ -5,6 +5,7 @@ import {
   type AssistanceResponse, type PhaseId, type Project,
 } from '../src/workflow/contracts.ts';
 import { hold, parse } from './errors.ts';
+import type { Principal } from './auth.ts';
 import { revisionConflict } from './store.ts';
 
 export interface AssistanceContext {
@@ -14,7 +15,7 @@ export interface AssistanceContext {
 export interface AssistanceProvider {
   readonly name: string;
   readonly source: 'deterministic' | 'model';
-  suggest(context: AssistanceContext, signal: AbortSignal): Promise<unknown>;
+  suggest(context: AssistanceContext, signal: AbortSignal, invocation?: { principal?: Principal; project: Project; id: string }): Promise<unknown>;
 }
 
 export const localProvider: AssistanceProvider = {
@@ -37,7 +38,7 @@ function assistanceContext(project: Project, phase: PhaseId): AssistanceContext 
   };
 }
 
-export async function suggest(provider: AssistanceProvider | null, project: Project, body: unknown): Promise<AssistanceResponse> {
+export async function suggest(provider: AssistanceProvider | null, project: Project, body: unknown, principal?: Principal): Promise<AssistanceResponse> {
   if (!provider) hold('ASSISTANCE_DISABLED', 'Optional assistance is disabled on this service.');
   const { phase, expectedRevision } = parse(suggestionInput, body);
   if (expectedRevision !== project.revision) revisionConflict();
@@ -57,7 +58,7 @@ export async function suggest(provider: AssistanceProvider | null, project: Proj
     const expiration = new Promise<never>((_resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason), { once: true });
     });
-    result = await Promise.race([provider.suggest(context, signal), expiration]);
+    result = await Promise.race([provider.suggest(context, signal, { principal, project, id }), expiration]);
   } catch {
     steps.push({ step: 'request_suggestions', outcome: 'failed' });
     return { status: 'failed', trace: trace(), code: 'PROVIDER_FAILED' };
