@@ -33,3 +33,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* A theme switch changes every surface at once; transitions would stagger it (see applyDocumentTheme). */
+:root[data-theme-switching],
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after { transition: none !important; }

@@ -82,16 +82,17 @@ The studio's own stage order (POC before Usability) is a contract and stays. The
 
 ## 4. Visual tokens
 
-| Token | Value | Notes |
-| --- | --- | --- |
-| `--canvas` | `#E7EBEA` | Page background |
-| `--rail` | `#DDE3E1` | Sidebar |
-| `--surface` | `#F9FAF9` | Artifacts, cards, dialogs |
-| `--accent` | `#0F5A58` | The only identity colour |
-| `--muted` | `#4C5856` | 5.69:1 on the sidebar, 6.16:1 on the canvas, 7.07:1 on artifacts |
-| `--line-input` | `#76827F` | 3.81:1 on artifacts (WCAG 1.4.11) |
+| Token | Light | Dark | Notes |
+| --- | --- | --- | --- |
+| `--canvas` | `#DFE4E3` | `#101514` | Page background |
+| `--rail` | `#D5DCDA` | `#18201F` | Sidebar |
+| `--surface` | `#F9FAF9` | `#1E2725` | Artifacts, cards, dialogs |
+| `--accent` | `#0F5A58` | `#72C9C1` | The only identity colour |
+| `--sand` / `--sand-soft` | `#D9CFBC` / `#F0E9DD` | `#17130E` / `#221D16` | The third, paper-like surface tone; never a status |
+| `--muted` | `#4C5856` | `#9AA8A4` | 5.31:1 on the sidebar, 5.76:1 on the canvas, 7.07:1 on artifacts in light; 6.73 / 7.47 / 6.20 in dark |
+| `--line-input` | `#76827F` | `#7B8985` | 3.81:1 light, 4.20:1 dark on artifacts (WCAG 1.4.11) |
 
-`--accent` reaches 6.66:1 on the canvas, 6.16:1 on the sidebar and 7.65:1 on artifacts. Semantic pairs are darkened slightly to keep AA on the darker canvas.
+`--accent` reaches 6.23:1 on the canvas, 5.75:1 on the sidebar and 7.65:1 on artifacts in light, and 9.51 / 8.57 / 7.90 in dark. Semantic pairs are tuned per theme to keep AA. Dark values override the same names under `:root[data-theme="dark"]`; the preference is System, Light or Dark and is stored under `userly.theme.v1`.
 
 ## 5. Phases
 

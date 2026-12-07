@@ -89,6 +89,18 @@ test('interview: works at phone width without horizontal scrolling', async ({ pa
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+test('interview: the conversation and canvas keep their contrast in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await startProject(page, 'interview-dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('region', { name: 'Product vision and intent' })).toContainText('Research Hub', { timeout: 10_000 });
+  const answer = page.getByLabel('Your answer');
+  await answer.fill('Teams lose research context between studies');
+  await answer.press('Enter');
+  await expect(page.getByRole('log', { name: 'Ideation conversation' }).getByText('Noted: Problem', { exact: true })).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
 // A deterministic stand-in for the browser's speech engine: interim words, then a final phrase.
 const fakeSpeech = () => {
   class FakeRecognition {

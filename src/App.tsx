@@ -11,6 +11,8 @@ import { projectProgress, visibleTools, type ProjectProgress, type ToolId } from
 import { areaLabels, resolveRoute, routeTitle, type Route } from '@src/routes';
 import { loadWorkspace, saveWorkspace, type Workspace } from '@src/research/workspace';
 import { readSidebarOpen, writeSidebarOpen } from '@src/research/sidebar';
+import { readThemePreference, resolveTheme, writeThemePreference, type ThemePreference } from '@src/theme';
+import { applyDocumentTheme } from '@src/components/ui/applyDocumentTheme';
 import type { RuntimeSession } from '@src/research/runtime-client';
 
 const StudyWorkspace = lazy(() => import('@src/components/StudyWorkspace')
@@ -52,11 +54,24 @@ function browserStorage(): Storage | null {
   try { return window.localStorage; } catch { return null; }
 }
 
+function subscribeToSystemTheme(update: () => void) {
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  media.addEventListener('change', update);
+  return () => media.removeEventListener('change', update);
+}
+
+function systemPrefersDark() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 export type ApplyChange = (change: (state: Workspace) => Workspace, success: string) => void;
 
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const route = useMemo(() => resolveRoute(hash), [hash]);
+  const [theme, setTheme] = useState<ThemePreference>(() => readThemePreference(browserStorage()));
+  const systemDark = useSyncExternalStore(subscribeToSystemTheme, systemPrefersDark, () => false);
+  const resolvedTheme = resolveTheme(theme, systemDark);
   const [state, setState] = useState(() => loadWorkspace(localStorage));
   const [navOpen, setNavOpen] = useState(() =>
     readSidebarOpen(browserStorage(), window.matchMedia('(max-width: 850px)').matches));
@@ -98,6 +113,11 @@ export function App() {
   }, [navOpen]);
 
   useEffect(() => {
+    applyDocumentTheme(resolvedTheme);
+    writeThemePreference(browserStorage(), theme);
+  }, [resolvedTheme, theme]);
+
+  useEffect(() => {
     document.title = title + ' · Userly';
     if (lastHash.current !== route.hash) {
       lastHash.current = route.hash;
@@ -136,14 +156,16 @@ export function App() {
         <WorkspaceNavigation area={route.area} state={state} progress={progress} session={session}
           open={navOpen} onOpenChange={setNavOpen} />
         <div className="shell-content">
-          <ShellHeader route={route} progress={progress} onSearch={() => setSearchOpen(true)} />
+          <ShellHeader route={route} progress={progress} onSearch={() => setSearchOpen(true)}
+            theme={resolvedTheme} onTheme={setTheme} />
           <main ref={main} tabIndex={-1} className="shell-main" id="workspace-content" aria-label={title}>
             <AreaTabs area={route.area} view={route.view} tools={tools} label={areaLabels[route.area]} />
             <div className="view-enter" key={route.area + '/' + route.view}>
               <ViewBoundary title={title}>
                 <Suspense fallback={<div className="view-loading" role="status">Loading {title.toLowerCase()}…</div>}>
                   <RouteView route={route} hash={hash} state={state} progress={progress} apply={apply}
-                    session={session} onSession={setSession} onNotice={onNotice} />
+                    session={session} onSession={setSession} onNotice={onNotice}
+                    theme={theme} onTheme={setTheme} />
                 </Suspense>
               </ViewBoundary>
             </div>
@@ -161,10 +183,11 @@ export function App() {
 interface RouteViewProps {
   route: Route; hash: string; state: Workspace; progress: ProjectProgress; apply: ApplyChange;
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void; onNotice: (text: string, error?: boolean) => void;
+  theme: ThemePreference; onTheme: (theme: ThemePreference) => void;
 }
 
 /** One view per route. Views are the inherited workbench components, placed in their new areas. */
-function RouteView({ route, hash, state, progress, apply, session, onSession, onNotice }: RouteViewProps) {
+function RouteView({ route, hash, state, progress, apply, session, onSession, onNotice, theme, onTheme }: RouteViewProps) {
   const project = (section: ToolId, draftKind?: string) => (
     <ProjectWorkspace section={section} draftKind={draftKind} state={state} progress={progress} apply={apply} onNotice={onNotice} />
   );
@@ -194,7 +217,7 @@ function RouteView({ route, hash, state, progress, apply, session, onSession, on
       if (route.view === 'engine') return <Methodology developer section={route.section} />;
       if (route.view === 'plan') return <PlanReference section={route.section ?? 'WORKSPACE'} contractId={route.detail} />;
       if (route.view === 'evaluations') return <Evaluations key={route.section} suiteId={route.section ?? 'WORKSPACE'} />;
-      return <SettingsIndex />;
+      return <SettingsIndex theme={theme} onTheme={onTheme} />;
     default: return <NotFound hash={hash} />;
   }
 }
