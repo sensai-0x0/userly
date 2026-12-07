@@ -7,9 +7,10 @@ import { LangChainTracer } from '@langchain/core/tracers/tracer_langchain';
 import { Command } from '@langchain/langgraph';
 import { activation as activationSchema, type Activation, type ExecutionState } from '../../src/workflow/capability-contracts.ts';
 import type { OrchestrationPort, OrchestrationRequest } from '../ports/orchestration.ts';
+import { CapabilityRegistry } from './capabilities.ts';
+import { workflowCommandCapability } from './capability-workflow.ts';
 import { buildParentGraph, graphVersion, type GraphValues, type HumanDecision, type ParentGraphDeps } from './parent-graph.ts';
 
-export const graphCapabilities = ['workflow.command'] as const;
 
 /**
  * LangChain adds an environment-driven LangSmith tracer only when no tracer is present. A real
@@ -26,6 +27,13 @@ export interface GraphOrchestrator extends OrchestrationPort {
   cancel(activation: Activation, runId: string): Promise<ExecutionState>;
   retry(activation: Activation, runId: string): Promise<ExecutionState>;
   path(activation: Activation, runId: string): Promise<string[]>;
+  /** Capability IDs this graph serves. */
+  capabilities(): string[];
+}
+
+export interface GraphOrchestratorDeps extends ParentGraphDeps {
+  /** Registered capabilities; defaults to the workflow command capability only. */
+  readonly capabilities?: CapabilityRegistry;
 }
 
 const digestOf = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -36,8 +44,9 @@ function valid(activation: Activation): Activation {
   return parsed.data;
 }
 
-export function createGraphOrchestrator(deps: ParentGraphDeps): GraphOrchestrator {
-  const graph = buildParentGraph(deps);
+export function createGraphOrchestrator(deps: GraphOrchestratorDeps): GraphOrchestrator {
+  const capabilities = deps.capabilities ?? new CapabilityRegistry([workflowCommandCapability(deps.runner)]);
+  const graph = buildParentGraph({ ...deps, capabilities });
   const configFor = (runId: string) => ({ configurable: { thread_id: 'graph-' + runId }, callbacks: [silentTracer()] });
 
   async function snapshot(activation: Activation, runId: string) {
@@ -65,7 +74,7 @@ export function createGraphOrchestrator(deps: ParentGraphDeps): GraphOrchestrato
   return {
     async activate({ activation, capabilityId, input }: OrchestrationRequest) {
       const checked = valid(activation);
-      if (!(graphCapabilities as readonly string[]).includes(capabilityId)) {
+      if (capabilities.get(capabilityId) === null) {
         throw new Error(`CAPABILITY_UNKNOWN: "${capabilityId}" is not registered with the graph runtime.`);
       }
       const runId = checked.activationId;
@@ -106,6 +115,7 @@ export function createGraphOrchestrator(deps: ParentGraphDeps): GraphOrchestrato
       await graph.invoke(null, configFor(runId));
       return state(checked, runId);
     },
+    capabilities: () => capabilities.ids(),
     async path(activation, runId) {
       return (await snapshot(valid(activation), runId)).values.path;
     },

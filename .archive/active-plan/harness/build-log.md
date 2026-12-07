@@ -307,3 +307,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first: LangGraph.js parent graph behind the orchestration port (pinned `@langchain/langgraph` 1.7.7, `@langchain/core` 1.5.2). The runner and G01–G05 gate stay the only authority; non-human finalisation pauses for an independent human and is re-gated as the reviewer; SQLite checkpoints (additive versioned `graph_checkpoints`) recover paused runs; per-run routing with legacy fallback and no shadow writes. A concurrent session (refactor-bd) made uncommitted edits during an overlap and handed back; its env-mutating tracing guard was replaced with a silent per-call tracer that leaves `process.env` untouched.
 - Node 24.7: root unit 269 of 269 (21 new graph and routing tests), typecheck and build pass, boundaries pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip. The zero-outbound tracing test must stay required for LangChain dependency bumps.
+
+## 2026-12-08 / Claude Code / Refactor RF-07 processing capabilities
+
+- Test-first: capability registry validated against the capability contract; parent graph generalised onto registered handlers (`workflow.command`, `shared.processing` with no model, `synthesis.draft` through the intelligence port with a deterministic template alternative); quarantine under reviewer-only access; idempotent version-checked change sets; a graph-only capability is refused while the graph is off. Vertical journey intent -> evidence -> synthesis -> agent proposal -> human governance -> revision passes deterministically. The runtime Supervisor stays deferred (RD-05, ADR 0003).
+- Node 24.7: root unit 278 of 278, typecheck and build pass. `api/` 92 of 92. Chrome 39 passed with 1 opt-in skip.

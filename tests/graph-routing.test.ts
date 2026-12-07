@@ -46,7 +46,7 @@ async function setup(graphEnabled: { value: boolean }) {
   const stages = new StageService({ store: new MemoryStageStore(), projects: store, provider: null, sleep: async () => {}, random: () => 0 });
   const legacy = createLegacyOrchestrator({ stages, principalOf: (value) => people[value.actor.id] });
   const routing = createRoutingOrchestrator({ graph, legacy, runner: counted, principalOf, graphEnabled: () => graphEnabled.value });
-  return { runner, routing, graph, stages, executes: () => executes };
+  return { runner, routing, graph, stages, legacyPort: legacy, executes: () => executes };
 }
 
 test('with the graph switched off, a workflow command runs on the legacy runner and leaves no graph run', async () => {
@@ -79,6 +79,16 @@ test('a run already in the graph stays readable and resumable after the switch i
   assert.equal((await h.routing.state(agent, 'act-agent')).status, 'awaiting_approval');
   assert.equal((await h.routing.resume(agent, 'act-agent', { approved: true, reviewerId: 'reviewer' })).status, 'succeeded');
   assert.equal((await h.runner.getProject(people.author, 'fixture')).project.revision, 2);
+});
+
+test('a graph-only capability is refused while the graph is off, never run on the wrong legacy path', async () => {
+  const flag = { value: false };
+  const h = await setup(flag);
+  const graphOnly = { ...h.graph, capabilities: () => ['shared.processing', 'workflow.command'] };
+  const { createRoutingOrchestrator: routingFor } = await import('../server/graph/routing.ts');
+  const routing = routingFor({ graph: graphOnly, legacy: h.legacyPort, runner: h.runner, principalOf: (id) => people[id] ?? null, graphEnabled: () => flag.value });
+  await assert.rejects(routing.activate({ activation: activation('act-proc'), capabilityId: 'shared.processing', input: {} }), /GRAPH_DISABLED/);
+  assert.equal(h.executes(), 0);
 });
 
 test('documentation stays on the legacy stage executor regardless of the switch', async () => {
