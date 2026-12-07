@@ -4,6 +4,7 @@ import { ResearchContext, ResearchContextDraft } from '../packages/research-engi
 import { EvidenceRegister } from '../packages/research-engine/src/schemas/evidence.ts';
 import { FeedbackEvent } from 'sensai-uiux/src/schemas/feedback';
 import { ReviewRecord } from 'sensai-uiux/src/schemas/review';
+import { capabilityContracts } from '../src/workflow/capability-contracts.ts';
 import { httpContract } from '../src/workflow/http-contracts.ts';
 import { llmHttpContract } from '../src/workflow/llm-http-contracts.ts';
 import { documentOutputVersion, modelDocumentOutput } from '../src/workflow/instructions.ts';
@@ -15,6 +16,7 @@ import {
 
 const contract = {
   http: httpContract(),
+  capability: capabilityContracts(),
   llm: {
     studioDocumentOutput: { version: documentOutputVersion, schema: z.toJSONSchema(modelDocumentOutput, { io: 'output' }) },
     ...llmHttpContract(),
