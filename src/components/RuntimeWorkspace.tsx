@@ -7,6 +7,7 @@ import {
 import { projectPath, queryApi, type RuntimeSession } from '@src/research/runtime-client';
 import { Icon } from './WorkspaceNavigation';
 import { Panel } from './ui/Panel';
+import { IntelligenceSettings } from './workspace/IntelligenceSettings';
 import { StudioConnect } from './workspace/StudioConnect';
 
 type Summary = z.output<typeof projectSummary>;
@@ -55,7 +56,7 @@ export function RuntimeWorkspace({ session, onSession, section, onNotice, studyI
         <div><h1>Workflow service</h1><p>Inspect authoritative phases, artifact lineage, and activity.</p></div>
       </header>
       {session
-        ? <ConnectedWorkspace key={session.projectId} session={session} section={section} onNotice={onNotice} onDisconnect={() => onSession(null)} />
+        ? <ConnectedWorkspace key={session.connectionId} session={session} section={section} onNotice={onNotice} onDisconnect={() => onSession(null)} />
         : <><StudioConnect onConnect={onSession} studyId={studyId} />
           <p className="area-note">An author credential can create a synthetic fixture. Use an independently scoped reviewer credential for review.</p></>}
     </div>
@@ -91,6 +92,7 @@ function ConnectedWorkspace({ session, section, onDisconnect, onNotice }: {
         <QueryState {...summary} />
       </section>
       {summary.data && <>
+        <IntelligenceSettings session={session} />
         <nav className="runtime-nav work-nav" aria-label="Workflow service views">
           {views.filter(([id]) => id !== 'commands' || summary.data?.project.mode === 'fixture').map(([id, label]) =>
             <a key={id} href={'#settings/workflow/' + id} aria-current={id === active ? 'page' : undefined}>{label}</a>)}

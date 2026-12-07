@@ -147,6 +147,31 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Scope: the Studio workspace is now the study brief (`src/research/study-brief.ts`, `src/components/StudyWorkspace.tsx`): objective, next action with at most three decision-critical questions, known facts and relevant unknowns, a selection-aware inspector with in-place editing, and hypotheses shown as untested assumptions. The two duplicate connect forms became one (`StudioConnect`), named *Study ID* and prefilled from the brief; documentation stages without a session explain the need and keep the form behind a disclosure. Evidence capture was stopped at the user's request.
 - Observed results (Node 24.7): `bun run test` passed 89. `bun run build` passed. Playwright passed 19 of 19, including the new `studio-workspace.spec.ts` (no axe violations, no service calls on open or edit).
 
+## 2026-12-07 / Claude Code / Redesign U4: lifecycle and motion
+
+- Scope: `src/research/step-state.ts` gives browser steps the studio's state vocabulary; Studio lifecycle steps expand in place with state, prerequisites, output and action. The studio workspace hook reconnects with a 1–30 s backoff and on `online`, shown as a calm status with *Try now*. Motion is limited to real changes (panel expansion, fact emergence, inspector entrance) and is removed under reduced motion. The code was committed by the project owner in `77f6f5e`.
+- Observed results (Node 24.7): `bun run test` passed 95. `bun run build` passed. Playwright passed 22 of 22, including recovery from aborted workspace reads, lifecycle expansion and reduced motion.
+
+## 2026-12-07 / Claude Code / Redesign U5: living artifacts and research operations
+
+- Scope: research drafts became an artifact library with append-only versions, changed-input provenance from each version's input key, search, and four depths (glance, explore, inspect, technical). Plans are marked as interpretation and evidence is shown apart. Consent and the research activity that would run each artifact (not connected) appear where relevant. The duplicated step strip on the drafts view was removed.
+- Observed results (Node 24.7): `bun run test` passed 99. Typecheck passed. Playwright passed 23 of 23.
+
+## 2026-12-07 / Claude Code / Redesign U6: intelligence map
+
+- Scope: the Knowledge map gained impact for the focused step, a Map/Outline switch (non-graph alternative), and an understanding rail of gaps, contradictions, assumptions versus evidence, and a change timeline, all derived from saved state in `src/research/intelligence.ts`. The frontend redesign work moved from `feat/llm` to `feat/redesign-frontend` at the project owner's request.
+- Observed results (Node 24.7): `bun run test` passed 104. Typecheck passed. Playwright passed 24 of 24. A layout shift in the map toolbar that swallowed clicks was found in the running app and fixed.
+
+## 2026-12-07 / Claude Code / Redesign U7: insights and engineering feedback loop
+
+- Scope: Product impact's default view traces one decision from intent to measured outcome (`src/research/trace.ts`, `ImpactTrace`). Each link is supported, proposed, missing, unsupported or not recorded, in text and shape. Delivery stages beyond *Proposed* are marked *Not recorded* with the missing system named, the outcome link separates association from causation, and *Close the loop* returns to change propagation and the brief. `#project/propagate` now resolves to `#impact/propagate`.
+- Observed results (Node 24.7): `bun run test` passed 107. `bun run build` passed. Playwright passed 25 of 25.
+
+## 2026-12-07 / Claude Code / Redesign U8: evaluate and release
+
+- Scope: release journeys for founder, researcher, engineer and phone width (`tests/browser/journeys.spec.ts`); transform-only route and panel motion; `resolve.dedupe` for zod, React and React DOM in Vite; lazy loading for the Studio and Product impact views; removal of dead welcome-lane and sidebar-hint styles; release notes in `docs/design/userly-unified/release-notes.md`.
+- Observed results (Node 24.7): `bun run test` passed 107. Typecheck and `bun run build` passed; the main chunk is 372.71 kB (114.64 kB gzip) against the 353 kB (109 kB gzip) baseline. Playwright passed 29 with 1 skipped, and the journeys passed 16 of 16 when repeated four times.
+
 ## 2026-12-07 / Codex / LLM-00 architecture reconciliation
 
 - Adopted the backend LLM phase PRD and audited FR-01–14 at `77f6f5e`. The project owner approved one model gateway in the workflow service, with Studio in-process and the research API as a scoped consumer. ADR 0005 records ownership and data boundaries.
@@ -231,3 +256,13 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - A disposable Node 24.7 workflow database finished six synthetic stages. The independent final-stage approval and the validated document persisted after mock disablement, a local staging- and production-mode restart, and a rollback to `7da7b91`. Waiting input, interrupted-run recovery and durable event replay behaved as expected.
 - Separate Node 24.7 and Bun 1.4.5 processes passed local readiness with injected synthetic credentials. A scoped API caller resolved a workflow project, anonymous access returned 401, and the API served all 33 OpenAPI paths.
 - The owner approved the local handover and selected `develop` for fast-forward promotion. Hosted secret injection and live smoke remain deferred. No hosted resource was modified.
+
+## 2026-12-07 / Codex / Frontend LLM contracts and Studio
+
+- Imported the byte-identical BE-02 transport schema and event fixtures from `b46b65f`. Kept the existing workflow and research engine authorities. Implemented scoped Studio state, versioned SSE and conditional input, artifact revision conflict recovery and exact source inspection, and capability-aware settings on its existing route.
+- Node 24.7 root tests passed 110. Typecheck and the Vite build passed. Chrome Playwright passed 37 with one opt-in audit capture skipped. An independent baseline passed 30 including that capture, and independent artifact validation passed both focused cases. Archive checks passed for 289 entries, 888 links, 55 contracts and 14 runner tests.
+- The Anthropic model lookup returned HTTP 200. The isolated backend smoke passed authentication and reached generation, which returned HTTP 400 categorized as billing or API credits. No live Studio handover or release approval. See the frontend implementation ledger for phase-specific dependencies.
+
+## 2026-12-07 / Codex / Live Anthropic gateway smoke
+
+- Repeated the owner-authorized synthetic request after API credits became available. Claude Haiku 4.5 returned the expected structured marker, four streamed deltas and reported usage of 192 input and 12 output tokens. The gateway calculated US$0.000252 using the configured rates. This verifies the provider gateway. Live Studio integration still requires backend handover.

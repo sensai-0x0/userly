@@ -50,6 +50,18 @@ The workflow service uses port 4176 by default. Set `USERLY_API_PORT` and pass t
 
 The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores. If 4175 or 4176 is busy, for example because another checkout is running its tests, set different ports with `PLAYWRIGHT_PORT=4275 USERLY_API_PORT=4276 bun run test:browser`.
 
+To inspect the synthetic intelligence journeys manually, start the test API with Node 24 and opt the Vite development server into fixtures. Use a separate terminal for each process.
+
+```sh
+USERLY_API_PORT=4176 node tests/browser/support/e2e-api.ts
+```
+
+```sh
+VITE_USERLY_LLM_FIXTURES=true bun run dev --host 127.0.0.1
+```
+
+Open `#studio/ideation` and connect to `llm-fixture-success`, `llm-fixture-reconnect`, `llm-fixture-failure`, `llm-fixture-cancel` or `llm-fixture-approval`. The fixture author and reviewer credentials are defined in [the loopback test service](tests/browser/support/llm-fixture-api.ts). Each fixture has its own in-memory stage store and is reset when the test API restarts. Studio identifies the synthetic connection on screen. The standard production build disables this fixture mode.
+
 Export the structural contract catalog from the workspace root.
 
 ```sh

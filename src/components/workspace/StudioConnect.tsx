@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { projectPath, type RuntimeSession } from '@src/research/runtime-client';
 import { errorMessage, requestApi } from '@src/research/stage-client';
 import { identifier } from '@src/workflow/contracts';
-import { projectSummary, sessionResponse } from '@src/workflow/http-contracts';
+import { projectSummary } from '@src/workflow/http-contracts';
 
 /**
  * The one form that connects this tab to the workflow service, used by Settings
@@ -24,19 +24,14 @@ export function StudioConnect({ onConnect, studyId }: { onConnect: (session: Run
       setError('Use a study ID with up to 63 lowercase letters, digits, hyphens, or underscores.');
       return;
     }
-    const session = { token, projectId };
     setPending(true);
     setError('');
     try {
-      const [identity] = await Promise.all([
-        requestApi('/session', sessionResponse, { token }),
-        create
-          ? requestApi('/projects', projectSummary, {
-            token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
-          })
-          : requestApi(projectPath(session), projectSummary, { token }),
-      ]);
-      onConnect({ ...session, userId: identity.id });
+      const summary = create ? await requestApi('/projects', projectSummary, {
+        token, body: { id: projectId, name: String(values.get('name') ?? '').trim(), mode: 'fixture' },
+      }) : await requestApi(projectPath({ projectId }), projectSummary, { token });
+      if (summary.project.id !== projectId) throw new Error('The workflow service returned a different project.');
+      onConnect({ token, projectId, mode: summary.project.mode, role: summary.actorRole, connectionId: crypto.randomUUID() });
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
