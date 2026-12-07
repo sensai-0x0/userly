@@ -107,6 +107,7 @@ const server = createWorkflowServer(
   { retrievedAt: models.catalog.retrievedAt, default: models.default, providers: models.status.map((provider) => ({ ...provider })) },
   { provider: null, outcomes },
   interview,
+  store.catalog,
 );
 
 server.listen(port, '127.0.0.1', () => {

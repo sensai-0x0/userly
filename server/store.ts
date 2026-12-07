@@ -1,7 +1,9 @@
 // Repository boundary for workflow state. Implementations must make `commit` an atomic
 // compare-and-swap on the project revision and keep idempotency keys unique per project.
 import type { GateStatus, JournalEntry, PhaseId, Project } from '../src/workflow/contracts.ts';
-import { hold } from './errors.ts';
+import type { CatalogProject, NewProjectInput } from '../src/workflow/project-catalog.ts';
+import { requireProjectScope, type Principal } from './auth.ts';
+import { block, hold } from './errors.ts';
 
 /** Redacted record of a denied attempt: metadata only, never payloads or participant data. */
 export interface AuditRecord {
@@ -20,6 +22,16 @@ export interface WorkflowStore {
   commit(expectedRevision: number, project: Project, entry: JournalEntry): Promise<void>;
   appendAudit(record: AuditRecord): Promise<void>;
   close(): Promise<void>;
+  hasProjectAccess?(id: string, principalId: string): boolean;
+  createCatalogProject?(input: NewProjectInput, ownerId: string, at: string, initialize: (id: string) => Project):
+    { project: CatalogProject; replayed: boolean };
+}
+
+export function requireStoredProjectScope(store: Pick<WorkflowStore, 'hasProjectAccess'>, principal: Principal, id: string) {
+  requireProjectScope(principal, id);
+  if (store.hasProjectAccess?.(id, principal.id) === false) {
+    block('PROJECT_MEMBERSHIP_REQUIRED', 'This project is only available to its owner and members.');
+  }
 }
 
 export const defaultPageSize = 100;

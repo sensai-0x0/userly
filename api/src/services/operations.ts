@@ -124,6 +124,6 @@ export async function replayWebhook(ctx: ActionContext, eventId: string): Promis
   if (!projectId) {
     throw conflict('WEBHOOK_UNMATCHED', 'The event does not reference a known project resource; it cannot be replayed yet.');
   }
-  requireScope(ctx, projectId, 'Webhook event');
+  await requireScope(ctx, projectId, 'Webhook event');
   return enqueueJob(ctx, { projectId, kind: 'webhook.process', provider: event.provider, payload: { event_id: event.id } });
 }

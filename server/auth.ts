@@ -57,3 +57,11 @@ export function requireProjectScope(principal: Principal, projectId: string): vo
     block('SCOPE_DENIED', 'This credential is not scoped to the project.');
   }
 }
+
+export function isAccount(principal: Principal): boolean {
+  return principal.role !== 'operator' && principal.kind !== 'agent';
+}
+
+export function canCreateCatalogProject(principal: Principal): boolean {
+  return isAccount(principal) && principal.role === 'author' && principal.projects === '*';
+}

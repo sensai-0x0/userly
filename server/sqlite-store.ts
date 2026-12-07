@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { journalEntrySchema, storedProjectSchema, type JournalEntry, type Project } from '../src/workflow/contracts.ts';
+import { SqliteProjectCatalog } from './sqlite-project-catalog.ts';
 import {
   keyConflict, pageSize, projectExists, revisionConflict,
   type AuditRecord, type PageQuery, type WorkflowStore,
@@ -13,6 +14,7 @@ import { migrateComponent } from './sqlite-migrations.ts';
 /**
  * Ordered workflow migrations (component `workflow`). Migration 1 adopts the v1.0 tables with
  * `IF NOT EXISTS`, so databases created before versioning load unchanged. Append; never edit.
+ * The New Project catalogue versions its own additions separately (component `project-catalog`).
  */
 export const workflowMigrations: readonly string[] = [`
   CREATE TABLE IF NOT EXISTS projects (
@@ -44,12 +46,23 @@ function readEntry(body: string): JournalEntry {
 
 export class SqliteStore implements WorkflowStore {
   #db: DatabaseSync;
+  readonly catalog: SqliteProjectCatalog;
 
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.#db = new DatabaseSync(path);
-    this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    this.#db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     migrateComponent(this.#db, 'workflow', workflowMigrations);
+    // The catalogue alters `projects`, so it migrates after the workflow tables exist.
+    this.catalog = new SqliteProjectCatalog(this.#db);
+  }
+
+  hasProjectAccess(id: string, principalId: string) {
+    return this.catalog.hasAccess(id, principalId);
+  }
+
+  createCatalogProject(...args: Parameters<SqliteProjectCatalog['create']>) {
+    return this.catalog.create(...args);
   }
 
   async createProject(project: Project) {

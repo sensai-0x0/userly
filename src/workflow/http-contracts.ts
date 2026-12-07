@@ -13,6 +13,7 @@ import { intelligenceRequest, intelligenceResponse } from './impact-intelligence
 import { measurementInput, outcomeMeasurement, outcomesResponse } from './outcomes.ts';
 import { stageHttpContract } from './stage-http-contracts.ts';
 import { readinessResponse } from './llm-http-contracts.ts';
+import { projectCatalogContract } from './project-catalog.ts';
 
 export const apiPrefix = '/api/v1';
 
@@ -128,5 +129,6 @@ export function httpContract() {
       impactOutcomes: z.toJSONSchema(outcomesResponse), impactOutcomeRecord: z.toJSONSchema(outcomeMeasurement),
     },
     stages: stageHttpContract(),
+    projectCatalog: projectCatalogContract(),
   };
 }

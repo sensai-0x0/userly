@@ -12,6 +12,7 @@ TypeScript and Zod define the runnable contracts. Run `bun run --silent contract
 | Workflow artifact, approval and consent | [Artifact schemas](../src/workflow/artifacts.ts), [gate and transition rules](../server/gate.ts), [domain checks](../server/verify.ts) | Write commands select the payload schema by transition. Artifacts carry project-local IDs, author, revision, digest, lineage, supersession and review metadata. An independent human reviewer targets the active artifact ID and digest. Approval rechecks validation. Consent is bound to a protocol, expiration and phase. The policy's full approval scope and expiry are unfinished. |
 | Runtime commands and durable history | [Runner](../server/runner.ts), [store port](../server/store.ts), [SQLite implementation](../server/sqlite-store.ts) | `assess` returns `PASS`, `HOLD` or `BLOCK` for a command. `execute` applies the gate before committing. Each successful write compares the expected revision and appends a journal entry atomically. A per-project key is reserved for retries. Audit records capture denial metadata. The tables are versioned as the `workflow` component in `schema_version` ([migrations](../server/sqlite-migrations.ts)). A database written by a newer version is refused. |
 | Identity and scope | [Principal schema and scope checks](../server/auth.ts) | The workflow server is the only principal registry. Local scaffolding maps bearer token hashes to `author`, `reviewer` or `operator` principals and explicit project scopes. `operator` is a service role: it reads scoped projects and is never a gate actor. Other services resolve a token with `GET /session` (ADR 0004). Use `kind: "agent"` for automated credentials and `kind: "human"` for human credentials. Existing reviewers without a kind retain their locally assigned role. The gate refuses explicit agents and reserved agent IDs with `HUMAN_APPROVER_REQUIRED`. |
+| Project catalog | [Project catalog v1](../src/workflow/project-catalog.ts) | Shared schemas for New Project, the caller's profile, project membership, experiments and file registry metadata. Exported under `projectCatalog` in the HTTP contract and the CLI's `http` section. |
 | External research API | [`api/`](../api/README.md), [repository ports](../api/src/repositories/ports.ts), [workflow gateway](../api/src/workflow/gateway.ts), [ADR 0004](adr/0004-single-ownership-research-api.md) | `api/` owns participants, participant consent decisions, evidence segments, jobs, provider resources, idempotency keys, the webhook inbox, untrusted synthesis drafts and its own operations audit. It stores no projects, phases, findings, reviews or credentials. It reads and writes those through the workflow server with the caller's token. Its storage goes through asynchronous repository ports with a conformance suite. |
 | Workbench drafts and optional assistance | [Browser store](../src/research/workspace.ts), [assistance port](../server/assistance.ts) | Browser drafts use their own v1 local format. Assistance uses phase-state metadata, marks suggestions as untrusted and has no mutation capability. |
 | Documentation lifecycle and execution state | [Lifecycle](../src/workflow/lifecycle.ts), [execution](../src/workflow/execution.ts), [reducer](../src/workflow/execution-reducer.ts), [ADR 0003](adr/0003-execution-state-dimension.md) | There are six stages, each grouping research phases. Each stage has four primary states (`INACTIVE`, `ACTIVE`, `FINISHED`, `ERROR`), and a legal-reason table refines them. Eight primary transitions are allowed and every other pair is rejected. The research contract `workflow-3` is unchanged. |
@@ -62,6 +63,23 @@ The frontend consumes the backend-owned [BE-02 schemas](../src/workflow/llm-http
 - Real evidence eligibility, retention, approval scope and policy binding remain in the [high-priority triage](../plans/GAPS.md).
 
 The [inherited manifest](../.archive/active-plan/spec/manifest.json) and [gate policy](../.archive/active-plan/spec/hook-gates.md) remain requirements references. Their implementation status is tracked by [Userly state](../plans/STATE.md).
+
+## New Project catalog
+
+New Project requires a name and a research goal. The interview captures an optional description and frontend and backend frameworks and languages. The creation request carries a retry key. The authenticated principal supplies the owner, and the server assigns the project ID. The existing workflow project ID remains the canonical key for phase progress, studies and artifacts. Existing workflow records keep their current IDs and authorization.
+
+Project membership joins an explicitly added account to one project. Account profiles use the authenticated principal ID. An experiment belongs to one project and records its creator. Registry metadata records the registering user, project, and optional experiment alongside immutable file size and digest. A composite project and experiment key keeps artifact associations within the correct project. File bytes live in local application storage and public metadata carries no storage path. The registry does not grant research evidence status.
+
+The research API continues to own participant consent, evidence and contact data. Cross-project participant reuse requires its own pseudonymous association, applicable consent, retention and withdrawal. The catalog contracts do not expose participant data or include it in suggestions.
+
+| Method and path under `/api/v1` | Result |
+| --- | --- |
+| `GET /profile`, `PUT /profile` | Read or save the authenticated account's profile and development preferences. |
+| `GET /project-catalog` | List owned and joined projects inside the credential's scope. Use `after` and `limit` to page. |
+| `POST /project-catalog` | Create a research-mode project with a personal author credential scoped to new projects. Replaying the same request key returns the existing record. |
+| `GET /project-catalog/:id` | Read project information, memberships and experiments as the owner or a member. Read the workflow phase summary from `GET /projects/:id`. |
+| `PUT /project-catalog/:id/members` | The owner adds or removes an existing account within that account's credential scope. |
+| `POST /project-catalog/:id/experiments` | A scoped author creates an experiment in the project with a retry key. |
 
 ## Local HTTP v1
 

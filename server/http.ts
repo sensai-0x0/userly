@@ -19,6 +19,8 @@ import {
 import { WorkflowRunner } from './runner.ts';
 import type { InterviewService } from './interview-service.ts';
 import { routeInterview } from './interview-http.ts';
+import { isCatalogPath, routeProjectCatalog } from './project-catalog-http.ts';
+import type { SqliteProjectCatalog } from './sqlite-project-catalog.ts';
 import { routeStages } from './stage-http.ts';
 import type { StageService } from './stage-service.ts';
 
@@ -75,6 +77,7 @@ export function createWorkflowServer(
   models: ModelAvailability | null = null,
   impact: ImpactServerOptions = {},
   interview: InterviewService | null = null,
+  catalog: SqliteProjectCatalog | null = null,
 ) {
   const intelligence = impact.provider ?? null;
   const outcomes = impact.outcomes ?? null;
@@ -100,7 +103,8 @@ export function createWorkflowServer(
         return send(response, 200, lifecycleContract());
       }
       const session = url.pathname === apiPrefix + '/session';
-      if (!session && url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
+      const catalogPath = isCatalogPath(url.pathname);
+      if (!session && !catalogPath && url.pathname !== apiPrefix + '/projects' && !url.pathname.startsWith(apiPrefix + '/projects/')) {
         return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
       }
 
@@ -112,6 +116,11 @@ export function createWorkflowServer(
       if (session) {
         if (method !== 'GET') return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
         return send(response, 200, sessionOf(principal));
+      }
+      if (catalogPath) {
+        if (!catalog || !method) return notFound('ROUTE_NOT_FOUND', 'This API route does not exist.');
+        const result = await routeProjectCatalog(catalog, runner, { method, url, principal, principals, readJson: () => readJson(request) });
+        return send(response, result.status, result.body);
       }
       if (method === 'POST' && url.pathname === apiPrefix + '/projects') {
         const body = parse(fixtureProjectInput, await readJson(request));

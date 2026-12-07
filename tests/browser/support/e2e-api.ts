@@ -28,7 +28,7 @@ const outcomes = new OutcomeService({ store: new MemoryOutcomeStore(), runner })
 // The interview runs on the deterministic scripted interviewer: no model is ever called in tests.
 const interview = new InterviewService({ stages, primary: null, turnsPerMinute: 600 });
 const workflow = createWorkflowServer(runner, [...principals, ...llmFixturePrincipals], null, stages,
-  undefined, null, null, { outcomes }, interview);
+  undefined, null, null, { outcomes }, interview, store.catalog);
 const listener = await createLlmFixtureListener(runner, store, (request, response) => {
   workflow.emit('request', request, response);
 });

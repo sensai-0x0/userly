@@ -54,7 +54,7 @@ export const enqueueJob = (ctx: ActionContext, input: EnqueueInput): Promise<Job
 export async function getJob(ctx: ActionContext, jobId: string): Promise<JobRecord> {
   const job = await ctx.container.store.jobs.findById(jobId);
   if (!job) throw notFound('Job');
-  requireScope(ctx, job.project_id, 'Job');
+  await requireScope(ctx, job.project_id, 'Job');
   return job;
 }
 
