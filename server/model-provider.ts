@@ -80,6 +80,9 @@ function deploymentDefault(catalog: LlmCatalog, environment: ProviderEnvironment
   return { provider: provider.id, model };
 }
 
+/** The invocation gateway lives in its own module so catalogue selection and gateway calls stay separable. */
+export { ModelGateway, createModelGateway, providerFromEnvironment } from './model-gateway.ts';
+
 export function createModelRuntime(
   catalog: LlmCatalog,
   environment: ProviderEnvironment,
