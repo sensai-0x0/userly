@@ -224,3 +224,10 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 - Extended the lifecycle catalog through EV-SM-25 and added a versioned three-case intelligence rubric. Node 24.7 passed 160 root tests. The research engine passed 260 tests. The research API passed 87 tests and matched 33 OpenAPI paths. Chrome passed 29 with the opt-in audit case skipped. Strict backend TypeScript, schema export and archive checks passed.
 - The 25-request loopback bursts measured p95 of 31.3 ms for starting and 16.9 ms for cancelling. Each burst performed one mutation. Restart and replay verified intact data and rotated bearer scope.
 - The owner independently approved each live synthetic batch. The initial provider schema was rejected before inference, and the next run with the compatible schema missed one rubric dimension in each case. Prompt 2 and output schema 2 passed all three revised-prompt evaluations on the fixed rubric, with zero critical findings, no retries and US$0.000418 reported usage. Total reported cost for both inferencing batches was US$0.000824. The owner accepted the Phase 11 evidence. Hosted P0 readiness remains a release gate.
+
+## 2026-12-07 / Codex / LLM-12 local release rehearsal
+
+- Published the local integration pack with contract, event, fixture, authorization and recovery references. Its file links resolved.
+- A disposable Node 24.7 workflow database finished six synthetic stages. The independent final-stage approval and the validated document persisted after mock disablement, a local staging- and production-mode restart, and a rollback to `7da7b91`. Waiting input, interrupted-run recovery and durable event replay behaved as expected.
+- Separate Node 24.7 and Bun 1.4.5 processes passed local readiness with injected synthetic credentials. A scoped API caller resolved a workflow project, anonymous access returned 401, and the API served all 33 OpenAPI paths.
+- The owner approved the local handover and selected `develop` for fast-forward promotion. Hosted secret injection and live smoke remain deferred. No hosted resource was modified.
