@@ -69,6 +69,10 @@ test('contextual intelligence uses no model or provider and no ambient network c
   assert.deepEqual(violations(['server/context-intel'], /(llm-|model-|stage-model|llm\/|@anthropic-ai|openai|\/ports\/intelligence|langgraph|node:http|node:https|node:net)/), []);
 });
 
+test('governed improvement evaluates deterministically with no model or provider (RF-09)', () => {
+  assert.deepEqual(violations(['server/improvement'], /(llm-adapters|model-gateway\.ts$|model-provider|stage-model|llm\/adapters|@anthropic-ai|openai|\/ports\/intelligence|langgraph)/), []);
+});
+
 test('the browser bundle needs no graph SDK and never references provider or trace credentials (RF-05)', () => {
   assert.deepEqual(violations(['src'], /(langgraph|@langchain\/)/), []);
   const credentialNames = /\b(ANTHROPIC_API_KEY|OPENAI_API_KEY|LANGSMITH_API_KEY|BIFROST_VIRTUAL_KEY|USERLY_PRINCIPALS)\b/;

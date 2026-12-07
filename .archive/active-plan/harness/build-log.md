@@ -327,3 +327,8 @@ Do not mark a phase complete because a coding task passed. Runtime research chec
 
 - Test-first fixes for an independent read-only review of RF-06/RF-07: synthesis proposals capture their base version at assessment, so a later approval holds (`VERSION_CONFLICT`) instead of overwriting a newer reviewed draft; assessment errors no longer strand a run in `dispatch` (a workflow denial is a gate outcome, anything else is `ASSESS_FAILED` and recoverable, and retry re-enters at the failed step); BLOCK and HOLD are refused before any human decision, with the workflow handler reporting a permissible human-approval proposal as PASS plus needsHuman.
 - Node 24.7: root unit 299 of 299, typecheck pass. `api/` 92 of 92.
+
+## 2026-12-08 / Claude Code / Refactor RF-09 governed improvement
+
+- Test-first: deterministic quality and safety evaluators over a versioned dataset; bounded proposals compared with the baseline and rejected on regression; findings recorded as provisional observations through the owner's metacognitive-memory port (ADR-004 option B); independent human review; human-only apply as a new version; reversible rollback; trace records readable only by human operators and reviewers, metadata only.
+- Node 24.7: root unit 306 of 306, typecheck and build pass. `api/` 92 of 92.
