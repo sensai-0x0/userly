@@ -7,8 +7,9 @@ import {
   approveStage, editSection, errorMessage, exportDocument, getActivity, getContext, getDocument, getDocumentRevision,
   getRun, newKey, provideInput, regenerateSection, resolveConflict, runStageCommand, StageApiError, startStage,
 } from '@src/research/stage-client';
+import { enhanceDocument } from '@src/research/stage-client';
 import { lifecycleStage, type LifecycleStage } from '@src/workflow/lifecycle';
-import type { StageView } from '@src/workflow/stage-http-contracts';
+import type { EnhancementResponse, StageView } from '@src/workflow/stage-http-contracts';
 import { Icon } from '../WorkspaceNavigation';
 import { ActivityPanel } from './ActivityPanel';
 import { ArtifactWorkspace } from './ArtifactWorkspace';
@@ -48,7 +49,13 @@ function download(name: string, text: string) {
 type StageDraft = { answers: Record<string, string>; instructions: Record<string, string>; receipt?: { runId: string; value: InstructionReceipt } };
 const emptyDraft: StageDraft = { answers: {}, instructions: {} };
 
-function ConnectedStudio({ session, stage, onSession }: {
+/** Section enhancement previews, held by the app per stage so they survive navigation (never saved by themselves). */
+interface PreviewProps {
+  preview?: EnhancementResponse;
+  onPreview?: (stage: LifecycleStage, preview: EnhancementResponse) => void;
+}
+
+function ConnectedStudio({ session, stage, onSession, preview, onPreview }: PreviewProps & {
   session: RuntimeSession; stage: LifecycleStage; onSession: (session: RuntimeSession | null) => void;
 }) {
   const workspace = useWorkspace(session);
@@ -88,12 +95,13 @@ function ConnectedStudio({ session, stage, onSession }: {
           type="button" onClick={refreshCapabilities}>Check again</button></p>}
       {workspace.data && <LifecycleNav stages={workspace.data.stages} selected={stage} />}
       {view && <StageContents key={stage} view={view} workspace={workspace} session={session}
-        draft={drafts[stage] ?? emptyDraft} updateDraft={updateDraft} capabilities={useIntelligence ? capabilities : null} />}
+        draft={drafts[stage] ?? emptyDraft} updateDraft={updateDraft} capabilities={useIntelligence ? capabilities : null}
+        preview={preview} onPreview={onPreview} />}
     </div>
   );
 }
 
-function StageContents({ view, workspace, session, draft, updateDraft, capabilities }: {
+function StageContents({ view, workspace, session, draft, updateDraft, capabilities, preview, onPreview }: PreviewProps & {
   view: StageView; workspace: ReturnType<typeof useWorkspace>; session: RuntimeSession;
   draft: StageDraft; updateDraft: (change: (draft: StageDraft) => StageDraft) => void;
   capabilities: LlmCapabilities | null;
@@ -117,6 +125,7 @@ function StageContents({ view, workspace, session, draft, updateDraft, capabilit
   const record = useResource(documentKey, (signal) => getDocument(session, stage, signal), true);
   const document = record?.data?.document.projectId === session.projectId ? record.data : null;
   const context = useResource(String(workspace.data?.contextVersion), (signal) => getContext(session, signal));
+  const enhancement = useEnhancement(session, stage, document?.document.revision ?? null, onPreview);
   const activity = useResource(String(view.execution.revision), (signal) => getActivity(session, signal));
   const [run, setRun] = useState<Awaited<ReturnType<typeof getRun>>['run'] | null>(null);
   useEffect(() => {
@@ -192,6 +201,10 @@ function StageContents({ view, workspace, session, draft, updateDraft, capabilit
           </p>
         )}
         <ArtifactWorkspace view={view} document={document} canWrite={canWrite}
+          preview={preview} enhancing={enhancement.busy} onEnhance={onPreview ? enhancement.run : undefined}
+          enhancementStatus={enhancement.busy ? 'Preparing an enhancement…'
+            : preview && preview.documentRevision === document?.document.revision ? 'Enhanced draft for comparison. The original is unchanged.' : ''}
+          enhancementError={enhancement.error}
           onSave={async (section, revision, body) => {
             try {
               await editSection(session, stage, section, revision, body);
@@ -231,6 +244,30 @@ function StageContents({ view, workspace, session, draft, updateDraft, capabilit
   );
 }
 
+/**
+ * One enhancement request per stage revision, against the local enhancement model. Aborted when the
+ * revision changes or the stage closes, so a late reply never lands on newer content.
+ */
+function useEnhancement(session: RuntimeSession, stage: LifecycleStage, revision: number | null,
+  onPreview: PreviewProps['onPreview']) {
+  const [state, setState] = useState<{ key: string; busy: boolean; error: string } | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const key = stage + ':' + revision;
+  useEffect(() => () => { request.current?.abort(); request.current = null; }, [key]);
+  const current = state?.key === key ? state : null;
+  const run = () => {
+    if (request.current || revision === null || !onPreview) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setState({ key, busy: true, error: '' });
+    enhanceDocument(session, stage, revision, controller.signal).then(
+      (result) => { if (!controller.signal.aborted) { onPreview(stage, result); setState({ key, busy: false, error: '' }); } },
+      (failure: unknown) => { if (!controller.signal.aborted) setState({ key, busy: false, error: errorMessage(failure) }); },
+    ).finally(() => { if (request.current === controller) request.current = null; });
+  };
+  return { busy: current?.busy ?? false, error: current?.error ?? '', run };
+}
+
 function ConnectionStatus({ workspace, refresh }: { workspace: ReturnType<typeof useWorkspace>; refresh: () => void }) {
   const seconds = workspace.retryInMs === null ? null : Math.round(workspace.retryInMs / 1000);
   return (
@@ -245,9 +282,10 @@ function ConnectionStatus({ workspace, refresh }: { workspace: ReturnType<typeof
   );
 }
 
-export function StageWorkspace({ session, onSession, section, studyId }: {
+export function StageWorkspace({ session, onSession, section, studyId, previews, onPreview }: {
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void;
   section?: string; onNotice: (text: string) => void; studyId?: string;
+  previews?: Partial<Record<LifecycleStage, EnhancementResponse>>; onPreview?: PreviewProps['onPreview'];
 }) {
   const parsed = lifecycleStage.safeParse(section);
   const stage: LifecycleStage = parsed.success ? parsed.data : 'ideation';
@@ -259,7 +297,8 @@ export function StageWorkspace({ session, onSession, section, studyId }: {
           <p>Prepare and review documents for each stage of your research.</p></div>
       </header>
       {session
-        ? <ConnectedStudio key={session.connectionId} session={session} stage={stage} onSession={onSession} />
+        ? <ConnectedStudio key={session.connectionId} session={session} stage={stage} onSession={onSession}
+          preview={previews?.[stage]} onPreview={onPreview} />
         : (
           <section className="empty-panel" aria-labelledby="docs-offline-heading">
             <h2 id="docs-offline-heading">Documentation needs the workflow service</h2>

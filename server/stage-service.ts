@@ -2,20 +2,24 @@
 // reducer. One dispatcher (StageExecutor) runs generation. Research gates are not touched here.
 import { randomUUID } from 'node:crypto';
 import { documentFor, profileFor } from '../src/workflow/behaviour-registry.ts';
+import { stageEnhancement } from '../src/workflow/enhancement.ts';
+import { fence, globalPolicy } from '../src/workflow/instructions.ts';
+import { policyOf } from '../src/workflow/exceptions.ts';
 import { validateDocument } from '../src/workflow/document-render.ts';
 import { toMarkdown, type DocumentRevision } from '../src/workflow/documents.ts';
 import { runIdSchema, type ExecutionEventType, type StageExecution } from '../src/workflow/execution.ts';
 import { lifecycleStage, lifecycleStages, type LifecycleStage } from '../src/workflow/lifecycle.ts';
 import { queueInstructionInput } from '../src/workflow/llm-http-contracts.ts';
 import type { RunRecord } from '../src/workflow/runs.ts';
-import { provideInputInput, regenerateSectionInput, startRunInput, stageCommandInput } from '../src/workflow/stage-http-contracts.ts';
+import { enhancementInput, enhancementOutput, type EnhancementResponse, provideInputInput, regenerateSectionInput, startRunInput, stageCommandInput } from '../src/workflow/stage-http-contracts.ts';
 import type { ContextItem } from '../src/workflow/context.ts';
 import type { Project } from '../src/workflow/contracts.ts';
 import type { ModelRef, ModelSelection } from '../src/llm/ref.ts';
 import type { Principal } from './auth.ts';
 import { hashPayload } from './digest.ts';
 import { block, hold, notFound, parse, WorkflowError } from './errors.ts';
-import type { GenerationProvider } from './generation.ts';
+import { classifyFailure, type GenerationProvider } from './generation.ts';
+import type { EnhancementProvider } from './local-enhancement-provider.ts';
 import type { ModelRuntime } from './model-provider.ts';
 import { StageExecutor } from './stage-executor.ts';
 import type { StageModel } from './stage-model.ts';
@@ -34,6 +38,8 @@ export interface StageServiceDeps {
   readonly model?: StageModel;
   /** Catalogue-aware runtime. When present it owns provider choice for every non-fixture-model run. */
   readonly models?: ModelRuntime;
+  /** Optional local model for section enhancement previews (never stored without the author). */
+  readonly enhancementProvider?: EnhancementProvider | null;
   readonly now?: () => string;
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly random?: () => number;
@@ -50,6 +56,8 @@ export class StageService {
   readonly #models: ModelRuntime | null;
   readonly #now: () => string;
   readonly model?: StageModel;
+  readonly #enhancementProvider: EnhancementProvider | null;
+  readonly #enhancementsInFlight = new Set<string>();
 
   constructor(deps: StageServiceDeps) {
     this.store = deps.store;
@@ -58,6 +66,7 @@ export class StageService {
     this.#models = deps.models ?? null;
     this.model = deps.model;
     if (deps.provider && deps.model) throw new Error('The Studio must use one generation provider.');
+    this.#enhancementProvider = deps.enhancementProvider ?? null;
     this.#now = deps.now ?? (() => new Date().toISOString());
     this.executor = new StageExecutor({
       store: deps.store, model: deps.model, now: this.#now, sleep: deps.sleep, random: deps.random,
@@ -123,6 +132,57 @@ export class StageService {
   async stage(principal: Principal, id: string, stage: LifecycleStage) {
     const snapshot = await this.snapshot(principal, id);
     return buildStageView(snapshot, stage, this.#generation(snapshot.project.mode === 'fixture'));
+  }
+
+  /** An explicit, read-only preview. Keep the document, approvals and execution state intact. */
+  async enhance(principal: Principal, id: string, stageId: string, body: unknown, signal: AbortSignal): Promise<EnhancementResponse> {
+    const stage = parse(lifecycleStage, stageId);
+    const input = parse(enhancementInput, body);
+    if (principal.role !== 'author') block('ROLE_DENIED', 'Ask a project author to enhance the draft.');
+    const project = await this.project(principal, id);
+    if (project.mode !== 'fixture') block('FIXTURE_REQUIRED', 'Enhancement is available in synthetic fixtures.');
+    const document = canonical(await this.store.listDocuments(id, stage));
+    if (!document) notFound('DOCUMENT_NOT_FOUND', 'Create a stage document before enhancing it.');
+    if (document.revision !== input.documentRevision) hold('REVISION_CONFLICT', 'The document changed. Reload it before enhancing.');
+    const provider = this.#enhancementProvider;
+    if (!provider) hold('MODEL_UNAVAILABLE', 'Set up a local model in Settings → Application to enhance this draft.');
+
+    const sections = document.sections.filter(({ body }) => body.trim());
+    if (!sections.length) hold('EMPTY_DOCUMENT', 'Add text to the stage document before enhancing it.');
+    const profile = profileFor(stage);
+    const user = fence('draft_sections', sections.map(({ id, title, body }) => ({ id, title, body })));
+    if (user.length > profile.modelCallBudget.maxContextChars) hold('DOCUMENT_TOO_LONG', 'This draft is too long for an enhancement preview.');
+    const key = id + ':' + stage;
+    if (this.#enhancementsInFlight.has(key)) hold('ENHANCEMENT_ACTIVE', 'An enhancement is already running for this stage.');
+    const deadline = AbortSignal.timeout(45_000);
+    const requestSignal = AbortSignal.any([signal, deadline]);
+    this.#enhancementsInFlight.add(key);
+    let result: unknown;
+    try {
+      requestSignal.throwIfAborted();
+      result = await provider.generate({
+        system: [globalPolicy, stageEnhancement[stage].instruction,
+          'Preserve facts and evidence IDs. Return exactly one rewrite for each provided section ID in {"sections":[{"id":string,"body":string}]}.'].join('\n'),
+        user, maxOutputTokens: 4096,
+      }, requestSignal);
+      requestSignal.throwIfAborted();
+    } catch (error) {
+      const code = deadline.aborted ? 'MODEL_TIMEOUT' : classifyFailure(error, signal);
+      const message = code === 'MODEL_UNAVAILABLE'
+        ? 'Could not reach the local model. Check that Ollama is running with the configured model.' : policyOf(code).userMessage;
+      throw new WorkflowError(policyOf(code).httpStatus, code, message);
+    } finally {
+      this.#enhancementsInFlight.delete(key);
+    }
+    const output = enhancementOutput.safeParse(result);
+    if (!output.success || output.data.sections.length !== sections.length ||
+        !sections.every(({ id }) => output.data.sections.some((section) => section.id === id))) {
+      throw new WorkflowError(422, 'INVALID_MODEL_OUTPUT', 'The preview did not match the original sections.');
+    }
+    if (canonical(await this.store.listDocuments(id, stage))?.revision !== input.documentRevision) {
+      hold('REVISION_CONFLICT', 'The document changed during enhancement. Reload it before trying again.');
+    }
+    return { ...output.data, documentRevision: document.revision };
   }
 
   /** Idempotent, revision-checked command. Replays return the current stage with `replayed: true`. */

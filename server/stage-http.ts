@@ -62,6 +62,18 @@ export async function routeStages(service: StageService, route: StageRoute, send
     return true;
   }
   if (method !== 'POST') return false;
+  if (sub === 'enhancement' && parts.length === 4) {
+    const cancellation = new AbortController();
+    const abort = () => cancellation.abort();
+    response.once('close', abort);
+    try {
+      const result = await service.enhance(principal, id, stage, await readJson(request), cancellation.signal);
+      if (!response.destroyed) send(response, 200, result);
+    } finally {
+      response.off('close', abort);
+    }
+    return true;
+  }
   if (sub === 'sections' && action === 'regenerate' && parts.length === 6) {
     send(response, 202, await service.regenerate(principal, id, stage, subId, await readJson(request)));
     return true;

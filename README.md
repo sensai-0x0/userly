@@ -50,6 +50,20 @@ The workflow service uses port 4176 by default. Set `USERLY_API_PORT` and pass t
 
 **Agent interview.** New projects start with a conversational interview about each phase, at `/api/v1/projects/:id/interview` (see the [plan](docs/design/agent-interview/README.md)). The server loads `.env` with dotenv before reading configuration. Existing variables win, and `USERLY_ENV_FILE` points at another file. Claude conducts the interview only through the single model gateway (ADR 0006), as the `interview_turn` task on the `balanced` profile. That needs `LLM_MODE=anthropic` with configured profiles, and `USERLY_INTERVIEW_TRANSFER_APPROVED=true`. It applies only to synthetic fixture projects. Gateway budgets, Bifrost routing and metadata-only LangSmith export (ADR 0010) all apply. Otherwise, and whenever a model reply fails or doesn't validate, the deterministic scripted interviewer answers, and each turn records which one produced it. Voice uses the browser's on-device speech recognition. For browsers without it, set `USERLY_TRANSCRIPTION_PROVIDER=deepgram` and `DEEPGRAM_API_KEY` (`USERLY_TRANSCRIPTION_MODEL`, default `nova-3`). Audio is held in memory for one request and never stored.
 
+Studio documents use deterministic templates by default. A finished document is a plan, not research evidence, so the research gates still decide promotion. See [ADR 0003](docs/adr/0003-execution-state-dimension.md), [AI behaviour](plans/AI-BEHAVIOUR.md), [document lifecycle](plans/DOCUMENT-LIFECYCLE.md) and [error recovery](plans/ERROR-RECOVERY.md).
+
+**Quick Start** opens an isolated six-stage checkout experiment with preloaded synthetic inputs and example enhancements. Open it from Home or Studio.
+
+In a connected synthetic fixture, choose the wand in any stage document to preview a stage-specific rewrite. The transformed column starts empty. When populated, it shows suggestions alongside the exact original revision for the current tab. To enable local previews, run [Ollama with cloud features disabled](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) (`OLLAMA_NO_CLOUD=1`) with an installed local model on `127.0.0.1:11434`. Set `USERLY_ENHANCEMENT_MODEL` to that model’s name when starting the workflow service. For example:
+
+```sh
+USERLY_PRINCIPALS=/path/to/private/principals.json USERLY_ENHANCEMENT_MODEL=your-local-model bun run api
+```
+
+### Settings and integrations
+
+**Settings → User** controls reduced motion and the current tab’s workflow credential. **Settings → Application → Integrations** lists GitHub and the research provider setup guides in [api/services](api/services/README.md). Store provider credentials in the research service environment. To display configured provider status, set `USERLY_RESEARCH_API_ORIGIN=http://127.0.0.1:8000` when starting Vite and connect with a workflow operator credential. Status comes from the research service’s cached integration records.
+
 The browser tests start a test-only API (`tests/browser/support/e2e-api.ts`) on port 4176 with in-memory stores. If 4175 or 4176 is busy, for example because another checkout is running its tests, set different ports with `PLAYWRIGHT_PORT=4275 USERLY_API_PORT=4276 bun run test:browser`.
 
 To inspect the synthetic intelligence journeys manually, start the test API with Node 24 and opt the Vite development server into fixtures. Use a separate terminal for each process.

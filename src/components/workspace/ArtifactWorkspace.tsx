@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { DocumentResponse, StageView } from '@src/workflow/stage-http-contracts';
+import { stageEnhancement } from '@src/workflow/enhancement';
+import type { DocumentResponse, EnhancementResponse, StageView } from '@src/workflow/stage-http-contracts';
+import { EnhancementButton, EnhancementColumns } from '../ui/Enhancement';
 import { RevisionComparison } from './ConflictResolver';
 import { canEditSections, canRegenerateSections, hasActiveRun } from './view-model';
 
@@ -18,6 +20,8 @@ const markdownComponents: Components = {
 
 interface SectionProps {
   section: Section;
+  /** A local-model enhancement preview for this section, shown beside the original. Never saved by itself. */
+  transformed?: string;
   draft: Draft | undefined;
   revision: number;
   editable: boolean;
@@ -32,7 +36,7 @@ interface SectionProps {
 
 /** One section. While a draft exists it is never replaced by refreshed server content. */
 function SectionEditor({
-  section, draft, revision, editable, regenerable, busy, status, error, onDraft, onSave, onRegenerate,
+  section, transformed, draft, revision, editable, regenerable, busy, status, error, onDraft, onSave, onRegenerate,
 }: SectionProps) {
   const inputId = useId();
   const errorId = useId();
@@ -53,7 +57,7 @@ function SectionEditor({
         <h3 id={inputId + '-title'}>{section.title}</h3>
         <span className="studio-origin" data-origin={section.origin}>{originLabel[section.origin]}</span>
       </header>
-      {editing ? (
+      {(() => { const original = editing ? (
         <>
           <label className="sr-only" htmlFor={inputId}>Edit {section.title}</label>
           <textarea ref={textarea} id={inputId} className="studio-editor" value={draft.body} rows={8} maxLength={12000}
@@ -68,7 +72,8 @@ function SectionEditor({
         <div className="studio-body reference-markdown">{section.body.trim()
           ? <Markdown skipHtml remarkPlugins={[remarkGfm]} components={markdownComponents}>{section.body}</Markdown>
           : <p className="studio-muted">Not yet written.</p>}</div>
-      )}
+      );
+      return transformed === undefined ? original : <EnhancementColumns original={original} transformed={transformed} />; })()}
       {(editable || regenerable || editing) && (
         <div className={editing ? 'work-actions' : 'work-actions studio-section-actions'}>
           {editing ? (
@@ -97,6 +102,12 @@ interface ArtifactProps {
   view: StageView;
   document: DocumentResponse | null;
   canWrite?: boolean;
+  /** Section enhancement preview (local model only). Optional: absent when no enhancement is offered. */
+  preview?: EnhancementResponse;
+  enhancing?: boolean;
+  enhancementStatus?: string;
+  enhancementError?: string;
+  onEnhance?: () => void;
   onSave: (section: string, revision: number, body: string) => Promise<void>;
   onRegenerate: (section: string, revision: number) => Promise<void>;
   onResolve: (keepRevision: number) => Promise<void>;
@@ -109,7 +120,10 @@ export function ArtifactWorkspace({ view, document, canWrite = false, ...actions
     view={view} document={document} canWrite={canWrite} {...actions} />;
 }
 
-function ScopedArtifact({ view, document, onSave, onRegenerate, onResolve, loadRevision, canWrite }:
+function ScopedArtifact({
+  view, document, onSave, onRegenerate, onResolve, loadRevision, canWrite,
+  preview, enhancing = false, enhancementStatus = '', enhancementError = '', onEnhance,
+}:
   Omit<ArtifactProps, 'document' | 'canWrite'> & { document: DocumentResponse; canWrite: boolean }) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -120,6 +134,7 @@ function ScopedArtifact({ view, document, onSave, onRegenerate, onResolve, loadR
   const { document: current, title } = document;
   const editable = canWrite && canEditSections(view);
   const regenerable = canWrite && canRegenerateSections(view);
+  const transformed = preview?.documentRevision === current.revision ? preview.sections : [];
 
   const setDraft = (id: string, value: Draft | undefined) => setDrafts((previous) => {
     const { [id]: _removed, ...rest } = previous;
@@ -157,6 +172,7 @@ function ScopedArtifact({ view, document, onSave, onRegenerate, onResolve, loadR
           <h2 id="studio-artifact-heading" ref={heading} tabIndex={-1} className="studio-focus-target">{title}</h2>
           <p>Revision {current.revision} · {validation}{approvalApplies && ' · Reviewer approved'}</p>
         </div>
+        {canWrite && onEnhance && <EnhancementButton action={stageEnhancement[view.stage].action} busy={enhancing} onEnhance={onEnhance} />}
       </div>
       {conflicts.length > 0 && (
         <section className="work-note studio-conflict" aria-labelledby="studio-conflict-heading">
@@ -170,12 +186,15 @@ function ScopedArtifact({ view, document, onSave, onRegenerate, onResolve, loadR
         </section>
       )}
       <div className="work-content">
+        {onEnhance && <p className="enhancement-feedback" role="status">{enhancementStatus}</p>}
+        {enhancementError && <p className="work-error" role="alert">{enhancementError}</p>}
         {canWrite && view.execution.state === 'FINISHED' && (
           <p className="studio-muted">Reopen this stage to edit sections. Regenerating a section reopens it for you.</p>
         )}
         {hasActiveRun(view) && <p className="studio-muted">Editing is paused while a run is in progress.</p>}
         {current.sections.map((section) => (
           <SectionEditor key={section.id} section={section} revision={current.revision} draft={drafts[section.id]}
+            transformed={transformed.find(({ id }) => id === section.id)?.body}
             editable={editable} regenerable={regenerable} busy={busy !== null} error={errors[section.id] ?? ''}
             status={busy === section.id && drafts[section.id] ? 'Saving section…' : saved === section.id ? 'Section saved.' : ''}
             onDraft={(value) => { setDraft(section.id, value); setError(section.id, ''); setSaved(null); }}

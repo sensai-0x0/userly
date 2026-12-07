@@ -124,6 +124,18 @@ function llmCatalog() {
   };
 }
 
+// Only the operator's read-only provider status route is exposed through this optional loopback proxy.
+const researchOrigin = process.env.USERLY_RESEARCH_API_ORIGIN;
+if (researchOrigin) {
+  const origin = new URL(researchOrigin);
+  if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1' || origin.origin !== researchOrigin) {
+    throw new Error('USERLY_RESEARCH_API_ORIGIN must be an HTTP origin on 127.0.0.1.');
+  }
+  workflowProxy['^/api/integration-status$'] = {
+    target: researchOrigin, changeOrigin: true, rewrite: () => '/v1/integrations',
+  };
+}
+
 export default defineConfig({
   root: fileURLToPath(new URL('./', import.meta.url)),
   appType: 'mpa',

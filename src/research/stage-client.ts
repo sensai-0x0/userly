@@ -6,7 +6,7 @@ import type { LifecycleStage } from '../workflow/lifecycle.ts';
 import { apiPrefix } from '../workflow/http-contracts.ts';
 import { runRecord } from '../workflow/runs.ts';
 import {
-  activityResponse, contextResponse, documentResponse, runResponse, stageActionResponse, stageError, stageView,
+  activityResponse, contextResponse, documentResponse, enhancementResponse, runResponse, stageActionResponse, stageError, stageView,
   workspaceResponse,
 } from '../workflow/stage-http-contracts.ts';
 import { documentRevision } from '../workflow/documents.ts';
@@ -122,6 +122,11 @@ export const approveStage = (session: RuntimeSession, stage: LifecycleStage, doc
 
 export const getDocument = (session: RuntimeSession, stage: LifecycleStage, signal?: AbortSignal) =>
   requestApi(stagePath(session, stage) + '/document', documentResponse, { token: session.token, signal });
+
+export const enhanceDocument = (session: RuntimeSession, stage: LifecycleStage, documentRevision: number, signal: AbortSignal) =>
+  requestApi(stagePath(session, stage) + '/enhancement', enhancementResponse, {
+    token: session.token, body: { documentRevision }, signal, timeoutMs: 50_000,
+  });
 
 export const getDocumentRevision = (session: RuntimeSession, stage: LifecycleStage, revision: number) =>
   requestApi(stagePath(session, stage) + '/document/' + revision, documentResponse, { token: session.token });

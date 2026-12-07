@@ -16,7 +16,17 @@ export const e2eToken = 'studio-e2e-credential-0001';
 
 const store = new SqliteStore(':memory:');
 const runner = new WorkflowRunner(store);
-const stages = new StageService({ store: new MemoryStageStore(), projects: store, provider: null });
+// Section enhancement previews use a deterministic fixture provider: no model is called in tests.
+const stages = new StageService({
+  store: new MemoryStageStore(), projects: store, provider: null,
+  enhancementProvider: {
+    name: 'Playwright fixture', source: 'model',
+    async generate({ user }) {
+      const sections: { id: string }[] = JSON.parse(user.slice(user.indexOf('>') + 1, -'</data>'.length));
+      return { sections: sections.map(({ id }) => ({ id, body: 'Preview of fixture section ' + id + '.' })) };
+    },
+  },
+});
 export const e2eReviewerToken = 'studio-e2e-reviewer-0001';
 // An independent human reviewer for impact journeys (v1.1 FE-05); the gate still enforces separation.
 const principals = [

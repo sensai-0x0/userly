@@ -18,6 +18,7 @@ import { LlmConfigError, loadLlmConfiguration, modelReadiness } from './llm-conf
 import { SqliteInvocationStore } from './llm-sqlite-store.ts';
 import { RunStreams } from './llm-stream.ts';
 import { StageModel } from './stage-model.ts';
+import { localEnhancementProvider } from './local-enhancement-provider.ts';
 import { SqliteStageStore } from './stage-sqlite-store.ts';
 import { StageService } from './stage-service.ts';
 import { SqliteStore } from './sqlite-store.ts';
@@ -79,7 +80,9 @@ const model = modelConfiguration.mode === 'mock' ? new StageModel(modelConfigura
 invocationStore.recoverExpired(new Date().toISOString());
 const stageStore = new SqliteStageStore(databasePath, modelConfiguration.tenantId);
 const assistance = process.env.USERLY_ASSISTANCE === 'local' ? model?.assistance() ?? localProvider : null;
-const stages = new StageService({ store: stageStore, projects: store, provider: null, model, models });
+// Optional section enhancement previews run only on a local Ollama model (USERLY_ENHANCEMENT_MODEL).
+const enhancementProvider = localEnhancementProvider(process.env.USERLY_ENHANCEMENT_MODEL);
+const stages = new StageService({ store: stageStore, projects: store, provider: null, model, models, enhancementProvider });
 const interrupted = await stages.executor.recoverInterrupted();
 stageStore.reconcileInstructions();
 invocationStore.redactExpiredInstructions(new Date().toISOString());

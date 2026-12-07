@@ -2,6 +2,7 @@
 
 External providers used by SensAI UX Researcher. Each service sits behind an application-owned adapter.
 
+- [GitHub](github.md) — Read-only repository snapshots
 - [Tally](tally.md) — Discovery and recruitment
 - [Attio](attio.md) — Discovery and recruitment
 - [Brevo](brevo.md) — Recruitment

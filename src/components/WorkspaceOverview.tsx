@@ -25,6 +25,7 @@ function Welcome() {
           <div className="hero-actions">
             <a className="button-primary" href="#studio/interview">Start a new project</a>
             <a className="button-quiet" href="#studio/frame">Start research</a>
+            <a className="button-quiet" href="#studio/quick-start">Quick Start</a>
             <a className="button-quiet" href="#library/G01">Explore the workflow</a>
             <HelpTip label="About browser drafts">{draftsTip}</HelpTip>
           </div>

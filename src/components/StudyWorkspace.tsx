@@ -42,6 +42,7 @@ export function StudyWorkspace({ state, progress, apply }: { state: Workspace; p
           {brief.known.length} of {brief.facts.length} facts known
           {state.journey && <> · Journey: {state.journey}</>}
           <span className="study-authority">Browser draft</span>
+          <a href="#studio/quick-start">Quick Start</a>
         </p>
       </header>
 

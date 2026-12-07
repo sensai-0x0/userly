@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { areaTabs, engineeringItems, libraryItems, settingsItems, type NavItem } from '@src/navigation';
+import { areaTabs, libraryItems, type NavItem } from '@src/navigation';
 import { activitiesByPurpose } from '@src/research/capabilities';
 import type { ToolId } from '@src/research/progress';
 import type { Area } from '@src/routes';
-import type { ThemePreference } from '@src/theme';
 import { Icon } from './ui/Icon';
 
 /** Views inside an area. Tools that are not useful yet are named, not hidden silently. */
@@ -36,7 +35,7 @@ function PageHeading({ icon, title, detail, children }: { icon: Parameters<typeo
   );
 }
 
-function LinkCards({ items, label }: { items: readonly NavItem[]; label: string }) {
+export function LinkCards({ items, label }: { items: readonly NavItem[]; label: string }) {
   return (
     <ul className="link-cards" aria-label={label}>
       {items.map((item) => (
@@ -59,37 +58,6 @@ export function LibraryIndex() {
       <section aria-labelledby="library-research"><h2 id="library-research" className="area-subhead">Research guides</h2>
         <LinkCards items={libraryItems} label="Research guides" />
       </section>
-    </div>
-  );
-}
-
-export function SettingsIndex({ theme, onTheme }: {
-  theme: ThemePreference; onTheme: (theme: ThemePreference) => void;
-}) {
-  return (
-    <div className="area-page">
-      <PageHeading icon="server" title="Settings" detail="Connections, model choice, appearance and developer reference." />
-      <LinkCards items={settingsItems} label="Settings" />
-      <section className="work-card appearance-card" aria-labelledby="appearance-heading">
-        <div className="work-heading">
-          <div><h2 id="appearance-heading">Appearance</h2><p>Choose how Userly looks in this browser.</p></div>
-        </div>
-        <div className="work-content">
-          <div className="segmented" role="group" aria-label="Theme">
-            {(['system', 'light', 'dark'] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={theme === value} onClick={() => onTheme(value)}>
-                {value === 'system' ? 'System' : value === 'light' ? 'Light' : 'Dark'}
-              </button>
-            ))}
-          </div>
-          <p className="area-note">System follows your device setting.</p>
-        </div>
-      </section>
-      <details className="work-details developer-reference">
-        <summary>Developer reference</summary>
-        <p className="area-note">Written for the people building Userly. You do not need it to run a study.</p>
-        <LinkCards items={engineeringItems} label="Developer reference" />
-      </details>
     </div>
   );
 }
@@ -121,40 +89,7 @@ export function ResearchActivities() {
           </li>
         ))}
       </ol>
-      <p className="area-note">Provider details are in <a href="#settings/integrations">Settings › Research integrations</a>.</p>
-    </div>
-  );
-}
-
-export function IntegrationsSettings() {
-  return (
-    <div className="area-page">
-      <PageHeading icon="cycle" title="Research integrations" detail="Activities the research service can run, grouped by what they help you learn." />
-      <p className="work-note">
-        None of these are connected to this workspace yet. The research service implements them with fake providers in testing only.
-        No participant data or provider credentials are stored in this browser.
-      </p>
-      {activitiesByPurpose().map((group) => (
-        <section key={group.purpose} className="work-card" aria-labelledby={'purpose-' + group.purpose}>
-          <div className="work-heading"><div><h2 id={'purpose-' + group.purpose}>{group.title}</h2><p>{group.question}</p></div></div>
-          <ul className="work-content data-list">
-            {group.activities.map((activity) => (
-              <li key={activity.id}>
-                <div><strong>{activity.title}</strong><span>{activity.summary}</span></div>
-                <span className="work-badge" data-tone="neutral">Not connected</span>
-                <details className="work-details">
-                  <summary>Technical details</summary>
-                  <dl className="detail-list">
-                    <div><dt>Providers</dt><dd>{activity.providers.join(', ')}</dd></div>
-                    <div><dt>Consent needed for</dt><dd>{activity.consent.join(', ')}</dd></div>
-                    <div><dt>Operations</dt><dd><code>{activity.operations.join(', ')}</code></dd></div>
-                  </dl>
-                </details>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <p className="area-note">Provider details are in <a href="#settings/integrations">Settings → Application → Integrations</a>.</p>
     </div>
   );
 }
