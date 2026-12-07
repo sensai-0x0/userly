@@ -7,6 +7,8 @@ import { WorkflowRunner } from '../../../server/runner.ts';
 import { SqliteStore } from '../../../server/sqlite-store.ts';
 import { StageService } from '../../../server/stage-service.ts';
 import { MemoryStageStore } from '../../../server/stage-store.ts';
+import { MemoryOutcomeStore } from '../../../server/outcome-store.ts';
+import { OutcomeService } from '../../../server/outcomes.ts';
 import { createLlmFixtureListener, llmFixturePrincipals } from './llm-fixture-api.ts';
 
 export const e2eToken = 'studio-e2e-credential-0001';
@@ -14,8 +16,15 @@ export const e2eToken = 'studio-e2e-credential-0001';
 const store = new SqliteStore(':memory:');
 const runner = new WorkflowRunner(store);
 const stages = new StageService({ store: new MemoryStageStore(), projects: store, provider: null });
-const principals = [{ id: 'e2e-author', role: 'author' as const, projects: '*' as const, tokenSha256: tokenDigest(e2eToken) }];
-const workflow = createWorkflowServer(runner, [...principals, ...llmFixturePrincipals], null, stages);
+export const e2eReviewerToken = 'studio-e2e-reviewer-0001';
+// An independent human reviewer for impact journeys (v1.1 FE-05); the gate still enforces separation.
+const principals = [
+  { id: 'e2e-author', role: 'author' as const, projects: '*' as const, tokenSha256: tokenDigest(e2eToken) },
+  { id: 'e2e-reviewer', kind: 'human' as const, role: 'reviewer' as const, projects: '*' as const, tokenSha256: tokenDigest(e2eReviewerToken) },
+];
+// Outcome measurements use the in-memory store, as the server wires the SQLite one (v1.1 FE-05).
+const outcomes = new OutcomeService({ store: new MemoryOutcomeStore(), runner });
+const workflow = createWorkflowServer(runner, [...principals, ...llmFixturePrincipals], null, stages, undefined, null, null, { outcomes });
 const listener = await createLlmFixtureListener(runner, store, (request, response) => {
   workflow.emit('request', request, response);
 });

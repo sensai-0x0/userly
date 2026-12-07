@@ -145,3 +145,10 @@ Append-only record of every interaction with [git-cleanup.md](git-cleanup.md). T
   - `tests/restore-rehearsal.test.ts` (RF-10) now also covers the `workflow` component (versioned in v1.1 phase 2) and the new `outcomes` component.
 - **Result:** root unit 353/353, `api/` 92/92 with the 33-path contract check, both typechecks (including strict `tsconfig.server.json`), contract and OpenAPI exports, and Chrome 39 passed with 1 opt-in skip.
 - **Observation:** `develop`'s build log no longer contains the 2026-12-07 Codex entry "Research engine and runtime ownership", which the merge base had. It was not restored here. The owner should decide whether to restore it.
+
+### GC-0013 — 2026-12-08 — Claude Code — merge `feat/2.0-frontend` into `develop`
+
+- **Type:** merge, authorised by the owner ("do that and then merge with develop")
+- **Refs:** `develop` `4c3a7fd`, plus `feat/2.0-frontend` `9a54905` (FE-00…FE-07, 8 commits), merged on local branch `merge/2.0-frontend-into-develop`
+- **Action:** One conflict, in the append-only build log. Resolved as `develop`'s file with the 8 frontend entries appended. Every other file merged cleanly, including `develop`'s Bifrost changes alongside the impact routes.
+- **Result:** root unit 390/390, both typechecks, Chrome 51 passed with 1 opt-in skip, `api/` 92/92 with the 33-path contract check, contract and OpenAPI exports, and the production build (main bundle 376.41 kB, impact chunk 41.09 kB).

@@ -45,9 +45,9 @@ function QueryState({ pending, error }: { pending: boolean; error?: string }) {
   return pending ? <p className="work-note" role="status">Loading workflow records…</p> : null;
 }
 
-export function RuntimeWorkspace({ session, onSession, section, onNotice, studyId }: {
+export function RuntimeWorkspace({ session, onSession, section, detail, onNotice, studyId }: {
   session: RuntimeSession | null; onSession: (session: RuntimeSession | null) => void;
-  section?: string; onNotice: (text: string) => void; studyId?: string;
+  section?: string; detail?: string; onNotice: (text: string) => void; studyId?: string;
 }) {
   return (
     <div className="project-page runtime-page">
@@ -56,15 +56,15 @@ export function RuntimeWorkspace({ session, onSession, section, onNotice, studyI
         <div><h1>Workflow service</h1><p>Inspect authoritative phases, artifact lineage, and activity.</p></div>
       </header>
       {session
-        ? <ConnectedWorkspace key={session.connectionId} session={session} section={section} onNotice={onNotice} onDisconnect={() => onSession(null)} />
+        ? <ConnectedWorkspace key={session.connectionId} session={session} section={section} detail={detail} onNotice={onNotice} onDisconnect={() => onSession(null)} />
         : <><StudioConnect onConnect={onSession} studyId={studyId} />
           <p className="area-note">An author credential can create a synthetic fixture. Use an independently scoped reviewer credential for review.</p></>}
     </div>
   );
 }
 
-function ConnectedWorkspace({ session, section, onDisconnect, onNotice }: {
-  session: RuntimeSession; section?: string; onDisconnect: () => void; onNotice: (text: string) => void;
+function ConnectedWorkspace({ session, section, detail, onDisconnect, onNotice }: {
+  session: RuntimeSession; section?: string; detail?: string; onDisconnect: () => void; onNotice: (text: string) => void;
 }) {
   const [refresh, setRefresh] = useState(0);
   const summary = useProjectQuery(session, '', projectSummary, refresh);
@@ -98,7 +98,7 @@ function ConnectedWorkspace({ session, section, onDisconnect, onNotice }: {
             <a key={id} href={'#settings/workflow/' + id} aria-current={id === active ? 'page' : undefined}>{label}</a>)}
         </nav>
         {active === 'phases' && <PhaseBoard session={session} summary={summary.data} refresh={refresh} />}
-        {active === 'artifacts' && <ArtifactBrowser session={session} summary={summary.data} refresh={refresh} />}
+        {active === 'artifacts' && <ArtifactBrowser key={detail ?? ''} session={session} summary={summary.data} refresh={refresh} initial={detail} />}
         {active === 'history' && <History session={session} role={summary.data.actorRole} refresh={refresh} />}
         {active === 'commands' && (summary.data.project.mode === 'fixture'
           ? <FixtureCommand session={session} summary={summary.data} refresh={refresh} onSaved={(replayed) => {
@@ -188,11 +188,12 @@ function PhaseAssistance({ session, phase, revision }: { session: RuntimeSession
   </section>;
 }
 
-function ArtifactBrowser({ session, summary, refresh }: { session: RuntimeSession; summary: Summary; refresh: number }) {
+/** `initial` is an artifact named by the route (`#settings/workflow/artifacts/<id>`), opened on arrival. */
+function ArtifactBrowser({ session, summary, refresh, initial }: { session: RuntimeSession; summary: Summary; refresh: number; initial?: string }) {
   const [phase, setPhase] = useState('');
   const [status, setStatus] = useState('all');
   const [before, setBefore] = useState<number | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initial ?? null);
   const params = new URLSearchParams({ status });
   if (phase) params.set('phase', phase);
   if (before !== null) params.set('beforeRevision', String(before));

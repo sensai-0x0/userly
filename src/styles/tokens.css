@@ -73,6 +73,10 @@
   --shadow-dialog: 0 30px 80px -20px rgb(26 33 32 / .45);
 
   --ease-out: cubic-bezier(.2, .7, .2, 1);
+  /* Motion durations (v1.1 FE-06): quick for feedback, base for content that arrives, settle for a validated change. */
+  --motion-quick: .16s;
+  --motion-base: .22s;
+  --motion-settle: .6s;
   --shell-width: 252px;
 
   /* Legacy aliases used by inherited views. */

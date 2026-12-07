@@ -23,6 +23,59 @@ Updated at the end of every phase of the [unified plan](userly-unified/README.md
 | U6 Intelligence map | Done | `27577a6` | this file |
 | U7 Insights and engineering feedback loop | Done | `5154dd9` | this file |
 | U8 Evaluate and release | Done | see git log | [release notes](userly-unified/release-notes.md) |
+| v1.1 FE-00 Independent experience improvements | Done | see git log | [fe-phase-00](../../plans/design-2.0/frontend/fe-phase-00.md) |
+| v1.1 FE-01 Contract-driven trace and fixtures | Done | see git log | [fe-phase-01](../../plans/design-2.0/frontend/fe-phase-01.md) |
+| v1.1 FE-02 Live core trace and artifacts | Done | see git log | [fe-phase-02](../../plans/design-2.0/frontend/fe-phase-02.md) |
+| v1.1 FE-03 Contextual AI and living artifacts | Done | see git log | [fe-phase-03](../../plans/design-2.0/frontend/fe-phase-03.md) |
+| v1.1 FE-04 Change propagation experience | Done | see git log | [fe-phase-04](../../plans/design-2.0/frontend/fe-phase-04.md) |
+| v1.1 FE-05 Delivery and outcome experience | Done | see git log | [fe-phase-05](../../plans/design-2.0/frontend/fe-phase-05.md) |
+| v1.1 FE-06 Motion and interaction refinement | Done | see git log | [fe-phase-06](../../plans/design-2.0/frontend/fe-phase-06.md) |
+| v1.1 FE-07 Optional advanced experience | Evaluated: 2 built, rest deferred | see git log | [fe-phase-07](../../plans/design-2.0/frontend/fe-phase-07.md) |
+
+## v1.1 Product Impact frontend (design 2.0)
+
+**After FE-00.** The Product impact trace leads with the one link that can move next. It is marked *Up next* and carries the page's only primary action (*Frame product intent* on an empty study). Pending links after it fold to one line showing their status, and they open in place through a button with `aria-expanded`. Recorded links (supported, proposed) stay open, and so does an unsupported link before the next step, because it explains what nothing can rest on yet. The heading line says *Start by establishing what your product needs to achieve* until intent is framed. Engineering delivery says what is not connected once, in a shared note, instead of on every stage. The rules live in `src/research/trace-view.ts` (`tests/trace-view.test.ts`), and `trace.ts` still decides every status. No new backend assumption: the view still reads the browser study. Live `impact-1` integration is FE-01 and FE-02.
+
+**After FE-01.** Below the browser trace, Product impact has a *Recorded trace* section for the `impact-1` contract (`src/components/impact/`). Each step shows one headline (*Finished*, *Blocked*, *Out of date*, *Waiting for review*, *In progress*, *Ready to start*). It also lists the six dimensions with their reasons, what the step builds on, *Why it cannot move yet*, and each action with why it is unavailable. Connectors are solid only along real, finished and current dependencies. `#impact/trace/<step>` opens and focuses that step. Without a service, the section says what it needs and links to the workflow service settings. Test builds, and dev builds with `VITE_USERLY_IMPACT_FIXTURES=true`, can preview the seven validated fixtures. Production ships none.
+
+**After FE-02.** With a workflow session, the recorded trace is the connected project's (`LiveRecordedTrace`). It shows the service source and revision and has *Refresh*. Requests are abortable and keyed by connection, so a stale response never renders. Artifact IDs open the existing lineage view at `#settings/workflow/artifacts/<id>`, and each step can load what its artifacts use and feed. The fixture preview is hidden while connected.
+
+**After FE-03.** Each recorded step has *Ask about this step*: explain, challenge or *what can I do next?*. Compare and refine are listed as not available, with the reason. *What is sent* shows the scope and what is never sent. The request moves through *Not asked*, *Asking*, *Answered* or a plain failure, and *Cancel* returns it to not asked. Answers say they are untrusted and unsaved, label each point (observation, inference, hypothesis, unknown) and link citations to steps or artifacts. *Recorded activity* lists committed events by step. Operators and research projects see why they cannot ask.
+
+**After FE-04.** The recorded trace distinguishes three things:
+- *Would be affected*: a per-artifact preview of what a change reaches, with the governance it needs.
+- *Out of date*: work the service marked stale. A note says earlier versions are kept.
+- *Cannot be assessed*: unresolved inputs or loops.
+
+Pointing at or focusing a step highlights the steps it builds on and feeds, and each step also states both in text. *What changed in this revision?* lists changed fields against the kept earlier version, without values.
+
+**After FE-05.** Delivery lives in one place per trace. In the browser trace, its stages fold into Engineering change. In the recorded trace, the Delivery step lists recorded handoffs, builds and deployments, and says no tracker is connected. Measured outcome shows the reviewed target with its baseline, values as recorded, *Association, not cause*, and *What limits this reading*. A missed target links to *Plan what to revisit*. Fixture authors can record a value by hand through a validated form. There are no charts, percentages or trends.
+
+**After FE-06.** Motion marks real changes only. After a refresh or a fixture switch, a step whose recorded state or artifacts changed settles in once. Nothing moves on first load. View Transitions are used when the browser supports them and reduced motion is off. Duration tokens (`--motion-quick`, `--motion-base`, `--motion-settle`) cover all new motion. The previous trace stays visible while the next one loads, and focus moves to the outcome reading after a measurement is recorded.
+
+**After FE-07.** Two optional features the service already supports were added. *Open every step* is a saved view remembered in this browser only. *Recorded activity* is now a dated timeline that pages through the whole journal. The knowledge graph for the trace, conversation branching, background work, proactive recommendations, outcome charts and shared-element transitions are deferred, each with its blocker recorded in `fe-phase-07.md`.
+
+**Verification at FE-07.** 380 unit tests and both typechecks passed. The browser suite passed 51 with 1 opt-in skip, including the saved view across a reload and a 12-entry timeline. `api/` passed 92. The main bundle is unchanged at 376 kB.
+
+**Future work after v1.1 frontend.**
+- Route impact intelligence through the model gateway (ADR 0006) so a configured model can answer. Today answers are deterministic.
+- Graph-scale relationship exploration (BE-L02).
+- Analytics-backed outcomes, and charts once there is enough data (BE-L05).
+- Push streaming for long tasks (BE-L07).
+
+**Verification at FE-06.** 378 unit tests and both typechecks passed. The browser suite passed 49 with 1 opt-in skip, including `impact-motion.spec.ts` (change marking, reduced motion, 390px with no overflow, render under one second). The main bundle is unchanged at 376 kB.
+
+**Verification at FE-05.** 375 unit tests and both typechecks passed. The browser suite passed 45 with 1 opt-in skip. The outcome journey reviews an experiment, records a value and reads it back as association.
+
+**Verification at FE-04.** 371 unit tests and both typechecks passed. The browser suite passed 44 with 1 opt-in skip. The change-propagation journey previews impact, records a revision, then shows invalidation and value-free changes, and passes axe.
+
+**Verification at FE-03.** 368 unit tests and both typechecks passed. The browser suite passed 43 with 1 opt-in skip, including the ask flow with cancel, an interrupted request with retry, and axe.
+
+**Verification at FE-02.** 363 unit tests and both typechecks passed. The browser suite passed 42 with 1 opt-in skip, including `impact-live.spec.ts`: a fixture project is written through the gate, read back, refreshed to revision 2 and opened in the lineage view, with axe.
+
+**Verification at FE-01.** 363 unit tests and both typechecks passed. The browser suite passed 41 with 1 opt-in skip, including `impact-recorded.spec.ts` (fixtures, blockers, deep-link focus and axe). The production build was checked for fixture chunks, and there were none.
+
+**Verification at FE-00.** 359 unit tests and both typechecks passed. The browser suite passed 39 with 1 opt-in skip, including the extended `product-impact.spec.ts`: Up next, a single primary action, compact rows opened by click and by keyboard, the shared delivery note, and axe. The running app was inspected at 1280px and 390px. No captures were committed.
 
 ## Current state (after U8: release candidate)
 
