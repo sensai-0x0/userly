@@ -1,0 +1,58 @@
+name: Main CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    name: Main verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Install workbench dependencies
+        run: bun install --frozen-lockfile
+      - name: Verify the research engine with coverage
+        working-directory: packages/research-engine
+        run: |
+          bun install --frozen-lockfile
+          bun run verify
+      - name: Validate specifications and evaluation tooling
+        run: |
+          bun run --silent contracts | python3 -m json.tool > /dev/null
+          python3 .archive/active-plan/scripts/validate_spec.py
+          python3 .archive/active-plan/scripts/validate_codex.py
+          python3 .archive/active-plan/scripts/run_evals.py --validate
+          python3 .archive/active-plan/scripts/test_eval_runner.py
+      - name: Install Playwright Chromium
+        run: bun run playwright install --with-deps chromium
+      - name: Test browser journeys
+        run: bun run test:browser

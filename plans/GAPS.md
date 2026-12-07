@@ -25,7 +25,7 @@
 | --- | --- |
 | Broader graph inspection and refresh | Expose evidence and code lineage, support filtering and revision comparison, and drive targeted refresh from changed repo pins, hypotheses, or consent. |
 | Local policy defaults and maintenance | Resolve maturity and threshold choices with the project owner. Add retention execution, export/deletion behaviour, audit pagination and recovery documentation before broadening data use. |
-| Engine and runner developer checks | Add a backend-inclusive typecheck and CI for runtime schemas, state transitions, retries, and browser-to-runner contract changes. Build or package the engine for the chosen Node execution boundary. |
+| Engine and runner developer checks | Verify the first hosted [CI runs](../README.md#continuous-integration) and enforce the checks through branch rulesets. Add a dedicated backend-inclusive typecheck. Build or package the engine for the chosen Node execution boundary. |
 | Research authoring coverage | Extend reusable survey instrument, persona and recruiting aids after the first guided workflow. Keep sampling limitations and evidence status visible. |
 
 ## Low priority

@@ -68,3 +68,19 @@ python3 .archive/active-plan/scripts/test_eval_runner.py
 ```
 
 Run `bun run test:browser` to exercise the workbench using Playwright Chromium. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing local Chrome installation. Use [the eval guide](.archive/active-plan/evals/README.md) to select research evaluation cases and check their readiness.
+
+## Continuous integration
+
+GitHub Actions runs on pushes to `develop` and `main` and on pull requests targeting either branch.
+
+| Check | Branches | What it verifies |
+| --- | --- | --- |
+| Baseline verification | `develop`, `main` | Workbench typecheck and production build, workflow tests, and research API typecheck, tests, and OpenAPI conformance. |
+| Claude Code CLI | `develop`, `main` | Installs the pinned, checksum-verified Linux CLI and verifies its version on a runner without a checkout or model credentials. |
+| Main verification | `main` | Research engine typecheck and coverage checks, Chromium fixture journeys, contract export, and specification and evaluation tooling checks. |
+
+After the checks have reported on GitHub, require **Baseline verification** and **Claude Code CLI** in both branch rulesets. On `main`, also require **Main verification** and an independently approved pull request. If enabling a merge queue, add the `merge_group` trigger to the workflows that supply required checks. [GitHub ruleset documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+
+When upgrading Claude Code, update the pinned version and Linux x64 checksum together using the signed release manifest. [Claude Code binary integrity](https://code.claude.com/docs/en/setup#binary-integrity-and-code-signing)
+
+CI uses synthetic fixtures. Research promotion, real collection, and publication require the separate runtime gates and human approvals described in the [contract inventory](docs/CONTRACTS.md).
