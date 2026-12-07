@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { ActorRole } from '@src/workflow/machine';
+import type { PrincipalRole } from '@src/workflow/machine';
 import type { RunRecord } from '@src/workflow/runs';
 import type { StageView } from '@src/workflow/stage-http-contracts';
 import { actionLabel, displayStage, readinessNotes, recoveryOf, type ActionId } from './view-model';
@@ -7,7 +7,7 @@ import { actionLabel, displayStage, readinessNotes, recoveryOf, type ActionId } 
 const humanize = (value: string) => value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
 
 function Actions({ view, role, pending, error, onAction }: {
-  view: StageView; role: ActorRole; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
+  view: StageView; role: PrincipalRole; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
 }) {
   const errorId = useId();
   const display = displayStage(view);
@@ -125,7 +125,7 @@ function ErrorBody({ view }: { view: StageView }) {
 
 /** One view per execution state; a pure function of the stage view. */
 export function StageStateView({ view, role, pending, error, onAction, run = null, facts = [] }: {
-  view: StageView; role: ActorRole; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
+  view: StageView; role: PrincipalRole; pending: ActionId | null; error: string; onAction: (action: ActionId) => void;
   run?: RunRecord | null; facts?: readonly string[];
 }) {
   const display = displayStage(view);

@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import type { ActorRole } from '@src/workflow/machine';
+import type { PrincipalRole } from '@src/workflow/machine';
 import { apiError, apiPrefix } from '@src/workflow/http-contracts';
 
 export interface RuntimeSession {
   token: string;
   projectId: string;
-  role: ActorRole;
+  /** Stable local principal identity, used for in-browser preferences such as the model choice. */
+  userId: string;
+  role: PrincipalRole;
   mode: 'fixture' | 'research';
   /** One in-memory identity per credential connection. Never use the token as a React key. */
   connectionId: string;
